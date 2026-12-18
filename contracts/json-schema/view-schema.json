@@ -1,0 +1,256 @@
+{
+  "$ref": "#/definitions/FormaViewSchema",
+  "definitions": {
+    "FormaViewSchema": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "resource": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,62}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "layout": {
+          "type": "string",
+          "const": "standard_crud_table"
+        },
+        "defaultSort": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,62}$"
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "required": [
+            "field",
+            "direction"
+          ],
+          "additionalProperties": false
+        },
+        "pageSize": {
+          "type": "number",
+          "enum": [
+            10,
+            20,
+            50,
+            100
+          ],
+          "default": 20
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "ilike",
+                  "in",
+                  "gte_lte",
+                  "date_range"
+                ]
+              },
+              "widget": {
+                "type": "string",
+                "enum": [
+                  "input",
+                  "textarea",
+                  "number_input",
+                  "switch",
+                  "select",
+                  "badge",
+                  "date_picker",
+                  "datetime_picker",
+                  "phone_mask"
+                ]
+              },
+              "placeholder": {
+                "type": "string",
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "field",
+              "operator",
+              "widget"
+            ],
+            "additionalProperties": false
+          },
+          "default": []
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "width": {
+                "type": "string",
+                "enum": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "auto"
+                ],
+                "default": "auto"
+              },
+              "sortable": {
+                "type": "boolean",
+                "default": false
+              },
+              "formatter": {
+                "type": "string",
+                "enum": [
+                  "plain",
+                  "badge",
+                  "date",
+                  "datetime",
+                  "currency",
+                  "boolean_tag"
+                ],
+                "default": "plain"
+              },
+              "visible": {
+                "type": "boolean",
+                "default": true
+              }
+            },
+            "required": [
+              "field"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "form": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "drawer",
+                "dialog"
+              ],
+              "default": "drawer"
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                        },
+                        "widget": {
+                          "type": "string",
+                          "enum": [
+                            "input",
+                            "textarea",
+                            "number_input",
+                            "switch",
+                            "select",
+                            "badge",
+                            "date_picker",
+                            "datetime_picker",
+                            "phone_mask"
+                          ]
+                        },
+                        "colSpan": {
+                          "type": "number",
+                          "enum": [
+                            1,
+                            2
+                          ],
+                          "default": 1
+                        },
+                        "readonlyOnEdit": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "hiddenInCreate": {
+                          "type": "boolean",
+                          "default": false
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "widget"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "title",
+                  "fields"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "sections"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "resource",
+        "revision",
+        "layout",
+        "columns",
+        "form"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

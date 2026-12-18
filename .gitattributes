@@ -1,0 +1,7 @@
+* text=auto
+*.sql text eol=lf
+*.sh text eol=lf
+*.proto text eol=lf
+**/gen/** text eol=lf
+contracts/json-schema/** text eol=lf
+services/ai-orchestrator/forma/** text eol=lf

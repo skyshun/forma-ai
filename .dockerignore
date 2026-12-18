@@ -1,0 +1,11 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/dist
+**/bin
+**/*.tsbuildinfo
+.git
+.env*
+tmp
+**/.pytest_cache
+**/.ruff_cache

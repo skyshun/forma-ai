@@ -1,0 +1,29 @@
+{
+  "name": "forma-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.17.0",
+  "engines": {
+    "node": ">=20.19.0",
+    "pnpm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "ts-proto": "2.11.1"
+  },
+  "scripts": {
+    "dev:infra": "docker compose -f deploy/docker-compose.yml up -d postgres redis",
+    "db:migrate": "docker compose -f deploy/docker-compose.yml --profile full run --build --rm migrate",
+    "dev:down": "docker compose -f deploy/docker-compose.yml --profile full down",
+    "init:auth": "node scripts/init-auth.mjs",
+    "up:full": "node scripts/init-auth.mjs && docker compose --env-file .env -f deploy/docker-compose.yml --profile full up --build -d",
+    "dev:web": "pnpm --filter @forma-ai/web dev",
+    "dev:bff": "pnpm --filter @forma-ai/bff dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "node --test scripts/contract-files.test.mjs && pnpm -r test",
+    "gen:json-schema": "pnpm --filter @forma-ai/schema gen:json-schema",
+    "gen:proto": "node scripts/contracts.mjs --proto",
+    "gen:contracts": "node scripts/contracts.mjs",
+    "check:contracts": "node scripts/contracts.mjs --check",
+    "validate:examples": "pnpm --filter @forma-ai/schema validate:examples"
+  }
+}

@@ -1,0 +1,18 @@
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: services/core-engine/gen
+    opt:
+      - paths=source_relative
+  - local: ["node", "node_modules/ts-proto/protoc-gen-ts_proto"]
+    out: apps/bff/src/gen
+    opt:
+      - outputServices=grpc-js
+      - esModuleInterop=true
+      - importSuffix=.js
+      - useTypeImports=true
+      - forceLong=string
+  - local: protoc-gen-go-grpc
+    out: services/core-engine/gen
+    opt:
+      - paths=source_relative

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+services/ai-orchestrator/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build outputs
+dist/
+build/
+.vite/
+*.tsbuildinfo
+services/core-engine/bin/
+coverage/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Logs & temp
+*.log
+tmp/
+.air.toml.tmp
+.pytest_cache/
+.ruff_cache/

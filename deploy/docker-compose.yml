@@ -1,0 +1,156 @@
+name: forma
+
+# ==============================================================================
+# Usage:
+#   Fast Native Dev (Infra only):
+#     docker compose -f deploy/docker-compose.yml up -d
+#   Full 6-Service Container Stack:
+#     docker compose -f deploy/docker-compose.yml --profile full up --build -d
+# ==============================================================================
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_CORE_PASSWORD: ${POSTGRES_CORE_PASSWORD:-forma_core_dev_change_me}
+      POSTGRES_READONLY_PASSWORD: ${POSTGRES_READONLY_PASSWORD:-forma_ro_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-forma}
+      POSTGRES_USER: ${POSTGRES_USER:-forma_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forma_dev_password_change_me}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - forma_pg_data:/var/lib/postgresql/data
+      - ./postgres/init/01_init_schemas.sql:/docker-entrypoint-initdb.d/01_init_schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-forma_admin} -d ${POSTGRES_DB:-forma}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - forma-internal
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - forma_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - forma-internal
+
+  migrate:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: services/core-engine/Dockerfile
+    command: ["migrate"]
+    environment:
+      CORE_MIGRATION_DATABASE_URL: postgres://${POSTGRES_USER:-forma_admin}:${POSTGRES_PASSWORD:-forma_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - forma-internal
+
+  core-engine:
+    profiles: ["full"]
+    healthcheck:
+      test: ["CMD", "/core-engine", "healthcheck"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    stop_grace_period: 15s
+    build:
+      context: ..
+      dockerfile: services/core-engine/Dockerfile
+    environment:
+      CORE_HTTP_PORT: "8080"
+      CORE_GRPC_PORT: "50051"
+      CORE_GRPC_HOST: "0.0.0.0"
+      JWT_ISSUER: ${JWT_ISSUER:-forma-core}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      JWT_ED25519_SEED: ${JWT_ED25519_SEED:-}
+      CORE_AI_KEY: ${CORE_AI_KEY:-}
+      CORE_READONLY_DATABASE_URL: postgres://forma_readonly:${POSTGRES_READONLY_PASSWORD:-forma_ro_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
+      CORE_DATABASE_URL: postgres://forma_core:${POSTGRES_CORE_PASSWORD:-forma_core_dev_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - forma-internal
+
+  ai-orchestrator:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: services/ai-orchestrator/Dockerfile
+    environment:
+      CORE_AI_KEY: ${CORE_AI_KEY:-}
+      AI_CORE_GRPC_ADDR: core-engine:50051
+      REDIS_URL: redis://redis:6379/0
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-sk-replace-me}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      core-engine:
+        condition: service_healthy
+    networks:
+      - forma-internal
+
+  bff:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: apps/bff/Dockerfile
+    environment:
+      BFF_PORT: "3001"
+      BFF_CORE_GRPC_ADDR: core-engine:50051
+      BFF_AI_HTTP_URL: http://ai-orchestrator:8000
+      CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+    ports:
+      - "127.0.0.1:${BFF_PORT:-3001}:3001"
+    depends_on:
+      core-engine:
+        condition: service_healthy
+      ai-orchestrator:
+        condition: service_started
+    networks:
+      - forma-internal
+
+  web:
+    profiles: ["full"]
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      bff:
+        condition: service_started
+    networks:
+      - forma-internal
+
+volumes:
+  forma_pg_data:
+  forma_redis_data:
+
+networks:
+  forma-internal:
+    driver: bridge

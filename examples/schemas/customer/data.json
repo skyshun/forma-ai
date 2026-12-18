@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0",
+  "resource": "customers",
+  "displayName": "客户管理",
+  "description": "MVP 基准业务表：管理潜在与成交客户的核心联系信息与跟进状态",
+  "revision": 1,
+  "primaryKey": "id",
+  "softDelete": true,
+  "fields": [
+    {
+      "name": "id",
+      "label": "ID",
+      "type": "text",
+      "systemManaged": true,
+      "validation": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "full_name",
+      "label": "客户姓名",
+      "type": "text",
+      "index": true,
+      "validation": {
+        "required": true,
+        "minLength": 1,
+        "maxLength": 64
+      }
+    },
+    {
+      "name": "phone",
+      "label": "手机号",
+      "type": "text",
+      "index": true,
+      "permissionKey": "customers.phone",
+      "validation": {
+        "required": true,
+        "unique": true,
+        "pattern": "^1[3-9]\\d{9}$"
+      }
+    },
+    {
+      "name": "company",
+      "label": "所属公司",
+      "type": "text",
+      "validation": {
+        "required": false,
+        "maxLength": 128
+      }
+    },
+    {
+      "name": "status",
+      "label": "客户状态",
+      "type": "enum",
+      "defaultValue": "lead",
+      "index": true,
+      "validation": {
+        "required": true,
+        "enumOptions": [
+          { "value": "lead", "label": "潜在客户", "tone": "secondary" },
+          { "value": "active", "label": "已成交", "tone": "success" },
+          { "value": "paused", "label": "暂停跟进", "tone": "warning" },
+          { "value": "churned", "label": "已流失", "tone": "destructive" }
+        ]
+      }
+    },
+    {
+      "name": "created_at",
+      "label": "创建时间",
+      "type": "datetime",
+      "systemManaged": true,
+      "index": true
+    }
+  ],
+  "indexes": [
+    {
+      "name": "idx_customers_status_created",
+      "columns": ["status", "created_at"],
+      "unique": false
+    }
+  ],
+  "relations": []
+}

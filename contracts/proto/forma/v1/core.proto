@@ -1,0 +1,240 @@
+syntax = "proto3";
+
+package forma.v1;
+
+option go_package = "github.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1";
+
+// =============================================================================
+// AuthService: Single source of truth for AuthN & RBAC AuthZ
+// =============================================================================
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc VerifyToken(VerifyTokenRequest) returns (VerifyTokenResponse);
+  rpc CheckPermission(CheckPermissionRequest) returns (CheckPermissionResponse);
+  // Human BFF session only. Audience is fixed to the AI service.
+  rpc IssueDelegation(IssueDelegationRequest) returns (IssueDelegationResponse);
+}
+
+message IssueDelegationRequest {
+  string scope = 1; // catalog or propose
+}
+
+message IssueDelegationResponse {
+  string access_token = 1;
+  string expires_at = 2;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string access_token = 1;
+  string expires_at = 2; // UTC RFC 3339
+}
+
+message VerifyTokenRequest {
+  string access_token = 1;
+}
+
+message VerifyTokenResponse {
+  bool valid = 1;
+  string user_id = 2;
+  string workspace_id = 3;
+  repeated string roles = 4;
+  repeated string permissions = 5;
+}
+
+message CheckPermissionRequest {
+  string user_id = 1;
+  string workspace_id = 2;
+  string permission_code = 3;
+}
+
+message CheckPermissionResponse {
+  bool allowed = 1;
+  string reason = 2;
+}
+
+// =============================================================================
+// RegistryService: High-concurrency Metadata Registry (Data/View/Action JSON)
+// =============================================================================
+service RegistryService {
+  rpc ListResources(ListResourcesRequest) returns (ListResourcesResponse);
+  rpc GetResourceSchemas(GetResourceSchemasRequest) returns (GetResourceSchemasResponse);
+}
+
+message ListResourcesRequest {
+  string workspace_id = 1;
+}
+
+message ResourceSummary {
+  string resource = 1;
+  string display_name = 2;
+  string description = 3;
+  int32 revision = 4;
+}
+
+message ListResourcesResponse {
+  repeated ResourceSummary resources = 1;
+}
+
+message GetResourceSchemasRequest {
+  string workspace_id = 1;
+  string resource = 2;
+}
+
+message GetResourceSchemasResponse {
+  string resource = 1;
+  int32 revision = 2;
+  bytes data_schema_json = 3;
+  bytes view_schema_json = 4;
+  bytes action_schema_json = 5;
+}
+
+// =============================================================================
+// ProposalService: Guardrailed Schema Diff, Approval, Apply & Rollback
+// =============================================================================
+service ProposalService {
+  rpc CreateProposal(CreateProposalRequest) returns (CreateProposalResponse);
+  rpc ApproveAndApplyProposal(ApproveAndApplyProposalRequest) returns (ApproveAndApplyProposalResponse);
+  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse);
+  rpc GetProposal(GetProposalRequest) returns (GetProposalResponse);
+  rpc CreateRollbackProposal(CreateRollbackProposalRequest) returns (CreateRollbackProposalResponse);
+}
+
+message ProposalSummary {
+  string proposal_id = 1;
+  string status = 2;
+  string risk_level = 3;
+  repeated string dry_run_sql = 4;
+  bytes proposal_json = 5; // Server-owned proposal details.
+  optional int32 base_revision = 6;
+  string plan_hash = 7; // lowercase hex SHA-256
+  string expires_at = 8; // UTC RFC 3339
+  bytes diff_json = 9; // {data, view, action}
+  string impact = 10;
+  string resource = 11;
+  optional int32 result_revision = 12;
+}
+
+message RevisionResult {
+  string resource = 1;
+  int32 new_revision = 2;
+  string status = 3;
+}
+
+message CreateProposalRequest {
+  reserved 1;
+  reserved "workspace_id";
+  bytes proposal_json = 2; // Strict CreateProposalInput, never a result.
+  string idempotency_key = 3;
+}
+
+message CreateProposalResponse {
+  ProposalSummary proposal = 1;
+}
+
+message GetProposalRequest {
+  string proposal_id = 1;
+}
+
+message GetProposalResponse {
+  ProposalSummary proposal = 1;
+}
+
+// Requires a human session. Missing base_revision differs from 0.
+message ApproveAndApplyProposalRequest {
+  reserved 1;
+  reserved "workspace_id";
+  string proposal_id = 2;
+  optional int32 base_revision = 3;
+  string plan_hash = 4;
+}
+
+message ApproveAndApplyProposalResponse {
+  RevisionResult result = 1;
+}
+
+message RejectProposalRequest {
+  reserved 1;
+  reserved "workspace_id";
+  string proposal_id = 2;
+  string reason = 3;
+  optional int32 base_revision = 4;
+  string plan_hash = 5;
+}
+
+message RejectProposalResponse {
+  ProposalSummary proposal = 1;
+}
+
+message CreateRollbackProposalRequest {
+  string resource = 1;
+  optional int32 base_revision = 2;
+  optional int32 target_revision = 3;
+  string idempotency_key = 4;
+}
+
+message CreateRollbackProposalResponse {
+  ProposalSummary proposal = 1;
+}
+
+// =============================================================================
+// CrudService: Metadata-driven Dynamic CRUD Execution
+// =============================================================================
+service CrudService {
+  rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+  rpc CreateRecord(CreateRecordRequest) returns (CreateRecordResponse);
+  rpc UpdateRecord(UpdateRecordRequest) returns (UpdateRecordResponse);
+  rpc DeleteRecord(DeleteRecordRequest) returns (DeleteRecordResponse);
+}
+
+message ListRecordsRequest {
+  string workspace_id = 1;
+  string resource = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+  string sort_field = 5;
+  string sort_dir = 6;
+  bytes filters_json = 7;
+}
+
+message ListRecordsResponse {
+  int64 total = 1;
+  bytes items_json = 2;
+}
+
+message CreateRecordRequest {
+  string workspace_id = 1;
+  string resource = 2;
+  bytes payload_json = 3;
+}
+
+message CreateRecordResponse {
+  string record_id = 1;
+  bytes record_json = 2;
+}
+
+message UpdateRecordRequest {
+  string workspace_id = 1;
+  string resource = 2;
+  string record_id = 3;
+  bytes payload_json = 4;
+}
+
+message UpdateRecordResponse {
+  string record_id = 1;
+  bytes record_json = 2;
+}
+
+message DeleteRecordRequest {
+  string workspace_id = 1;
+  string resource = 2;
+  string record_id = 3;
+}
+
+message DeleteRecordResponse {
+  bool deleted = 1;
+}

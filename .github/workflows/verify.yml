@@ -1,0 +1,70 @@
+name: Forma verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/core-engine/go.mod
+          cache-dependency-path: services/core-engine/go.sum
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.17'
+      - uses: bufbuild/buf-setup-action@v1
+        with:
+          version: '1.47.2'
+      - name: Locked toolchain
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.6
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1
+          uv sync --project services/ai-orchestrator --locked --extra dev --python 3.12
+          pnpm install --frozen-lockfile
+      - run: pnpm run check:contracts
+      - name: Compare proto against merge base or previous push
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git merge-base HEAD origin/main)
+          fi
+          git cat-file -e "$BASE^{commit}"
+          if ! git cat-file -e "$BASE:contracts/proto"; then
+            echo "First contract baseline"
+          else
+            mkdir "$RUNNER_TEMP/previous"
+            git archive "$BASE" contracts/proto | tar -x -C "$RUNNER_TEMP/previous"
+            buf breaking contracts/proto --against "$RUNNER_TEMP/previous/contracts/proto"
+          fi
+      - run: pnpm run build && pnpm run typecheck && pnpm run test && pnpm run validate:examples
+      - working-directory: services/core-engine
+        run: go mod verify && go build -mod=readonly ./... && go test -mod=readonly ./...
+      - working-directory: services/ai-orchestrator
+        run: .venv/bin/python -m pytest -q
+      - run: node scripts/check-compose.mjs
+      - run: docker compose -f deploy/docker-compose.yml --profile full build
+      - name: Verify migrations and Core readiness
+        env:
+          POSTGRES_PORT: '0'
+          REDIS_PORT: '0'
+          POSTGRES_PASSWORD: forma_ci_ephemeral
+        run: |
+          node scripts/init-auth.mjs
+          compose=(docker compose --env-file .env -f deploy/docker-compose.yml --profile full)
+          trap '"${compose[@]}" down' EXIT
+          "${compose[@]}" up -d --wait --wait-timeout 120 core-engine
+          pg=$("${compose[@]}" port postgres 5432)
+          export FORMA_TEST_ADMIN_URL="postgres://forma_admin:${POSTGRES_PASSWORD}@${pg}/forma?sslmode=disable"
+          (cd services/core-engine && go test -race -count=1 ./migrations ./internal/platform ./internal/gateway)

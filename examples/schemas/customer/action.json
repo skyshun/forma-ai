@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0",
+  "resource": "customers",
+  "revision": 1,
+  "actions": [
+    {
+      "id": "create_customer",
+      "label": "新增客户",
+      "scope": "toolbar",
+      "variant": "primary",
+      "icon": "plus",
+      "permission": "app:customers:create",
+      "handler": {
+        "kind": "builtin_crud",
+        "operation": "create"
+      },
+      "enabled": true
+    },
+    {
+      "id": "export_excel",
+      "label": "导出 Excel",
+      "scope": "toolbar",
+      "variant": "outline",
+      "icon": "file-spreadsheet",
+      "permission": "app:customers:export",
+      "handler": {
+        "kind": "builtin_export",
+        "format": "xlsx",
+        "columns": ["full_name", "phone", "company", "status", "created_at"],
+        "asyncThresholdRows": 5000
+      },
+      "enabled": true
+    },
+    {
+      "id": "edit_customer",
+      "label": "编辑",
+      "scope": "row",
+      "variant": "secondary",
+      "icon": "pencil",
+      "permission": "app:customers:update",
+      "handler": {
+        "kind": "builtin_crud",
+        "operation": "edit"
+      },
+      "enabled": true
+    },
+    {
+      "id": "delete_customer",
+      "label": "删除",
+      "scope": "row",
+      "variant": "destructive",
+      "icon": "trash",
+      "permission": "app:customers:delete",
+      "confirm": {
+        "enabled": true,
+        "title": "确认删除该客户？",
+        "description": "数据将执行软删除，管理员可在审计记录中追踪。"
+      },
+      "handler": {
+        "kind": "builtin_crud",
+        "operation": "delete"
+      },
+      "enabled": true
+    }
+  ]
+}
