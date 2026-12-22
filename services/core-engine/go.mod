@@ -2,7 +2,10 @@ module github.com/forma-ai/forma/services/core-engine
 
 go 1.24.5
 
+replace github.com/forma-ai/forma/contracts => ../../contracts
+
 require (
+	github.com/forma-ai/forma/contracts v0.0.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/redis/go-redis/v9 v9.17.3

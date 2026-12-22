@@ -1,4 +1,3 @@
-// Package ddl executes transactional PostgreSQL DDL changes with advisory locks,
-// dry-run diff preview, revision snapshots, and lossless soft-delete rollback.
-// Implemented in M1.
+// Package ddl builds additive PostgreSQL plans, checks live metadata, and
+// previews changes on isolated temporary tables. Proposal owns publication.
 package ddl

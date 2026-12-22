@@ -38,7 +38,7 @@ type watchStream struct {
 
 func (s watchStream) Context() context.Context { return s.ctx }
 
-func newServer(lifetime context.Context, auth *gateway.Server) *server {
+func newServer(lifetime context.Context, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer) *server {
 	watch := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		if info.FullMethod != healthpb.Health_Watch_FullMethodName {
 			return handler(srv, stream)
@@ -53,10 +53,9 @@ func newServer(lifetime context.Context, auth *gateway.Server) *server {
 	s.publish(nil)
 	healthpb.RegisterHealthServer(s.rpc, s.health)
 	pb.RegisterAuthServiceServer(s.rpc, auth)
-	// Business handlers follow in M1-3 through M1-5.
-	pb.RegisterRegistryServiceServer(s.rpc, pb.UnimplementedRegistryServiceServer{})
-	pb.RegisterProposalServiceServer(s.rpc, pb.UnimplementedProposalServiceServer{})
-	pb.RegisterCrudServiceServer(s.rpc, pb.UnimplementedCrudServiceServer{})
+	pb.RegisterRegistryServiceServer(s.rpc, registry)
+	pb.RegisterProposalServiceServer(s.rpc, proposals)
+	pb.RegisterCrudServiceServer(s.rpc, records)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -118,9 +117,9 @@ func probe(ctx context.Context, checks Checks) map[string]bool {
 	return results
 }
 
-func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server) error {
+func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer) error {
 	ctx, cancel := context.WithCancel(ctx)
-	s := newServer(ctx, auth)
+	s := newServer(ctx, auth, registry, proposals, records)
 	defer cancel()
 	stopped := make(chan struct{})
 	go func() {

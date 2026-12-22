@@ -198,11 +198,13 @@ message ListRecordsRequest {
   int32 page_size = 4;
   string sort_field = 5;
   string sort_dir = 6;
+  // JSON array of {field, operator, value}, ANDed using published view filters.
   bytes filters_json = 7;
 }
 
 message ListRecordsResponse {
   int64 total = 1;
+  // Readable fields and numeric row_version per active row.
   bytes items_json = 2;
 }
 
@@ -222,6 +224,8 @@ message UpdateRecordRequest {
   string resource = 2;
   string record_id = 3;
   bytes payload_json = 4;
+  // Required positive row_version observed by the editor.
+  int64 expected_row_version = 5;
 }
 
 message UpdateRecordResponse {
@@ -233,6 +237,7 @@ message DeleteRecordRequest {
   string workspace_id = 1;
   string resource = 2;
   string record_id = 3;
+  int64 expected_row_version = 4;
 }
 
 message DeleteRecordResponse {

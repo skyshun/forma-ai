@@ -1,12 +1,12 @@
 # 系统表、迁移与一致性设计
 
-[0001 初始化 SQL](../../services/core-engine/migrations/0001_init_forma_sys.sql) 定义了 8 张表。本页区分既有字段和建议增量，M1-1 已新增迁移历史及 [0002 工作区约束](../../services/core-engine/migrations/0002_workspace_roles.sql)，M1-2 已新增 [0003 账户版本与审计保护](../../services/core-engine/migrations/0003_identity.sql)，其余增量按后续里程碑实施。`forma_sys` 和 `app_data` 位于同一个 PostgreSQL 数据库，通过命名空间和角色授权逻辑隔离，以便在同一事务内提交业务 DDL 与注册表。
+[0001 初始化 SQL](../../services/core-engine/migrations/0001_init_forma_sys.sql) 定义了 8 张表。本页区分既有字段和建议增量，M1-1 已新增迁移历史及 [0002 工作区约束](../../services/core-engine/migrations/0002_workspace_roles.sql)，M1-2 已新增 [0003 账户版本与审计保护](../../services/core-engine/migrations/0003_identity.sql)，M1-4 已新增 [0004 提案与版本关联](../../services/core-engine/migrations/0004_proposals.sql)。`forma_sys` 和 `app_data` 位于同一个 PostgreSQL 数据库，通过命名空间和角色授权逻辑隔离，以便在同一事务内提交业务 DDL 与注册表。
 
 ## 1. 现有模型与缺口
 
 下文用 W 表示 `workspace_id TEXT NOT NULL`，R 表示 `resource TEXT NOT NULL`。MVP 仅接受服务端确定的默认空间。W 不足以保证多个空间中同名业务表的隔离，多租户开放前需另定存储映射。
 
-| 已有表 | 关键字段与现有约束 | 计划变更 |
+| 已有表 | 关键字段与现有约束 | 迁移与后续计划 |
 | --- | --- | --- |
 | `sys_schemas` | UUID 主键，唯一 (W,R)，`current_revision INT`，Data/View/Action 三份 JSONB | M1 校验三份 resource、revision 与行一致。创建写 1，更新按旧版本条件写，受影响行数必须为 1 |
 | `sys_schema_revisions` | 唯一 (W,R,revision)，三份 JSONB、`applied_sql TEXT[]`、`reversible`、`proposal_id UUID`、`applied_by` | M1 只追加。对非空 (W,proposal_id) 唯一，关联同空间同资源提案。增加 `restored_from_revision INT NULL`、`plan_hash TEXT`，可逆性由计划计算 |

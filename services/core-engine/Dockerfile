@@ -1,11 +1,14 @@
 # syntax=docker/dockerfile:1.7
 FROM golang:1.24-alpine AS builder
-WORKDIR /src
+WORKDIR /src/services/core-engine
 
+COPY contracts/go.mod /src/contracts/
 COPY services/core-engine/go.mod services/core-engine/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
+COPY contracts/schemas.go /src/contracts/
+COPY contracts/json-schema/ /src/contracts/json-schema/
 COPY services/core-engine/ ./
 
 RUN --mount=type=cache,target=/go/pkg/mod \

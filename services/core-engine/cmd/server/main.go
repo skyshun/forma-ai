@@ -16,8 +16,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/forma-ai/forma/services/core-engine/internal/crud"
 	"github.com/forma-ai/forma/services/core-engine/internal/gateway"
 	"github.com/forma-ai/forma/services/core-engine/internal/platform"
+	"github.com/forma-ai/forma/services/core-engine/internal/proposal"
+	"github.com/forma-ai/forma/services/core-engine/internal/registry"
 	"github.com/forma-ai/forma/services/core-engine/migrations"
 	"github.com/jackc/pgx/v5"
 )
@@ -127,6 +130,14 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	auth := gateway.New(deps.DB, cfg)
+	catalog, err := registry.New(deps.DB, deps.Redis)
+	if err != nil {
+		return err
+	}
+	proposals, err := proposal.New(deps.DB, deps.Preview, deps.Redis, catalog.Validator())
+	if err != nil {
+		return err
+	}
 	httpLn, err := net.Listen("tcp", ":"+hp)
 	if err != nil {
 		return err
@@ -141,7 +152,8 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	defer rpcLn.Close()
-	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth); err != nil {
+	records := crud.New(deps.DB, catalog.Validator())
+	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records); err != nil {
 		return err
 	}
 	slog.Info("core stopped cleanly")

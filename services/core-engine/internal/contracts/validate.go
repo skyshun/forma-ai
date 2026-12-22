@@ -20,6 +20,7 @@ func Compile(name string, document []byte) (*Validator, error) {
 		return nil, err
 	}
 	compiler := jsonschema.NewCompiler()
+	compiler.DefaultDraft(jsonschema.Draft7)
 	compiler.AssertFormat()
 	if err := compiler.AddResource("schema.json", raw); err != nil {
 		return nil, err
@@ -33,9 +34,15 @@ func Compile(name string, document []byte) (*Validator, error) {
 
 type object = map[string]any
 
+// ValidateStructure checks only Draft 7. Registry performs its own path-aware
+// semantic checks across all three layers after each structure is valid.
+func (v *Validator) ValidateStructure(payload object) error {
+	return v.schema.Validate(payload)
+}
+
 // Validate accepts the JSON data model produced by json.Unmarshal.
 func (v *Validator) Validate(payload object) error {
-	if err := v.schema.Validate(payload); err != nil {
+	if err := v.ValidateStructure(payload); err != nil {
 		return err
 	}
 	if err := checkNames(payload); err != nil {

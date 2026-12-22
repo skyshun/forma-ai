@@ -1,6 +1,6 @@
 # Core 账户与 gRPC 认证
 
-适用于 M1-2 的单租户本地开发。Core 提供认证 RPC 和管理员命令。Web 登录页、BFF 登录路由、Registry、CRUD 与审批执行在后续阶段接入。
+适用于 M1-5 的单租户本地开发。Core 提供认证、Registry、Proposal、CRUD RPC 和管理员命令。Web 登录页和 BFF 业务路由在后续阶段接入。
 
 ## 1. 准备本地环境
 
@@ -46,12 +46,22 @@ docker @compose exec -T -e $account core-engine /core-engine enable-user
 | VerifyToken | 仅 BFF，在请求体传 access_token，不同时传 Authorization。返回当前用户、空间、角色和授权码。无效会话返回 UNAUTHENTICATED |
 | CheckPermission | 仅 BFF，带 `authorization: Bearer <access_token>`，用户和空间从会话确认。可省略 user_id、workspace_id，冲突则拒绝。权限不足返回 allowed=false |
 | IssueDelegation | 仅 BFF 的人工会话。scope 为 catalog 或 propose，后者需要建模权限。返回绑定 ai 受众的短时令牌，最长 60 秒且不超过原会话有效期 |
-| Registry、Proposal、CRUD | 携带服务身份与对应受众的 Bearer 令牌。通过权限检查的请求仍需后续业务处理器。当前获准调用会返回 UNIMPLEMENTED |
+| ListResources、GetResourceSchemas | BFF 人工会话或 AI 的 catalog 委托，携带对应 Bearer 令牌。仅能读取已授权的资源和字段。空库目录为空，已授权但不存在的资源返回 NOT_FOUND，见[读取流程](../protocols/schema-spec.md#registry-读取流程) |
+| CreateProposal、CreateRollbackProposal | 提交需要建模权限。AI 的 propose 委托仅能提交普通提案，不能发起回退或获取 SQL |
+| GetProposal、ApproveAndApplyProposal、RejectProposal | 仅 BFF 人工会话。建模者可读本人提案，审批人可查看本空间的提案并显式批准或驳回。见[提案执行流程](../protocols/schema-spec.md#提案执行流程) |
+| ListRecords、CreateRecord、UpdateRecord、DeleteRecord | 仅 BFF 人工会话。分别检查表的 read、create、update、delete 权限。敏感字段另验读写权限，筛选与排序要求可读。见[动态记录接口](../protocols/schema-spec.md#动态记录接口) |
 
 ## 4. 授权和审计
 
 - 签名令牌不携带可长期复用的角色快照。每次鉴权重新查询当前用户及工作区授权。撤销角色在下一次请求生效。禁用、重新启用或更新密码摘要都会递增 auth_version，旧会话与委托不会恢复。
 - `app:<resource>:read/create/update/delete/export` 对应具体操作，角色可持有 `app:*:<verb>`。导出同时要求 read 和 export。`sys:schema:propose` 允许提交，`sys:schema:approve` 允许人工批准或驳回。AI 只能用 catalog 读取授权目录，或用 propose 提交提案，不能审批、驳回、直接读写业务行、回退或签发委托。
 - 业务处理器须从 `gateway.FromContext` 获取主体。使用受信任元数据中的 permissionKey 调用 `AllowsField`。读取、排序、筛选、聚合与导出要求 `field:<permissionKey>:read`，新增和编辑要求对应 write。未标记字段仍需具备表权限。不要使用客户端提交的字段标记进行授权。
-- 认证过程记录请求 ID、操作、用户或匿名标识、服务与结果码。账户写操作记录目标用户 ID。审计不记录密码、令牌或请求正文。运行账户不能修改或删除审计。M1-4 和 M1-5 还需把业务写入的成功审计放进各自事务，审批时重新核验状态、权限和确认摘要。
+- 认证过程记录请求 ID、操作、用户或匿名标识、服务与结果码。账户写操作记录目标用户 ID。审计不记录密码、令牌或请求正文。运行账户不能修改或删除审计。提交、驳回和应用的成功审计随事务提交，包含提案 ID、摘要和版本。记录写入与成功审计一起提交，目标为记录 ID，审计不含字段值与过滤条件。失败审计在回滚后单独写入。
+
+## 5. 回归测试
+
+- 在 services/core-engine 运行 `go test -count=1 -v ./internal/gateway`。设置 `FORMA_TEST_ADMIN_URL` 指向可创建临时数据库的隔离 PostgreSQL 实例，确认 `TestGatewayIntegration` 显示 PASS。未设置时该用例会跳过。
+- 在相同环境运行 `go test -count=1 -v ./internal/registry`。设置 `FORMA_TEST_REDIS_ADDR` 指向隔离的 Redis 测试实例（host:port），确认 `TestRegistryIntegration` 显示 PASS。该测试向临时数据库写入客户样例，并主动修改测试缓存。仅配置 PostgreSQL 时会跳过 Redis 断言。常规启动不自动写入样例。
+- [CI 联调步骤](../../.github/workflows/verify.yml)使用[测试专用 Compose 配置](../../deploy/compose.auth-test.yml)将 Core 的 gRPC 端口映射到本机随机端口。仅在独立的空库中初始化测试管理员。普通启动无需加载此配置。
+- [跨语言用例](../../services/ai-orchestrator/tests/core_auth_smoke.py)在测试进程中用生成的 Python 客户端分别模拟 BFF 和 AI，验证登录、验签、字段授权、委托提交、AI 审批拒绝、人工审批和 Registry 读取。该用例会在隔离空库创建 customers 表。CI 在 services/ai-orchestrator 显式运行 `python -m pytest -q tests/core_auth_smoke.py`，常规单测不依赖运行中的 Core。实际 AI 服务只持有自己的服务密钥。
 - [迁移 0003](../../services/core-engine/migrations/0003_identity.sql) 引入工作区内邮箱大小写无关的唯一索引。历史邮箱冲突会使迁移中止，应先由管理员核对冲突记录。

@@ -2,7 +2,7 @@
 
 Forma 是一个 AI 原生、元数据驱动的管理后台项目。目标是让管理员通过对话提出变更，人工审批后由引擎生成标准页面。即时问答留在对话中，高频操作可以保存为页面按钮。
 
-**当前阶段为 M1-2。** Go Core 已接入 PostgreSQL、Redis、系统迁移、HTTP 就绪检查与 gRPC 健康服务，已实现 [管理员初始化、JWT、RBAC 与审计](./docs/guides/core-auth.md)。仓库还提供 React 页面骨架、Hono / FastAPI 健康检查和三端契约。业务建表、审批、动态 CRUD、ChatBI 和导出仍在规划中。
+**M1-6 Go 集成验收已在本地通过，下一项为 M2-1 BFF 业务路由。** Go Core 已实现[管理员初始化、JWT、RBAC 与审计](./docs/guides/core-auth.md)、[元数据校验与授权目录](./docs/protocols/schema-spec.md#registry-读取流程)、[变更提案、隔离预演、人工审批与配置回退](./docs/protocols/schema-spec.md#提案执行流程)和[动态记录接口](./docs/protocols/schema-spec.md#动态记录接口)。[客户管理 gRPC 验收](./examples/demos/customer-core/)覆盖建表、记录读写、字段停用与恢复，无需接入大模型。BFF 业务路由、React 渲染器、ChatBI 和导出待接入。
 
 ## 从这里开始
 

@@ -178,11 +178,13 @@ export interface ListRecordsRequest {
   pageSize: number;
   sortField: string;
   sortDir: string;
+  /** JSON array of {field, operator, value}, ANDed using published view filters. */
   filtersJson: Uint8Array;
 }
 
 export interface ListRecordsResponse {
   total: string;
+  /** Readable fields and numeric row_version per active row. */
   itemsJson: Uint8Array;
 }
 
@@ -202,6 +204,8 @@ export interface UpdateRecordRequest {
   resource: string;
   recordId: string;
   payloadJson: Uint8Array;
+  /** Required positive row_version observed by the editor. */
+  expectedRowVersion: string;
 }
 
 export interface UpdateRecordResponse {
@@ -213,6 +217,7 @@ export interface DeleteRecordRequest {
   workspaceId: string;
   resource: string;
   recordId: string;
+  expectedRowVersion: string;
 }
 
 export interface DeleteRecordResponse {
@@ -2989,7 +2994,7 @@ export const CreateRecordResponse: MessageFns<CreateRecordResponse> = {
 };
 
 function createBaseUpdateRecordRequest(): UpdateRecordRequest {
-  return { workspaceId: "", resource: "", recordId: "", payloadJson: new Uint8Array(0) };
+  return { workspaceId: "", resource: "", recordId: "", payloadJson: new Uint8Array(0), expectedRowVersion: "0" };
 }
 
 export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
@@ -3005,6 +3010,9 @@ export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
     }
     if (message.payloadJson.length !== 0) {
       writer.uint32(34).bytes(message.payloadJson);
+    }
+    if (message.expectedRowVersion !== "0") {
+      writer.uint32(40).int64(message.expectedRowVersion);
     }
     return writer;
   },
@@ -3048,6 +3056,14 @@ export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
           message.payloadJson = reader.bytes();
           continue;
         }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.expectedRowVersion = reader.int64().toString();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -3075,6 +3091,11 @@ export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
         : isSet(object.payload_json)
         ? bytesFromBase64(object.payload_json)
         : new Uint8Array(0),
+      expectedRowVersion: isSet(object.expectedRowVersion)
+        ? globalThis.String(object.expectedRowVersion)
+        : isSet(object.expected_row_version)
+        ? globalThis.String(object.expected_row_version)
+        : "0",
     };
   },
 
@@ -3092,6 +3113,9 @@ export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
     if (message.payloadJson.length !== 0) {
       obj.payloadJson = base64FromBytes(message.payloadJson);
     }
+    if (message.expectedRowVersion !== "0") {
+      obj.expectedRowVersion = message.expectedRowVersion;
+    }
     return obj;
   },
 
@@ -3104,6 +3128,7 @@ export const UpdateRecordRequest: MessageFns<UpdateRecordRequest> = {
     message.resource = object.resource ?? "";
     message.recordId = object.recordId ?? "";
     message.payloadJson = object.payloadJson ?? new Uint8Array(0);
+    message.expectedRowVersion = object.expectedRowVersion ?? "0";
     return message;
   },
 };
@@ -3193,7 +3218,7 @@ export const UpdateRecordResponse: MessageFns<UpdateRecordResponse> = {
 };
 
 function createBaseDeleteRecordRequest(): DeleteRecordRequest {
-  return { workspaceId: "", resource: "", recordId: "" };
+  return { workspaceId: "", resource: "", recordId: "", expectedRowVersion: "0" };
 }
 
 export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
@@ -3206,6 +3231,9 @@ export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
     }
     if (message.recordId !== "") {
       writer.uint32(26).string(message.recordId);
+    }
+    if (message.expectedRowVersion !== "0") {
+      writer.uint32(32).int64(message.expectedRowVersion);
     }
     return writer;
   },
@@ -3241,6 +3269,14 @@ export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
           message.recordId = reader.string();
           continue;
         }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedRowVersion = reader.int64().toString();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -3263,6 +3299,11 @@ export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
         : isSet(object.record_id)
         ? globalThis.String(object.record_id)
         : "",
+      expectedRowVersion: isSet(object.expectedRowVersion)
+        ? globalThis.String(object.expectedRowVersion)
+        : isSet(object.expected_row_version)
+        ? globalThis.String(object.expected_row_version)
+        : "0",
     };
   },
 
@@ -3277,6 +3318,9 @@ export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
     if (message.recordId !== "") {
       obj.recordId = message.recordId;
     }
+    if (message.expectedRowVersion !== "0") {
+      obj.expectedRowVersion = message.expectedRowVersion;
+    }
     return obj;
   },
 
@@ -3288,6 +3332,7 @@ export const DeleteRecordRequest: MessageFns<DeleteRecordRequest> = {
     message.workspaceId = object.workspaceId ?? "";
     message.resource = object.resource ?? "";
     message.recordId = object.recordId ?? "";
+    message.expectedRowVersion = object.expectedRowVersion ?? "0";
     return message;
   },
 };

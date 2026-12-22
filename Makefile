@@ -4,8 +4,8 @@ COMPOSE := docker compose -f deploy/docker-compose.yml
 
 help:
 	@echo "Forma Monorepo Targets:"
-	@echo "  make dev-infra         - Start PostgreSQL + Redis in Docker (fast native dev mode)"
-	@echo "  make up                - Start full 6-service stack via Docker Compose (full profile)"
+	@echo "  make dev-infra         - Start PostgreSQL, preview PostgreSQL and Redis"
+	@echo "  make up                - Start the full Docker Compose stack"
 	@echo "  make down              - Stop all Docker Compose services"
 	@echo "  make gen-contracts     - Export JSON Schemas from Zod & generate Protobuf stubs via buf"
 	@echo "  make check-contracts   - Verify generated contracts have zero uncommitted drift"
@@ -18,7 +18,7 @@ migrate:
 	$(COMPOSE) --profile full run --build --rm migrate
 
 dev-infra:
-	$(COMPOSE) up -d postgres redis
+	$(COMPOSE) --profile preview up -d postgres redis preview-postgres
 
 up:
 	node scripts/init-auth.mjs

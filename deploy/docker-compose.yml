@@ -4,7 +4,7 @@ name: forma
 # Usage:
 #   Fast Native Dev (Infra only):
 #     docker compose -f deploy/docker-compose.yml up -d
-#   Full 6-Service Container Stack:
+#   Full container stack:
 #     docker compose -f deploy/docker-compose.yml --profile full up --build -d
 # ==============================================================================
 
@@ -27,6 +27,28 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      - forma-internal
+
+  preview-postgres:
+    profiles: ["full", "preview"]
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: forma_preview
+      POSTGRES_USER: preview_admin
+      POSTGRES_PASSWORD: ${PREVIEW_ADMIN_PASSWORD:-preview_bootstrap_dev_change_me}
+      PREVIEW_PASSWORD: ${PREVIEW_PASSWORD:-preview_dev_change_me}
+    ports:
+      - "127.0.0.1:${PREVIEW_PORT:-55432}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./postgres/preview.sql:/docker-entrypoint-initdb.d/preview.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "preview_admin", "-d", "forma_preview"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
     networks:
       - forma-internal
 
@@ -80,11 +102,14 @@ services:
       CORE_AI_KEY: ${CORE_AI_KEY:-}
       CORE_READONLY_DATABASE_URL: postgres://forma_readonly:${POSTGRES_READONLY_PASSWORD:-forma_ro_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
       CORE_DATABASE_URL: postgres://forma_core:${POSTGRES_CORE_PASSWORD:-forma_core_dev_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
+      CORE_PREVIEW_DATABASE_URL: postgres://forma_preview:${PREVIEW_PASSWORD:-preview_dev_change_me}@preview-postgres:5432/forma_preview?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
+      preview-postgres:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       redis:

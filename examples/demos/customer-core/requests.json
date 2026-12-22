@@ -1,0 +1,21 @@
+{
+  "createAlpha": {"full_name": "甲", "phone": "13900000001", "status": "active"},
+  "createBeta": {"full_name": "乙", "phone": "13900000002", "status": "active"},
+  "editAlpha": {"company": "甲示例公司"},
+  "deprecate": {
+    "schemaVersion": "1.0",
+    "resource": "customers",
+    "baseRevision": 1,
+    "summary": "停用可选的公司字段",
+    "operations": [{"op": "deprecate_field", "fieldName": "company"}]
+  },
+  "createGamma": {"full_name": "丙", "phone": "13900000003"},
+  "rollback": {
+    "resource": "customers",
+    "base_revision": 2,
+    "target_revision": 1,
+    "idempotency_key": "m16-restore-company"
+  },
+  "editGamma": {"company": "丙示例公司"},
+  "companyFilter": [{"field": "company", "operator": "ilike", "value": "丙示例"}]
+}

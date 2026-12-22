@@ -21,21 +21,27 @@ import (
 
 func TestInvalidConfig(t *testing.T) {
 	values := map[string]string{"REDIS_URL": "redis://localhost:6379", "CORE_DATABASE_URL": "postgres://admin:secret@localhost/db", "CORE_READONLY_DATABASE_URL": "postgres://forma_readonly@localhost/db"}
-	for _, key := range []string{"CORE_DATABASE_URL", "CORE_READONLY_DATABASE_URL", "REDIS_URL"} {
+	for _, key := range []string{"CORE_DATABASE_URL", "CORE_READONLY_DATABASE_URL", "CORE_PREVIEW_DATABASE_URL", "REDIS_URL"} {
 		_, err := Open(t.Context(), func(k string) string { return values[k] })
 		if err == nil || !strings.Contains(err.Error(), key) || strings.Contains(err.Error(), "secret") {
 			t.Fatalf("expected redacted error for %s: %v", key, err)
 		}
-		values["CORE_DATABASE_URL"] = "postgres://forma_core@localhost/db"
-		values["CORE_READONLY_DATABASE_URL"] = "postgres://admin:secret@localhost/db"
-		if key == "CORE_READONLY_DATABASE_URL" {
+		switch key {
+		case "CORE_DATABASE_URL":
+			values[key] = "postgres://forma_core@localhost/db"
+			values["CORE_READONLY_DATABASE_URL"] = "postgres://admin:secret@localhost/db"
+		case "CORE_READONLY_DATABASE_URL":
+			values[key] = "postgres://forma_readonly@localhost/db"
+			values["CORE_PREVIEW_DATABASE_URL"] = "postgres://forma_core:secret@localhost/db"
+		case "CORE_PREVIEW_DATABASE_URL":
+			values[key] = "postgres://forma_preview@localhost/forma_preview"
 			values["REDIS_URL"] = "secret"
 		}
 	}
 }
 
 func TestReadiness(t *testing.T) {
-	s := newServer(t.Context(), gateway.New(nil, gateway.Config{}))
+	s := newServer(t.Context(), gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{})
 	checks := Checks{"postgres": func(context.Context) error { return nil }, "redis": func(context.Context) error { return errors.New("secret") }}
 	for _, want := range []int{503, 200, 503} {
 		s.publish(probe(t.Context(), checks))
@@ -70,7 +76,7 @@ func TestServeAndDrain(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- Serve(ctx, httpLn, grpcLn, Checks{"test": func(context.Context) error { return nil }}, gateway.New(nil, gateway.Config{}))
+		done <- Serve(ctx, httpLn, grpcLn, Checks{"test": func(context.Context) error { return nil }}, gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{})
 	}()
 	conn, err := grpc.NewClient(grpcLn.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

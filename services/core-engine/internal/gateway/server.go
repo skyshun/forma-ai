@@ -98,7 +98,7 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 		}
 		e.actor = c.Subject
 	}
-	if e.record(ctx, s.db, result) != nil {
+	if !e.transactional && e.record(ctx, s.db, result) != nil {
 		return nil, unavailable
 	}
 	return resp, nil
@@ -132,6 +132,7 @@ func (s *Server) dispatch(ctx context.Context, req any, md metadata.MD, e *event
 	if !p.authorize(req) {
 		return nil, denied
 	}
+	ctx = context.WithValue(ctx, auditKey{}, e)
 	return next(context.WithValue(ctx, principalKey{}, p), req)
 }
 

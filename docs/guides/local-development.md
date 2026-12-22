@@ -43,10 +43,12 @@ Pop-Location
 
 ```powershell
 node scripts/init-auth.mjs
-docker compose --env-file .env -f deploy/docker-compose.yml up -d postgres redis
+docker compose --env-file .env -f deploy/docker-compose.yml --profile preview up -d postgres redis preview-postgres
 docker compose --env-file .env -f deploy/docker-compose.yml --profile full run --build --rm migrate
-docker compose --env-file .env -f deploy/docker-compose.yml ps
+docker compose --env-file .env -f deploy/docker-compose.yml --profile preview ps
 ```
+
+M1-4 使用独立的 `preview-postgres`，默认映射本机 55432，数据目录挂载 tmpfs。Core 通过 `CORE_PREVIEW_DATABASE_URL` 连接，仅用 `forma_preview` 角色创建事务临时表。主库和预演库的数据库名必须不同，PostgreSQL 主版本必须相同。旧 .env 若完全没有预演参数，初始化脚本会补齐本地默认值。已有自定义配置时，核对 `PREVIEW_PORT`、`PREVIEW_ADMIN_PASSWORD`、`PREVIEW_PASSWORD` 和原生连接串。示例口令仅用于隔离开发。
 
 Web、BFF、Core、Python 分别从根目录打开终端运行。默认端口如下。
 
@@ -55,7 +57,7 @@ pnpm run dev:web
 pnpm run dev:bff
 # Core 单独终端，从根目录读取本地 .env 中的运行参数
 Get-Content .env | ForEach-Object {
-  if ($_ -match '^(CORE_DATABASE_URL|CORE_READONLY_DATABASE_URL|REDIS_URL|CORE_HTTP_PORT|CORE_GRPC_PORT|CORE_BFF_KEY|CORE_AI_KEY|JWT_ED25519_SEED|JWT_ISSUER|JWT_ACCESS_TTL_SECONDS)=(.+)$') {
+  if ($_ -match '^(CORE_DATABASE_URL|CORE_PREVIEW_DATABASE_URL|CORE_READONLY_DATABASE_URL|REDIS_URL|CORE_HTTP_PORT|CORE_GRPC_PORT|CORE_BFF_KEY|CORE_AI_KEY|JWT_ED25519_SEED|JWT_ISSUER|JWT_ACCESS_TTL_SECONDS)=(.+)$') {
     [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
   }
 }
@@ -82,11 +84,11 @@ docker compose --env-file .env -f deploy/docker-compose.yml --profile full ps
 docker compose --env-file .env -f deploy/docker-compose.yml --profile full down
 ```
 
-先检查六个服务的状态与日志，再运行最后一行停止容器并保留命名卷。此模式下 Go 和 Python 没有映射宿主端口，内部探测需要在 Compose 网络中进行。`pnpm run up:full` 会初始化本地密钥并加载根目录 .env。管理员创建与停用见[账户与认证指南](./core-auth.md)。迁移容器正常完成时状态为 Exited (0)。
+先检查各服务的状态与日志，再运行最后一行停止容器并保留主库和 Redis 的命名卷。预演库为临时实例。此模式下 Go 和 Python 没有映射宿主端口，内部探测需要在 Compose 网络中进行。`pnpm run up:full` 会初始化本地密钥并加载根目录 .env。管理员创建与停用见[账户与认证指南](./core-auth.md)。迁移容器正常完成时状态为 Exited (0)。
 
 ## 4. Core 启动与升级排查
 
 - 初始化脚本仅在首次启动时创建角色、命名空间和授权。空库和旧版 0001 卷随后都走 `migrate`。默认开发配置可使用 `pnpm run db:migrate`。单独运行 Go 迁移命令时，仅向该命令传入引导账户的 `CORE_MIGRATION_DATABASE_URL`，执行 `go run ./cmd/server migrate`。
 - 系统迁移脚本随二进制嵌入，按连续序号执行。历史记录保存在 `forma_sys.schema_migrations`。出现基线不符或校验和错误时核对文件与数据库结构，禁止修改已执行的脚本或手工篡改历史记录。用户和角色所属空间不一致时依据报错 ID 核对数据，修正后重跑。
-- 运行时每 3 秒探测两个 PG 池、迁移历史和 Redis，单轮最多 2 秒。任一失败时 `/readyz` 返回 503，gRPC Health 空服务名返回 NOT_SERVING。此时 `/healthz` 仍能报告存活。SIGINT/SIGTERM 后停止接收新请求，最多等待 10 秒。AuthService 已提供登录、验签、权限检查和委托。其他业务处理器尚未接入。
-- 在独立测试实例上配置 `FORMA_TEST_ADMIN_URL` 指向具有建库权限的引导账户，进入 services/core-engine 执行 `go test -count=1 -v ./migrations ./internal/platform ./internal/gateway`。迁移测试使用独立临时库并在结束时清理，未指定变量时跳过 PostgreSQL 集成用例。
+- 运行时每 3 秒探测主库、只读和预演三个 PG 连接池、迁移历史和 Redis，单轮最多 2 秒。任一失败时 `/readyz` 返回 503，gRPC Health 空服务名返回 NOT_SERVING。此时 `/healthz` 仍能报告存活。SIGINT/SIGTERM 后停止接收新请求，最多等待 10 秒。已接入 AuthService、RegistryService、ProposalService 和 CrudService。
+- 在独立测试实例上配置 `FORMA_TEST_ADMIN_URL` 指向具有建库权限的引导账户，`FORMA_TEST_REDIS_ADDR` 指向测试 Redis。进入 services/core-engine 执行 `go test -count=1 -v ./migrations ./internal/platform ./internal/gateway ./internal/registry ./internal/ddl ./internal/proposal ./internal/crud`。未指定变量时跳过 PostgreSQL 集成用例。`TestProposalIntegration` 会创建两个临时数据库，在同一测试中验证隔离预演、并发确认、等锁期间撤权、失败回滚、升版、停用和恢复，结束后清理。测试包含 3 秒锁等待与 15 秒语句超时，`-short` 会跳过后者。`TestCrudIntegration` 与 `TestRecordTypesAndAudit` 覆盖记录读写、并发编辑、撤权、分页、精确小数和审计回滚。

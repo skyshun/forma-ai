@@ -1443,14 +1443,15 @@ func (x *CreateRollbackProposalResponse) GetProposal() *ProposalSummary {
 }
 
 type ListRecordsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
-	Page          int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	SortField     string                 `protobuf:"bytes,5,opt,name=sort_field,json=sortField,proto3" json:"sort_field,omitempty"`
-	SortDir       string                 `protobuf:"bytes,6,opt,name=sort_dir,json=sortDir,proto3" json:"sort_dir,omitempty"`
-	FiltersJson   []byte                 `protobuf:"bytes,7,opt,name=filters_json,json=filtersJson,proto3" json:"filters_json,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Resource    string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	Page        int32                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize    int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	SortField   string                 `protobuf:"bytes,5,opt,name=sort_field,json=sortField,proto3" json:"sort_field,omitempty"`
+	SortDir     string                 `protobuf:"bytes,6,opt,name=sort_dir,json=sortDir,proto3" json:"sort_dir,omitempty"`
+	// JSON array of {field, operator, value}, ANDed using published view filters.
+	FiltersJson   []byte `protobuf:"bytes,7,opt,name=filters_json,json=filtersJson,proto3" json:"filters_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1535,9 +1536,10 @@ func (x *ListRecordsRequest) GetFiltersJson() []byte {
 }
 
 type ListRecordsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
-	ItemsJson     []byte                 `protobuf:"bytes,2,opt,name=items_json,json=itemsJson,proto3" json:"items_json,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Total int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	// Readable fields and numeric row_version per active row.
+	ItemsJson     []byte `protobuf:"bytes,2,opt,name=items_json,json=itemsJson,proto3" json:"items_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1699,13 +1701,15 @@ func (x *CreateRecordResponse) GetRecordJson() []byte {
 }
 
 type UpdateRecordRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
-	RecordId      string                 `protobuf:"bytes,3,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
-	PayloadJson   []byte                 `protobuf:"bytes,4,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Resource    string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	RecordId    string                 `protobuf:"bytes,3,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
+	PayloadJson []byte                 `protobuf:"bytes,4,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"`
+	// Required positive row_version observed by the editor.
+	ExpectedRowVersion int64 `protobuf:"varint,5,opt,name=expected_row_version,json=expectedRowVersion,proto3" json:"expected_row_version,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *UpdateRecordRequest) Reset() {
@@ -1766,6 +1770,13 @@ func (x *UpdateRecordRequest) GetPayloadJson() []byte {
 	return nil
 }
 
+func (x *UpdateRecordRequest) GetExpectedRowVersion() int64 {
+	if x != nil {
+		return x.ExpectedRowVersion
+	}
+	return 0
+}
+
 type UpdateRecordResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RecordId      string                 `protobuf:"bytes,1,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
@@ -1819,12 +1830,13 @@ func (x *UpdateRecordResponse) GetRecordJson() []byte {
 }
 
 type DeleteRecordRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
-	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
-	RecordId      string                 `protobuf:"bytes,3,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId        string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Resource           string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	RecordId           string                 `protobuf:"bytes,3,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
+	ExpectedRowVersion int64                  `protobuf:"varint,4,opt,name=expected_row_version,json=expectedRowVersion,proto3" json:"expected_row_version,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *DeleteRecordRequest) Reset() {
@@ -1876,6 +1888,13 @@ func (x *DeleteRecordRequest) GetRecordId() string {
 		return x.RecordId
 	}
 	return ""
+}
+
+func (x *DeleteRecordRequest) GetExpectedRowVersion() int64 {
+	if x != nil {
+		return x.ExpectedRowVersion
+	}
+	return 0
 }
 
 type DeleteRecordResponse struct {
@@ -2052,20 +2071,22 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\x14CreateRecordResponse\x12\x1b\n" +
 	"\trecord_id\x18\x01 \x01(\tR\brecordId\x12\x1f\n" +
 	"\vrecord_json\x18\x02 \x01(\fR\n" +
-	"recordJson\"\x94\x01\n" +
+	"recordJson\"\xc6\x01\n" +
 	"\x13UpdateRecordRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1a\n" +
 	"\bresource\x18\x02 \x01(\tR\bresource\x12\x1b\n" +
 	"\trecord_id\x18\x03 \x01(\tR\brecordId\x12!\n" +
-	"\fpayload_json\x18\x04 \x01(\fR\vpayloadJson\"T\n" +
+	"\fpayload_json\x18\x04 \x01(\fR\vpayloadJson\x120\n" +
+	"\x14expected_row_version\x18\x05 \x01(\x03R\x12expectedRowVersion\"T\n" +
 	"\x14UpdateRecordResponse\x12\x1b\n" +
 	"\trecord_id\x18\x01 \x01(\tR\brecordId\x12\x1f\n" +
 	"\vrecord_json\x18\x02 \x01(\fR\n" +
-	"recordJson\"q\n" +
+	"recordJson\"\xa3\x01\n" +
 	"\x13DeleteRecordRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1a\n" +
 	"\bresource\x18\x02 \x01(\tR\bresource\x12\x1b\n" +
-	"\trecord_id\x18\x03 \x01(\tR\brecordId\"0\n" +
+	"\trecord_id\x18\x03 \x01(\tR\brecordId\x120\n" +
+	"\x14expected_row_version\x18\x04 \x01(\x03R\x12expectedRowVersion\"0\n" +
 	"\x14DeleteRecordResponse\x12\x18\n" +
 	"\adeleted\x18\x01 \x01(\bR\adeleted2\xc3\x02\n" +
 	"\vAuthService\x128\n" +

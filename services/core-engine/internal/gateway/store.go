@@ -17,6 +17,7 @@ import (
 
 type event struct {
 	actor, service, action, resource, requestID, target string
+	transactional                                       bool
 }
 type writer interface {
 	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
@@ -130,7 +131,7 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 	if err != nil {
 		return Principal{}, err
 	}
-	p := Principal{UserID: c.Subject, Service: service, Scope: c.Scope, version: c.Version, expires: c.ExpiresAt.Time}
+	p := Principal{UserID: c.Subject, WorkspaceID: c.Workspace, Service: service, Scope: c.Scope, version: c.Version, expires: c.ExpiresAt.Time}
 	// One statement observes account status and grants in the same PG snapshot.
 	rows, err := s.db.Query(ctx, `SELECT coalesce(r.code,''),coalesce(r.permissions,ARRAY[]::text[])
  FROM forma_sys.sys_users u

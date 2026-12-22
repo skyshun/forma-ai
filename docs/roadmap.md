@@ -42,11 +42,11 @@
 | --- | --- | --- | --- | --- |
 | [x] | M1-0 | 契约 · 冻结首批接口 | M0-4 | 按[协议](./protocols/schema-spec.md)拆分提案输入和结果，完成登录、预演结果读取、审批摘要、回退提案契约。三端同一组正反例通过 |
 | [x] | M1-1 | Go / 数据库 · 服务装配与迁移 | M0-5、M0-2 的基础设施验证 | pgx、gRPC、Redis、迁移执行器就绪。空库及已有卷升级通过，补齐关联表空间约束。区分进程存活和依赖就绪，支持优雅停机 |
-| [ ] | M1-2 | Go · 用户、RBAC、审计 | M1-0、M1-1 | 初始化管理员、JWT 签发与校验、禁用账户、表和动作授权、敏感字段默认拒绝。服务身份与用户身份分别验证。无权用户及 AI 委托不得审批 |
-| [ ] | M1-3 | Go · Registry 与校验 | M1-2、M0-6 | 启动时预编译 Draft 7，独立复核语义，按权限返回目录。缓存按空间、资源和版本区分，Redis 故障或权限撤销时无陈旧授权 |
-| [ ] | M1-4 | Go · 提案、预演、DDL 与回退 | M1-3 | 先建表和自动推导，再加列、停用、更新视图与动作。按[事务设计](./architecture/system-tables.md)验证拒绝、过期、重复、并发、锁超时和失败原子性。回退生成新版本 |
-| [ ] | M1-5 | Go · 动态 CRUD | M1-3、M1-4 | 白名单字段、参数化值、约束、稳定分页、排序、过滤和记录软删除。重复手机号与并发编辑返回冲突，停用列不可读写 |
-| [ ] | M1-6 | 测试 · Go 集成验收 | M1-4、M1-5 | 在真实 PG 用客户定义依次提交、人工确认、CRUD、停用可选字段、继续写入、恢复。保留版本、审计和失败前后断言，归档接口示例 |
+| [x] | M1-2 | Go · 用户、RBAC、审计 | M1-0、M1-1 | [初始化管理员、JWT 签发与校验、禁用账户、表和动作授权、审计](./guides/core-auth.md)。敏感字段默认拒绝。服务身份与用户身份分别验证。无权用户及 AI 委托不得审批 |
+| [x] | M1-3 | Go · [Registry 与校验](./protocols/schema-spec.md#registry-读取流程) | M1-2、M0-6 | 启动时预编译 Draft 7，独立复核语义，按权限返回目录。缓存按空间、资源和版本区分，Redis 故障或权限撤销时无陈旧授权 |
+| [x] | M1-4 | Go · [提案、预演、DDL 与回退](./protocols/schema-spec.md#提案执行流程) | M1-3 | 先建表和自动推导，再加列、停用、更新视图与动作。按[事务设计](./architecture/system-tables.md)验证拒绝、过期、重复、并发、锁超时和失败原子性。回退生成新版本 |
+| [x] | M1-5 | Go · [动态 CRUD](./protocols/schema-spec.md#动态记录接口) | M1-3、M1-4 | 白名单字段、参数化值、约束、稳定分页、排序、过滤和记录软删除。重复手机号与并发编辑返回冲突，停用列不可读写 |
+| [x] | M1-6 | 测试 · [Go 集成验收](../examples/demos/customer-core/) | M1-4、M1-5 | 在真实 PG 用客户定义依次提交、人工确认、CRUD、停用可选字段、继续写入、恢复。保留版本、审计和失败前后断言，归档接口示例 |
 
 ### M2 · BFF 与 React 渲染器
 
@@ -101,4 +101,14 @@
 | 2026-12-17 M1-0 | Go 全包测试、TS Schema 34/34、Python 3.12 pytest 31/31 | 三端共同通过 30 条提案与登录用例。直接回退 RPC 已移除，结果字段不可作为提交输入。尚未接入实际审批执行 |
 | 2026-12-17 M1-1 | Go 1.24.5，go vet ./...、go test -count=1 -mod=readonly ./...，PostgreSQL 16 | 空库并发迁移、旧版 0001 回填、重复运行、校验和异常、结构偏差与跨空间冲突回滚通过。gRPC Health 订阅与有界停机通过。业务 RPC 待接入 |
 | 2026-12-17 M0-2 / M1-1 | Docker 28.3.2，Compose full，Redis 7.4 | 空卷启动、旧卷升级、六服务停启通过。迁移独立执行成功，Web、BFF、Python、Core HTTP 返回 200。分别停止 Redis 与 PG 时存活 200、就绪 503，恢复后就绪 200。SIGTERM 正常退出 |
-| 后续 | M0-3、M1-2 | 基于 1e9fdbf 的工作区，尚未提交。远端 CI 待运行。下一项为认证、RBAC 与审计 |
+| 2026-12-21 M1-2 | 基线 `9e6bcbd`，Go 1.24.5，`go vet ./...`、`go test -count=1 -mod=readonly ./...`，设置 FORMA_TEST_ADMIN_URL 后复测 migrations、platform、gateway | PostgreSQL 16 隔离库实测通过。撤权即时生效，账户重新启用后旧令牌仍失效。无权用户及 AI 无法审批。审计不含密码或令牌，审计写入失败时账户变更回滚 |
+| 2026-12-21 M1-2 联调 | Docker Compose、Redis 7.4、Python gRPC，`python -m pytest -q tests/core_auth_smoke.py` | 初始化、登录、验签、表权限、敏感字段拒绝、提案委托、AI 审批拒绝、禁用和启用共 9 条审计记录。仅验证审批入口鉴权，审批执行留到 M1-4 |
+| 2026-12-21 M1-2 契约 | Node 24.19.0、`node scripts/contracts.mjs --check`、pnpm typecheck / test、Python pytest | 9 份 JSON Schema 与 Go、TS、Python 生成代码一致。5 个工程类型检查通过，TS Schema 34/34，Python 常规测试 31/31，跨语言联调 1/1 |
+| 2026-12-21 M1-3 | 基线 `9e6bcbd`，Go 1.24.5，`go mod verify`、`go build -mod=readonly ./...`、`go vet ./...`、`go test -count=1 -mod=readonly ./...` | 三层 Draft 7 随二进制嵌入，启动期编译、客户样例、默认值、错误路径、跨层语义与授权裁剪通过。已增加 Registry 集成测试和 Python 客户端空目录检查 |
+| 2026-12-21 M1-3 联调 | Docker Compose，PostgreSQL 16、Redis 7.4，`TestRegistryIntegration` 和 Python → Go gRPC | 验证跨空间拒绝、AI 只读、原令牌撤权、缓存命中与篡改修复、版本隔离和损坏快照拒绝。停掉 Redis 后将客户样例从第 1 版升至第 2 版并撤销手机号权限，原令牌读到第 2 版且不含手机号。撤销表权限后目录为空，详情返回 PERMISSION_DENIED |
+| 2026-12-21 M1-4 | 基线 `9e6bcbd`，Go 1.24.5、PostgreSQL 16、Redis 7.4，设置 `FORMA_TEST_ADMIN_URL` 和 `FORMA_TEST_REDIS_ADDR`，执行 `go build -mod=readonly ./...`、`go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 -v ./...` | 全包通过。[提案集成测试](../services/core-engine/internal/proposal/integration_test.go)验证预演失败、拒绝、过期、幂等、并发确认与驳回、等锁期间撤权、3 秒锁超时、15 秒语句超时、审计失败回滚和结构漂移。客户表依次建表、加列、更新视图、停用字段和动作，再将第 3 版配置发布为第 5 版，两条业务记录和原字段值保留 |
+| 2026-12-21 M1-4 联调 | `node scripts/check-compose.mjs`、Docker Compose 空卷、独立预演实例、Python 3.12，`python -m pytest -q` 和 `python -m pytest -q tests/core_auth_smoke.py` | 配置检查通过，常规测试 31/31，Python → Go gRPC 联调 1/1。AI 委托提交后拿不到 SQL，AI 审批被拒，人工确认后可读第 1 版、默认排序和三个基础动作 |
+| 2026-12-21 M1-5 | 基线 `9e6bcbd`，Go 1.24.5、PostgreSQL 16、Redis 7.4，设置测试库与 Redis 后执行 `go build -mod=readonly ./...`、`go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 -v ./...` 和 `go test -mod=readonly -count=3 ./internal/crud` | 全包通过。[CRUD 集成用例](../services/core-engine/internal/crud/integration_test.go)验证客户建表、唯一键、软删除保留号码、稳定分页、停用列、撤权和只写权限。并发修改同一行仅一次成功。精确小数、范围筛选与审计失败回滚通过 |
+| 2026-12-21 M1-5 联调 | `node scripts/contracts.mjs --check`、BFF `tsc --noEmit`、Schema 测试、Python 3.12 pytest、Docker Compose 空卷 `python -m pytest -q tests/core_auth_smoke.py` | 三端生成一致，BFF 类型检查、TS 34/34、Python 31/31、gRPC 联调 1/1 通过。Python 调用建表、新增、列表、更新、旧行版本冲突与软删除。AI 委托读取记录被拒绝 |
+| 2026-12-21 M1-6 | 基线 `9e6bcbd`，Go 1.24.5、PostgreSQL 16，`go test -mod=readonly -count=3 -v -run '^TestCustomerLifecycle$' ./internal/crud`。设置测试库和 Redis 后，`go build -mod=readonly ./...`、`go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 -v ./...` 通过 | [客户流程](../services/core-engine/internal/crud/customer_lifecycle_test.go)连续三轮通过。第 1 版人工确认建表并完成 CRUD，第 2 版停用公司字段后新增丙，第 3 版恢复第 1 版配置，甲的公司值保留、丙可补填、乙仍软删除。重复号码、停用字段写入和筛选、回退发布失败均有前后状态与审计断言。原两版历史未改写。[接口示例](../examples/demos/customer-core/)已归档 |
+| 后续 | M0-3、M2-1 | 远端 CI 和竞态检测待运行。下一项接入 BFF 的 REST 路由、会话认证、请求 ID 传递与错误映射，复用客户接口示例联调 |

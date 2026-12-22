@@ -1,0 +1,5 @@
+# Only for the isolated gRPC integration test. Let Docker choose a free port.
+services:
+  core-engine:
+    ports:
+      - "127.0.0.1::50051"

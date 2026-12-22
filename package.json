@@ -10,7 +10,7 @@
     "ts-proto": "2.11.1"
   },
   "scripts": {
-    "dev:infra": "docker compose -f deploy/docker-compose.yml up -d postgres redis",
+    "dev:infra": "docker compose -f deploy/docker-compose.yml --profile preview up -d postgres redis preview-postgres",
     "db:migrate": "docker compose -f deploy/docker-compose.yml --profile full run --build --rm migrate",
     "dev:down": "docker compose -f deploy/docker-compose.yml --profile full down",
     "init:auth": "node scripts/init-auth.mjs",

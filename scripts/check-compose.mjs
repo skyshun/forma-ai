@@ -12,6 +12,7 @@ const env = {
   POSTGRES_PASSWORD: 'bootstrap_test',
   POSTGRES_CORE_PASSWORD: 'core_test',
   POSTGRES_READONLY_PASSWORD: 'query_test',
+  PREVIEW_PASSWORD: 'preview_test',
 };
 function services(flags) {
   const output = execFileSync('docker', [
@@ -35,6 +36,8 @@ for (const [service, spec] of Object.entries(full)) {
 assert.equal(full.migrate.environment.CORE_MIGRATION_DATABASE_URL,
   'postgres://forma_init_test:bootstrap_test@postgres:5432/forma_check?sslmode=disable');
 assert.ok(!('CORE_MIGRATION_DATABASE_URL' in core));
+assert.equal(core.CORE_PREVIEW_DATABASE_URL, 'postgres://forma_preview:preview_test@preview-postgres:5432/forma_preview?sslmode=disable');
+assert.equal(full['core-engine'].depends_on['preview-postgres'].condition, 'service_healthy');
 assert.equal(full['core-engine'].depends_on.migrate.condition, 'service_completed_successfully');
 for (const key of ['POSTGRES_USER', 'POSTGRES_DB', 'POSTGRES_PASSWORD',
   'POSTGRES_CORE_PASSWORD', 'POSTGRES_READONLY_PASSWORD']) {

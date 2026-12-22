@@ -22,10 +22,10 @@ var adminPermissions = []string{
 }
 
 type Principal struct {
-	UserID, Service, Scope string
-	Roles, Permissions     []string
-	version                int64
-	expires                time.Time
+	UserID, WorkspaceID, Service, Scope string
+	Roles, Permissions                  []string
+	version                             int64
+	expires                             time.Time
 }
 type principalKey struct{}
 
