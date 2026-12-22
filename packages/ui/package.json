@@ -15,13 +15,27 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean --external react",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"console.log('@forma-ai/ui placeholder test ok')\""
+    "test": "tsx --test test/ui.test.tsx"
+  },
+  "dependencies": {
+    "@forma-ai/schema": "workspace:*",
+    "@radix-ui/react-alert-dialog": "1.2.6",
+    "@radix-ui/react-dialog": "1.3.6",
+    "lucide-react": "1.94.0"
   },
   "peerDependencies": {
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/jsdom": "^21.1.7",
     "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "jsdom": "26.1.0",
+    "tsx": "^4.19.2",
     "tsup": "^8.4.0",
     "typescript": "^5.8.2"
   }

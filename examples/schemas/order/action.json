@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "resource": "orders",
+  "revision": 1,
+  "actions": [
+    {
+      "id": "create",
+      "label": "新增",
+      "scope": "toolbar",
+      "variant": "outline",
+      "permission": "app:orders:create",
+      "handler": { "kind": "builtin_crud", "operation": "create" },
+      "enabled": true
+    },
+    {
+      "id": "edit",
+      "label": "编辑",
+      "scope": "row",
+      "variant": "outline",
+      "permission": "app:orders:update",
+      "handler": { "kind": "builtin_crud", "operation": "edit" },
+      "enabled": true
+    },
+    {
+      "id": "delete",
+      "label": "删除",
+      "scope": "row",
+      "variant": "destructive",
+      "permission": "app:orders:delete",
+      "confirm": { "enabled": true, "title": "确认删除这条记录？" },
+      "handler": { "kind": "builtin_crud", "operation": "delete" },
+      "enabled": true
+    }
+  ]
+}

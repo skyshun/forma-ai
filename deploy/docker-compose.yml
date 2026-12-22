@@ -146,6 +146,7 @@ services:
       dockerfile: apps/bff/Dockerfile
     environment:
       BFF_PORT: "3001"
+      BFF_ORIGIN: ${BFF_ORIGIN:-http://localhost:3000}
       BFF_CORE_GRPC_ADDR: core-engine:50051
       BFF_AI_HTTP_URL: http://ai-orchestrator:8000
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
@@ -154,8 +155,6 @@ services:
     depends_on:
       core-engine:
         condition: service_healthy
-      ai-orchestrator:
-        condition: service_started
     networks:
       - forma-internal
 

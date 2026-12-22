@@ -1,6 +1,6 @@
 # 三层元数据与跨服务协议
 
-当前结构定义以 [Zod](../../packages/schema/src/) 和 [Proto](../../contracts/proto/forma/v1/core.proto) 为准。Core 已实现认证、Registry 读取、提案审批和动态 CRUD。BFF 业务路由待接入。
+当前结构定义以 [Zod](../../packages/schema/src/) 和 [Proto](../../contracts/proto/forma/v1/core.proto) 为准。Core 已实现认证、Registry 读取、提案审批和动态 CRUD。[BFF REST 接口](../guides/bff-rest.md)已接入。
 
 ## 1. 三层共用的版本与示例
 
@@ -99,16 +99,16 @@
 
 `ilike` 匹配字面子串，`%` 和 `_` 不作通配符。`in` 接受 1–100 个值。`gte_lte` 和 `date_range` 使用闭区间 `[下界, 上界]`，允许一端为 `null`。非法参数返回 `INVALID_ARGUMENT`，无写权限返回 `PERMISSION_DENIED`，唯一键冲突返回 `ALREADY_EXISTS`，行版本过旧返回 `ABORTED`，目标不存在或已删除返回 `NOT_FOUND`。冲突后先刷新记录再决定如何修改。
 
-## 4. 接口缺口与目标映射
+## 4. 接口映射与进度
 
-| Web → BFF 目标 | Core 或 Python | 当前差距 |
+| Web → BFF | Core 或 Python | 当前状态 |
 | --- | --- | --- |
-| `POST /api/login` | Core Login、VerifyToken、CheckPermission | Core 已实现登录、验签、权限检查和 IssueDelegation，见[认证约定](../guides/core-auth.md)。BFF 待接入。身份与空间从认证上下文取，忽略或拒绝冲突的请求字段 |
-| `GET /api/resources`、`GET /api/resources/{r}` | ListResources、GetResourceSchemas | Go 已实现授权目录与当前版本读取，BFF 待接入 |
-| `POST /api/proposals`、`GET /api/proposals/{id}` | CreateProposal、GetProposal | Core 已实现幂等提交、隔离预演与详情读取，BFF 待映射预演错误 |
-| `POST /api/proposals/{id}/approve` 或 `/reject` | ApproveAndApplyProposal、RejectProposal | Core 已实现互斥决策、审计与确认重放，BFF 待接入 |
-| `POST /api/resources/{r}/rollback-proposals` | CreateRollbackProposal | Core 只返回回退提案。目标版本须早于当前版本，BFF 待接入 |
-| `/api/resources/{r}/records` 与 `/{id}` | ListRecords、CreateRecord、UpdateRecord、DeleteRecord | Core 已实现分页、结构化筛选、行版本检查与软删除。BFF 待接入，详情按需另增 |
+| `POST /api/login`、`GET /api/session`、`POST /api/logout` | Login、VerifyToken，退出由 BFF 清 Cookie | 已接入。每个业务 RPC 由 Core 独立检查身份、空间和权限，见[认证约定](../guides/core-auth.md) |
+| `GET /api/resources`、`GET /api/resources/{r}` | ListResources、GetResourceSchemas | 已接入授权目录与当前版本读取 |
+| `POST /api/proposals`、`GET /api/proposals/{id}` | CreateProposal、GetProposal | 已接入幂等提交、隔离预演与详情读取。隔离预演失败映射为 422 PREVIEW_FAILED |
+| `POST /api/proposals/{id}/approve` 或 `/reject` | ApproveAndApplyProposal、RejectProposal | 已接入互斥决策、审计与确认重放 |
+| `POST /api/resources/{r}/rollback-proposals` | CreateRollbackProposal | 已接入。目标版本须早于当前版本，仍须人工批准 |
+| `/api/resources/{r}/records` 与 `/{id}` | ListRecords、CreateRecord、UpdateRecord、DeleteRecord | 已接入分页、结构化筛选、行版本检查与软删除，单条详情按需另增 |
 | `POST /api/chat` | BFF → Python HTTP SSE，Python → Core gRPC | 补会话读写、受限 Query 和授权目录，验证事件后适配前端流协议 |
 | `POST /api/resources/{r}/actions/{id}` | Core 授权，BFF → Python 文件流，Python → Core 分页读 | 补导出授权和行流。M4 再增任务创建、状态、租约与下载授权 |
 

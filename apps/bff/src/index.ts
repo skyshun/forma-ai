@@ -1,19 +1,15 @@
 import { serve } from '@hono/node-server';
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
+import { Client, credentials } from '@grpc/grpc-js';
+import { createApp } from './app.js';
 
-const app = new Hono();
-
-app.use('/api/*', cors());
-
-app.get('/healthz', (c) =>
-  c.json({
-    status: 'ok',
-    service: 'forma-bff',
-    runtime: 'node-hono',
-    timestamp: new Date().toISOString(),
-  })
-);
+const core = new Client(process.env.BFF_CORE_GRPC_ADDR ?? 'localhost:50051', credentials.createInsecure(), {
+  'grpc.enable_retries': 0,
+});
+const app = createApp({
+  core,
+  serviceKey: process.env.CORE_BFF_KEY ?? '',
+  origin: process.env.BFF_ORIGIN ?? 'http://localhost:3000',
+});
 
 const port = Number(process.env.BFF_PORT ?? 3001);
 

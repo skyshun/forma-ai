@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "resource": "orders",
+  "displayName": "订单管理",
+  "description": "登记订单编号、金额、付款状态和下单日期。",
+  "revision": 1,
+  "primaryKey": "id",
+  "softDelete": true,
+  "fields": [
+    {
+      "name": "id",
+      "label": "ID",
+      "type": "text",
+      "systemManaged": true,
+      "validation": { "required": true, "unique": true }
+    },
+    {
+      "name": "order_no",
+      "label": "订单编号",
+      "type": "text",
+      "validation": { "required": true, "unique": true, "minLength": 1, "maxLength": 64 }
+    },
+    {
+      "name": "amount",
+      "label": "订单金额",
+      "type": "decimal",
+      "validation": { "required": true, "min": 0 }
+    },
+    {
+      "name": "status",
+      "label": "订单状态",
+      "type": "enum",
+      "defaultValue": "pending",
+      "validation": {
+        "required": true,
+        "enumOptions": [
+          { "value": "pending", "label": "待付款", "tone": "warning" },
+          { "value": "paid", "label": "已付款", "tone": "success" },
+          { "value": "cancelled", "label": "已取消", "tone": "secondary" }
+        ]
+      }
+    },
+    {
+      "name": "order_date",
+      "label": "下单日期",
+      "type": "date",
+      "validation": { "required": true }
+    },
+    {
+      "name": "notes",
+      "label": "备注",
+      "type": "longtext"
+    },
+    {
+      "name": "created_at",
+      "label": "创建时间",
+      "type": "datetime",
+      "systemManaged": true,
+      "index": true
+    }
+  ],
+  "indexes": [],
+  "relations": []
+}

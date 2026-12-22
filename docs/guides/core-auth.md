@@ -1,6 +1,6 @@
 # Core 账户与 gRPC 认证
 
-适用于 M1-5 的单租户本地开发。Core 提供认证、Registry、Proposal、CRUD RPC 和管理员命令。Web 登录页和 BFF 业务路由在后续阶段接入。
+适用于单租户本地开发。Core 提供认证、Registry、Proposal、CRUD RPC 和管理员命令。[Web 工作区](./web-workspace.md)通过 [BFF REST 接口](./bff-rest.md)登录和执行业务操作。
 
 ## 1. 准备本地环境
 

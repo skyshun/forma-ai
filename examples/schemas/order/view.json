@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "resource": "orders",
+  "revision": 1,
+  "layout": "standard_crud_table",
+  "defaultSort": { "field": "created_at", "direction": "desc" },
+  "pageSize": 20,
+  "filters": [
+    { "field": "order_no", "operator": "ilike", "widget": "input" },
+    { "field": "amount", "operator": "gte_lte", "widget": "number_input" },
+    { "field": "status", "operator": "eq", "widget": "select" },
+    { "field": "order_date", "operator": "date_range", "widget": "date_picker" },
+    { "field": "notes", "operator": "ilike", "widget": "textarea" }
+  ],
+  "columns": [
+    { "field": "id", "width": "auto", "sortable": true, "formatter": "plain", "visible": true },
+    { "field": "order_no", "width": "auto", "sortable": true, "formatter": "plain", "visible": true },
+    { "field": "amount", "width": "auto", "sortable": true, "formatter": "plain", "visible": true },
+    { "field": "status", "width": "auto", "sortable": true, "formatter": "badge", "visible": true },
+    { "field": "order_date", "width": "auto", "sortable": true, "formatter": "date", "visible": true },
+    { "field": "notes", "width": "auto", "sortable": true, "formatter": "plain", "visible": true },
+    { "field": "created_at", "width": "auto", "sortable": true, "formatter": "datetime", "visible": true }
+  ],
+  "form": {
+    "mode": "drawer",
+    "sections": [
+      {
+        "title": "基本信息",
+        "fields": [
+          { "field": "order_no", "widget": "input", "colSpan": 1, "readonlyOnEdit": false, "hiddenInCreate": false },
+          { "field": "amount", "widget": "number_input", "colSpan": 1, "readonlyOnEdit": false, "hiddenInCreate": false },
+          { "field": "status", "widget": "select", "colSpan": 1, "readonlyOnEdit": false, "hiddenInCreate": false },
+          { "field": "order_date", "widget": "date_picker", "colSpan": 1, "readonlyOnEdit": false, "hiddenInCreate": false },
+          { "field": "notes", "widget": "textarea", "colSpan": 1, "readonlyOnEdit": false, "hiddenInCreate": false }
+        ]
+      }
+    ]
+  }
+}

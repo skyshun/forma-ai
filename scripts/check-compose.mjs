@@ -39,6 +39,7 @@ assert.ok(!('CORE_MIGRATION_DATABASE_URL' in core));
 assert.equal(core.CORE_PREVIEW_DATABASE_URL, 'postgres://forma_preview:preview_test@preview-postgres:5432/forma_preview?sslmode=disable');
 assert.equal(full['core-engine'].depends_on['preview-postgres'].condition, 'service_healthy');
 assert.equal(full['core-engine'].depends_on.migrate.condition, 'service_completed_successfully');
+assert.ok(!full.bff.depends_on?.['ai-orchestrator'], 'CRUD must start without the AI service');
 for (const key of ['POSTGRES_USER', 'POSTGRES_DB', 'POSTGRES_PASSWORD',
   'POSTGRES_CORE_PASSWORD', 'POSTGRES_READONLY_PASSWORD']) {
   assert.equal(full.postgres.environment[key], env[key]);

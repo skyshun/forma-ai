@@ -1,1 +1,8 @@
 @import "tailwindcss";
+@source "../../../packages/ui/src";
+
+@theme {
+  --font-sans: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --color-blue-600: #315eea;
+  --color-blue-700: #234bc8;
+}

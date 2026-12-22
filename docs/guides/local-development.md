@@ -31,7 +31,8 @@ Pop-Location
 
 在 services/ai-orchestrator 目录运行 `uv run --locked --extra dev python -m pytest -q` 验证 Python。确保 Go bin 在 PATH 上，首次同步后虚拟环境应位于该服务的 .venv。
 
-- Web、BFF、UI 和 SDK 的 test 脚本仍为占位。
+- SDK 的 test 脚本仍为占位。[UI 组件测试和预览](./ui-components.md)可独立运行。Web 测试使用 jsdom，BFF 测试启动进程内 gRPC 服务。真实 Core 联调见 [REST 指南](./bff-rest.md)和 [Web 工作区指南](./web-workspace.md)。
+- 安装 Chrome 并启动 Docker 后，运行 `pnpm run test:dual` 在独立临时项目中验证客户和订单。该命令包含镜像构建、真实账号切换与审计核对，详见[双资源验收](../../examples/demos/dual-resource/)。
 - 如修改了契约，执行 `pnpm run gen:contracts` 会写入 JSON 和 Go、TS、Python 桩。`pnpm run check:contracts` 按完整文件集逐字节比较，额外的旧文件需要审核后移除。提交前同时检查 `git status --short --untracked-files=all` 与实际文件内容，详见[协议](../protocols/schema-spec.md)。
 - Python 使用 uv.lock。原生应用不会因根目录有 .env 就自动继承其中的全部变量。
 
@@ -54,6 +55,12 @@ Web、BFF、Core、Python 分别从根目录打开终端运行。默认端口如
 
 ```powershell
 pnpm run dev:web
+# BFF 单独终端，只加载 BFF 使用的配置
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^(BFF_PORT|BFF_ORIGIN|BFF_CORE_GRPC_ADDR|CORE_BFF_KEY)=(.+)$') {
+    [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+  }
+}
 pnpm run dev:bff
 # Core 单独终端，从根目录读取本地 .env 中的运行参数
 Get-Content .env | ForEach-Object {
@@ -68,7 +75,7 @@ Set-Location services/ai-orchestrator; uv run uvicorn app.main:app --reload --po
 
 | 服务 | 原生开发验证 |
 | --- | --- |
-| Web | 打开 http://localhost:3000 查看骨架页 |
+| Web | 打开 [工作区](http://localhost:3000/) 登录，或使用[本地组件预览](http://localhost:3000/?preview=1) |
 | BFF | `Invoke-RestMethod http://localhost:3001/healthz` |
 | Go | `Invoke-RestMethod http://localhost:8080/healthz` 检查存活，`Invoke-RestMethod http://localhost:8080/readyz` 检查依赖，50051 提供 gRPC Health |
 | Python | `Invoke-RestMethod http://localhost:8000/healthz` |

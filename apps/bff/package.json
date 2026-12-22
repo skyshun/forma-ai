@@ -8,7 +8,8 @@
     "build": "tsup src/index.ts --format esm --platform node --target node20 --clean --sourcemap",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"console.log('@forma-ai/bff placeholder test ok')\""
+    "test": "tsx --test test/app.test.ts",
+    "test:customer": "tsx test/customer-smoke.ts"
   },
   "files": ["dist"],
   "dependencies": {
@@ -16,7 +17,8 @@
     "@bufbuild/protobuf": "2.10.2",
     "@forma-ai/schema": "workspace:*",
     "@hono/node-server": "^1.13.8",
-    "hono": "^4.7.4"
+    "hono": "^4.7.4",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

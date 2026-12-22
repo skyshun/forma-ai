@@ -52,10 +52,10 @@
 
 | 状态 | ID | 责任与交付 | 前置 | 完成标准 |
 | --- | --- | --- | --- | --- |
-| [ ] | M2-1 | BFF · REST、认证和错误映射 | M1-2、M1-5 | Hono 校验输入，绑定安全会话，限制来源，保护写请求，向 Go 传递身份与 requestId。登录、目录、提案、确认、回退、CRUD 可联调 |
-| [ ] | M2-2 | UI · 固定设计组件 | M0-4 | Shadcn/ui 封装表格、筛选、表单、工具栏、徽标和确认框。测试加载、空态、错误、键盘操作与未知控件拒绝 |
-| [ ] | M2-3 | Web · 元数据引擎及人工提案页 | M2-1、M2-2 | 管理员导入 Data 草稿，预览三层变化、SQL、风险和版本后批准或驳回。菜单按授权刷新，TanStack Table、React Hook Form 和动作随版本更新 |
-| [ ] | M2-4 | 测试 · 双资源验收 | M1-6、M2-3 | 补充订单样例与渲染说明。断开模型后完成两资源操作，切换只读用户验证前后端一致，无客户或订单特判 |
+| [x] | M2-1 | BFF · [REST、认证和错误映射](./guides/bff-rest.md) | M1-2、M1-5 | Hono 校验输入，绑定安全会话，限制来源，保护写请求，向 Go 传递身份与 requestId。登录、目录、提案、确认、回退、CRUD 可联调 |
+| [x] | M2-2 | UI · [固定设计组件](./guides/ui-components.md) | M0-4 | Shadcn/ui 封装表格、筛选、表单、工具栏、徽标和确认框。测试加载、空态、错误、键盘操作与未知控件拒绝 |
+| [x] | M2-3 | Web · [元数据引擎及人工提案页](./guides/web-workspace.md) | M2-1、M2-2 | 管理员导入 Data 草稿，预览三层变化、SQL、风险和版本后批准或驳回。菜单按授权刷新，TanStack Table、React Hook Form 和动作随版本更新 |
+| [x] | M2-4 | 测试 · [双资源验收](../examples/demos/dual-resource/) | M1-6、M2-3 | 补充[订单样例与渲染说明](../examples/schemas/order/)。断开模型后完成两资源操作，切换只读用户验证前后端一致，无客户或订单特判 |
 
 ### M3 · AI 对话、ChatBI 与持久导出
 
@@ -111,4 +111,10 @@
 | 2026-12-21 M1-5 | 基线 `9e6bcbd`，Go 1.24.5、PostgreSQL 16、Redis 7.4，设置测试库与 Redis 后执行 `go build -mod=readonly ./...`、`go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 -v ./...` 和 `go test -mod=readonly -count=3 ./internal/crud` | 全包通过。[CRUD 集成用例](../services/core-engine/internal/crud/integration_test.go)验证客户建表、唯一键、软删除保留号码、稳定分页、停用列、撤权和只写权限。并发修改同一行仅一次成功。精确小数、范围筛选与审计失败回滚通过 |
 | 2026-12-21 M1-5 联调 | `node scripts/contracts.mjs --check`、BFF `tsc --noEmit`、Schema 测试、Python 3.12 pytest、Docker Compose 空卷 `python -m pytest -q tests/core_auth_smoke.py` | 三端生成一致，BFF 类型检查、TS 34/34、Python 31/31、gRPC 联调 1/1 通过。Python 调用建表、新增、列表、更新、旧行版本冲突与软删除。AI 委托读取记录被拒绝 |
 | 2026-12-21 M1-6 | 基线 `9e6bcbd`，Go 1.24.5、PostgreSQL 16，`go test -mod=readonly -count=3 -v -run '^TestCustomerLifecycle$' ./internal/crud`。设置测试库和 Redis 后，`go build -mod=readonly ./...`、`go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 -v ./...` 通过 | [客户流程](../services/core-engine/internal/crud/customer_lifecycle_test.go)连续三轮通过。第 1 版人工确认建表并完成 CRUD，第 2 版停用公司字段后新增丙，第 3 版恢复第 1 版配置，甲的公司值保留、丙可补填、乙仍软删除。重复号码、停用字段写入和筛选、回退发布失败均有前后状态与审计断言。原两版历史未改写。[接口示例](../examples/demos/customer-core/)已归档 |
-| 后续 | M0-3、M2-1 | 远端 CI 和竞态检测待运行。下一项接入 BFF 的 REST 路由、会话认证、请求 ID 传递与错误映射，复用客户接口示例联调 |
+| 2026-12-22 M2-1 | 基线 `dfc8170`，Windows、Node 24.19.0、pnpm 10.17.0、Docker Compose、PostgreSQL 16。分别执行 `pnpm --filter @forma-ai/bff` 的 `typecheck`、`test`、`build`、`test:customer` 及 `node scripts/check-compose.mjs` | [BFF 测试](../apps/bff/test/app.test.ts) 7/7 通过，覆盖会话、来源、CSRF、身份和请求 ID、输入校验、错误映射与取消。默认管理员写手机号返回 403。显式授权后，[客户 REST 联调](../apps/bff/test/customer-smoke.ts)两轮从空库跑通登录、建表、驳回、CRUD、重复和版本冲突、字段停用与回退，目录版本依次为 1、2、3，原公司值保留 |
+| 2026-12-22 M2-2 | 基线 `dfc8170`，含本地 M2-1 改动。Windows、Node 24.19.0、pnpm 10.17.0。执行 `pnpm install --offline --frozen-lockfile --filter @forma-ai/web...` 及工作区 `build`、`typecheck`、`test`、`validate:examples` | [UI 交互测试](../packages/ui/test/ui.test.tsx) 10/10 通过，覆盖状态切换、键盘、焦点、白名单与异步确认。无头 Chrome 验证[本地客户预览](../apps/web/src/CustomerPreview.tsx)的筛选、分页、增删改、错误重试和 390 像素窄屏布局。Web 构建 1.84 秒，JS 合计 gzip 99.49 kB，CSS gzip 5.79 kB。Web 和 SDK 占位测试不计入覆盖，未接真实后端 |
+| 2026-12-22 M2-3 | 基线 `dfc8170`，含本地 M2-1、M2-2 改动。Windows、Node 24.19.0、pnpm 10.17.0。执行 `pnpm install --offline --frozen-lockfile --filter @forma-ai/web...` 及工作区 `build`、`typecheck`、`test`、`validate:examples` | [Web 测试](../apps/web/test/) 14/14 通过，覆盖授权刷新、版本错配、未知控件、提案确认、驳回、过期、回退、表格和表单。UI 10/10、BFF 7/7 通过，SDK 占位测试不计入覆盖。Web 构建 2.08 秒，首页 JS 合计 gzip 116.38 kB，CSS gzip 7.43 kB |
+| 2026-12-22 M2-3 联调 | 无头 Chrome、Web 生产构建、BFF、Docker Compose 独立 Go Core、PostgreSQL 16 和 Redis，按[工作区指南](./guides/web-workspace.md)验证客户流程 | 两轮空库跑通登录、文件导入、审批建表、记录新增和编辑、刷新会话、驳回、v2 停用公司字段、回退发布 v3、原值恢复、删除和退出。验证 390 像素视口。真实只读账号和第二资源留给 M2-4 |
+| 2026-12-22 M2-4 | 基线 `dfc8170`，含本地 M2-1 至 M2-3 改动。Windows、Node 24.19.0、pnpm 10.17.0，执行 `pnpm install --offline --frozen-lockfile`、工作区 `build`、`typecheck`、`test`、`validate:examples` 和 `node scripts/check-compose.mjs` | 构建、类型检查、Compose 和两套样例通过。Web 15/15、UI 10/10、BFF 7/7、Schema 34/34、契约文件检查 1/1，SDK 占位测试不计入。[双资源回归](../apps/web/test/dual-resource.test.tsx)验证切换后筛选与表单隔离，权限收窄后清除旧数据和动作 |
+| 2026-12-22 M2-4 联调 | 执行 [`pnpm run test:dual`](../examples/demos/dual-resource/) ，无头 Chrome、Docker Compose、Nginx、BFF、Go Core、PostgreSQL 16 和 Redis。AI 服务未启动 | 两资源从 Data 导入、审批到 CRUD 均通过。订单 View 和 Action 与静态样例一致，金额、日期、状态筛选及排序通过。重复单号返回 409，负金额返回 422。切换真实只读账号后，客户手机号与两个资源的写动作不可见。6 次直接写入均返回 403 并通过请求 ID 匹配到拒绝审计，记录和行版本未变 |
+| 后续 | M0-3、M3-1 | 远端 CI 和竞态检测待运行。下一项为会话、目录与路由，验证受限委托与会话归属 |

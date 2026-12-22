@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 600" fill="none">
+  <defs>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="40" height="40" patternTransform="matrix(1 .5 -1 .5 320 120)">
+      <path d="M0 40V0H40" stroke="#aecbff" stroke-opacity=".32"/>
+      <circle r="1.8" fill="#c3ddff"/>
+    </pattern>
+    <linearGradient id="base" x2="1" y2="1">
+      <stop stop-color="#7696ff"/><stop offset="1" stop-color="#1538bc"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".85" y2=".95">
+      <stop stop-color="#b8fcff"/><stop offset="1" stop-color="#4aa3ff"/>
+    </linearGradient>
+    <linearGradient id="card" x2=".8" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#dceaff"/>
+    </linearGradient>
+    <radialGradient id="fade">
+      <stop offset=".38" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="soft"><rect width="640" height="600" fill="url(#fade)"/></mask>
+    <rect id="sheet" width="236" height="236" rx="19"/>
+    <g id="row">
+      <circle r="8" fill="#92b3ff"/><rect x="20" y="-5" width="60" height="10" rx="5" fill="#b6ceff"/>
+      <rect x="98" y="-5" width="37" height="10" rx="5" fill="#c4d9ff"/>
+      <rect x="151" y="-7" width="30" height="14" rx="7" fill="#7ca2fc"/>
+    </g>
+  </defs>
+  <rect width="640" height="600" fill="url(#grid)" mask="url(#soft)"/>
+  <g stroke="#b5d5ff" stroke-width="1.2" stroke-dasharray="4 6">
+    <path d="M320 20v512M96 244v156M544 244v156"/>
+  </g>
+  <g transform="matrix(1 .5 -1 .5 320 268)">
+    <use href="#sheet" y="10" x="10" fill="#122983"/>
+    <use href="#sheet" fill="url(#base)" stroke="#b5d5ff" stroke-width="2"/>
+    <path d="M20 186H216M20 156H216M50 20V216M80 20V216" stroke="#b5d5ff" stroke-width="2" opacity=".6"/>
+  </g>
+  <g transform="matrix(1 .5 -1 .5 320 192)">
+    <use href="#sheet" x="7" y="7" fill="#3183de"/>
+    <use href="#sheet" fill="url(#glass)" fill-opacity=".88" stroke="#dcffff" stroke-width="2"/>
+    <path d="M28 196H203M28 156H203M38 36V207M82 36V207" stroke="white" stroke-width="3" opacity=".55"/>
+  </g>
+  <g transform="matrix(1 .5 -1 .5 320 116)">
+    <use href="#sheet" x="6" y="6" fill="#a5bff7"/>
+    <use href="#sheet" fill="url(#card)" stroke="white" stroke-width="2"/>
+    <path d="M24 59H212" stroke="#d2e1ff" stroke-width="2"/>
+    <rect x="25" y="23" width="75" height="14" rx="7" fill="#3366ed"/>
+    <circle cx="183" cy="30" r="6" fill="#98b8ff"/><circle cx="203" cy="30" r="6" fill="#98b8ff"/>
+    <use href="#row" x="32" y="86"/><use href="#row" x="32" y="122"/>
+    <use href="#row" x="32" y="158"/><use href="#row" x="32" y="194"/>
+  </g>
+  <g fill="#e6faff" stroke="#77e7ff" stroke-width="2">
+    <circle cx="320" cy="80" r="4"/><circle cx="96" cy="358" r="4"/><circle cx="544" cy="304" r="4"/>
+  </g>
+</svg>
