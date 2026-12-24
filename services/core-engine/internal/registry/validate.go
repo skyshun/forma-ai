@@ -157,6 +157,7 @@ func (fields activeFields) validateView(view schemaObject) error {
 	if sort, ok := view["defaultSort"].(schemaObject); ok && fields[sort["field"].(string)] == nil {
 		return fmt.Errorf("view.defaultSort.field: expected an active field")
 	}
+	hasVisible := false
 	for i, raw := range view["columns"].([]any) {
 		col := raw.(schemaObject)
 		f := fields[col["field"].(string)]
@@ -167,9 +168,15 @@ func (fields activeFields) validateView(view schemaObject) error {
 		schemaDefault(col, "sortable", false)
 		schemaDefault(col, "formatter", "plain")
 		schemaDefault(col, "visible", true)
+		if col["visible"] == true {
+			hasVisible = true
+		}
 		if !validFormatter(f["type"], col["formatter"]) {
 			return fmt.Errorf("view.columns[%d].formatter: incompatible field type", i)
 		}
+	}
+	if !hasVisible {
+		return fmt.Errorf("view.columns: expected at least one visible column")
 	}
 	for i, raw := range view["filters"].([]any) {
 		filter := raw.(schemaObject)

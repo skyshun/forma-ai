@@ -2,7 +2,7 @@ package registry
 
 import "github.com/forma-ai/forma/services/core-engine/internal/gateway"
 
-type fieldAccess struct{ read, create, update, export bool }
+type fieldAccess struct{ read, filter, create, update, export bool }
 
 type projection struct {
 	fields             map[string]fieldAccess
@@ -34,14 +34,15 @@ func (v *projection) projectData(data map[string]any, p gateway.Principal) {
 			v.required[name] = true
 		}
 		key, _ := field["permissionKey"].(string)
-		if !p.AllowsField(resource, "read", key) {
+		if !p.AllowsFieldNamed(resource, name, "read", key) {
 			return false
 		}
 		v.fields[name] = fieldAccess{
 			read:   true,
-			create: !managed && p.AllowsField(resource, "create", key),
-			update: !managed && p.AllowsField(resource, "update", key),
-			export: p.AllowsField(resource, "export", key),
+			filter: p.AllowsFieldNamed(resource, name, "filter", key),
+			create: !managed && p.AllowsFieldNamed(resource, name, "create", key),
+			update: !managed && p.AllowsFieldNamed(resource, name, "update", key),
+			export: p.AllowsFieldNamed(resource, name, "export", key),
 		}
 		if v.fields[name].export {
 			v.exportable = append(v.exportable, name)
@@ -61,12 +62,21 @@ func (v *projection) projectData(data map[string]any, p gateway.Principal) {
 }
 
 func (v *projection) projectView(view map[string]any) {
-	readable := func(item map[string]any) bool { return v.fields[item["field"].(string)].read }
-	if sort, ok := view["defaultSort"].(map[string]any); ok && !readable(sort) {
+	filterable := func(item map[string]any) bool { return v.fields[item["field"].(string)].filter }
+	if sort, ok := view["defaultSort"].(map[string]any); ok && !filterable(sort) {
 		delete(view, "defaultSort")
 	}
-	view["filters"] = projectItems(view["filters"], readable)
-	columns := projectItems(view["columns"], readable)
+	view["filters"] = projectItems(view["filters"], filterable)
+	columns := projectItems(view["columns"], func(item map[string]any) bool {
+		a := v.fields[item["field"].(string)]
+		if !a.read {
+			return false
+		}
+		if !a.filter {
+			item["sortable"] = false
+		}
+		return true
+	})
 	form := view["form"].(map[string]any)
 	sections := projectItems(form["sections"], func(section map[string]any) bool {
 		layout := projectItems(section["fields"], func(item map[string]any) bool {

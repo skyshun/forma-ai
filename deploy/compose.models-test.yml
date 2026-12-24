@@ -1,0 +1,14 @@
+# Used only by scripts/ai-routing.mjs --models. Both provider URLs live on
+# the AI container's own loopback interface, never on the external network.
+services:
+  core-engine:
+    environment:
+      AI_MODEL_BASE_URLS: &test-urls http://127.0.0.1:18765/a/v1,http://127.0.0.1:18765/b/v1
+  ai-orchestrator:
+    environment:
+      AI_ROUTER_MODE: openai
+      AI_MODEL_BASE_URLS: *test-urls
+    ports:
+      - "127.0.0.1::8000"
+    volumes:
+      - ../services/ai-orchestrator/tests/model_stub.py:/tmp/model_stub.py:ro

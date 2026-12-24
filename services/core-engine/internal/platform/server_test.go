@@ -41,7 +41,7 @@ func TestInvalidConfig(t *testing.T) {
 }
 
 func TestReadiness(t *testing.T) {
-	s := newServer(t.Context(), gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{})
+	s := newServer(t.Context(), gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{}, pb.UnimplementedQueryServiceServer{}, pb.UnimplementedExportServiceServer{}, pb.UnimplementedAiSessionServiceServer{}, pb.UnimplementedModelServiceServer{})
 	checks := Checks{"postgres": func(context.Context) error { return nil }, "redis": func(context.Context) error { return errors.New("secret") }}
 	for _, want := range []int{503, 200, 503} {
 		s.publish(probe(t.Context(), checks))
@@ -76,7 +76,7 @@ func TestServeAndDrain(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- Serve(ctx, httpLn, grpcLn, Checks{"test": func(context.Context) error { return nil }}, gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{})
+		done <- Serve(ctx, httpLn, grpcLn, Checks{"test": func(context.Context) error { return nil }}, gateway.New(nil, gateway.Config{}), pb.UnimplementedRegistryServiceServer{}, pb.UnimplementedProposalServiceServer{}, pb.UnimplementedCrudServiceServer{}, pb.UnimplementedQueryServiceServer{}, pb.UnimplementedExportServiceServer{}, pb.UnimplementedAiSessionServiceServer{}, pb.UnimplementedModelServiceServer{})
 	}()
 	conn, err := grpc.NewClient(grpcLn.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

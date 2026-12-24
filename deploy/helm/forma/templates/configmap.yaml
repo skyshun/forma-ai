@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "forma.fullname" . }}-config
+  labels:
+    {{- include "forma.labels" . | nindent 4 }}
+data:
+  CORE_HTTP_PORT: {{ .Values.coreEngine.service.httpPort | quote }}
+  CORE_GRPC_PORT: {{ .Values.coreEngine.service.grpcPort | quote }}
+  CORE_GRPC_HOST: "0.0.0.0"
+  JWT_ISSUER: {{ .Values.config.jwtIssuer | quote }}
+  JWT_ACCESS_TTL_SECONDS: {{ .Values.config.jwtAccessTtlSeconds | quote }}
+  BFF_PORT: {{ .Values.bff.service.port | quote }}
+  BFF_ORIGIN: {{ .Values.config.bffOrigin | quote }}
+  BFF_CORE_GRPC_ADDR: "{{ include "forma.fullname" . }}-core-engine:{{ .Values.coreEngine.service.grpcPort }}"
+  BFF_AI_HTTP_URL: "http://{{ include "forma.fullname" . }}-ai-orchestrator:{{ .Values.aiOrchestrator.service.port }}"
+  AI_CORE_GRPC_ADDR: "{{ include "forma.fullname" . }}-core-engine:{{ .Values.coreEngine.service.grpcPort }}"
+  AI_ROUTER_MODE: {{ .Values.config.aiRouterMode | quote }}
+  AI_MODEL_BASE_URLS: {{ .Values.config.aiModelBaseUrls | quote }}
+  AI_EXPORT_TMP_DIR: "/tmp/forma-exports"

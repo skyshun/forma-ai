@@ -63,6 +63,15 @@ func (s *Server) decide(ctx context.Context, id string, base *int32, hash string
 	if err = p.Recheck(ctx, tx, "sys:schema:approve"); err != nil {
 		return nil, err
 	}
+	if reason == nil {
+		twoPerson, err := gateway.RequiresTwoPersonApproval(ctx, tx, p.WorkspaceID)
+		if err != nil {
+			return nil, err
+		}
+		if twoPerson && row.Owner == p.UserID {
+			return nil, status.Error(codes.PermissionDenied, "two-person approval required: proposer cannot self-approve")
+		}
+	}
 	if reason == nil && row.Status == "applied" {
 		return row, nil
 	}

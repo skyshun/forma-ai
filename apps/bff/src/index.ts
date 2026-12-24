@@ -9,6 +9,7 @@ const app = createApp({
   core,
   serviceKey: process.env.CORE_BFF_KEY ?? '',
   origin: process.env.BFF_ORIGIN ?? 'http://localhost:3000',
+  aiUrl: process.env.BFF_AI_HTTP_URL,
 });
 
 const port = Number(process.env.BFF_PORT ?? 3001);

@@ -25,10 +25,11 @@ import (
 )
 
 type proposalTest struct {
-	t      *testing.T
-	ctx    context.Context
-	admin  *pgx.Conn
-	client pb.ProposalServiceClient
+	t         *testing.T
+	ctx       context.Context
+	admin     *pgx.Conn
+	client    pb.ProposalServiceClient
+	generator func() context.Context
 }
 
 func (s *proposalTest) check(err error) {
@@ -112,6 +113,12 @@ func newProposalTest(t *testing.T) *proposalTest {
 	s.check(err)
 	s.ctx = metadata.AppendToOutgoingContext(bff, "authorization", "Bearer "+login.AccessToken)
 	s.client = pb.NewProposalServiceClient(conn)
+	s.generator = func() context.Context {
+		token, err := pb.NewAuthServiceClient(conn).IssueDelegation(s.ctx, &pb.IssueDelegationRequest{Scope: "generate"})
+		s.check(err)
+		return metadata.AppendToOutgoingContext(ctx, "x-forma-service", "ai", "x-forma-service-key", keys["CORE_AI_KEY"],
+			"authorization", "Bearer "+token.AccessToken)
+	}
 	return s
 }
 

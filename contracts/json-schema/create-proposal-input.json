@@ -522,6 +522,28 @@
                 "properties": {
                   "op": {
                     "type": "string",
+                    "const": "reorder_view_columns"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "op",
+                  "fields"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
                     "const": "upsert_view_filter"
                   },
                   "filter": {
@@ -576,6 +598,69 @@
                 "required": [
                   "op",
                   "filter"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "const": "upsert_form_field"
+                  },
+                  "field": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                      },
+                      "widget": {
+                        "type": "string",
+                        "enum": [
+                          "input",
+                          "textarea",
+                          "number_input",
+                          "switch",
+                          "select",
+                          "badge",
+                          "date_picker",
+                          "datetime_picker",
+                          "phone_mask"
+                        ]
+                      },
+                      "colSpan": {
+                        "type": "number",
+                        "enum": [
+                          1,
+                          2
+                        ],
+                        "default": 1
+                      },
+                      "readonlyOnEdit": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "hiddenInCreate": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "widget"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "sectionTitle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "op",
+                  "field"
                 ],
                 "additionalProperties": false
               },

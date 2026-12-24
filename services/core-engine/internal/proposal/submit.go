@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	pb "github.com/forma-ai/forma/services/core-engine/gen/forma/v1"
@@ -24,6 +26,9 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 		return nil, badInput
 	}
 	resource, base := input["resource"].(string), int32(input["baseRevision"].(float64))
+	if p.CanGenerate() && base > 0 && !p.Allows("app:"+resource+":read") {
+		return nil, forbidden
+	}
 	gateway.MutationTarget(ctx, resource, "")
 	tx, err := begin(ctx, s.db)
 	if err != nil {
@@ -38,6 +43,11 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 	}
 	existing, err := readProposal(tx.QueryRow(ctx, selectPlan+" WHERE workspace_id=$1 AND proposer_id=$2 AND request_key=$3", p.WorkspaceID, p.UserID, key))
 	if err == nil {
+		if p.CanGenerate() {
+			if err := checkGeneration(ctx, tx, p, key, resource, base); err != nil {
+				return nil, err
+			}
+		}
 		if digest(existing.Plan.Input) != digest(input) {
 			return nil, status.Error(codes.AlreadyExists, "idempotency key reused with different input")
 		}
@@ -86,7 +96,11 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 	if err = ddl.CheckExpressions(ctx, tx, current, expressions.Before); err != nil {
 		return nil, precondition(err)
 	}
-	if err = p.Recheck(ctx, tx, "sys:schema:propose"); err != nil {
+	if p.CanGenerate() {
+		if err := checkGeneration(ctx, tx, p, key, resource, base); err != nil {
+			return nil, err
+		}
+	} else if err = p.Recheck(ctx, tx, "sys:schema:propose"); err != nil {
 		return nil, err
 	}
 	r := proposalRow{Workspace: p.WorkspaceID, Resource: resource, Base: base, Owner: p.UserID, Status: "pending",
@@ -107,6 +121,51 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 		return nil, err
 	}
 	return r.summary(p.Service == "ai"), nil
+}
+
+// One canonical request key per routed turn, including all repair attempts.
+// Lock after preview so that the owner can still close or advance the session
+// while generation is in progress. AppendTurn and CloseSession lock in this order.
+func checkGeneration(ctx context.Context, tx pgx.Tx, p gateway.Principal, key, resource string, base int32) error {
+	prefix, rest, _ := strings.Cut(key, ":")
+	id, sequence, _ := strings.Cut(rest, ":")
+	seq, err := strconv.ParseInt(sequence, 10, 64)
+	if prefix != "generate" || !idPattern.MatchString(id) || id != strings.ToLower(id) ||
+		err != nil || seq < 1 || sequence != strconv.FormatInt(seq, 10) {
+		return badInput
+	}
+	changed := status.Error(codes.Aborted, "generation context changed")
+	var expires time.Time
+	err = tx.QueryRow(ctx, `SELECT expires_at FROM forma_sys.sys_ai_sessions
+		WHERE workspace_id=$1 AND owner_id=$2 AND id=$3 AND status='open' FOR UPDATE`,
+		p.WorkspaceID, p.UserID, id).Scan(&expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return changed
+	}
+	if err != nil {
+		return err
+	}
+	current, err := p.LockGrants(ctx, tx)
+	if err != nil {
+		return err
+	}
+	target := resource
+	if base == 0 {
+		target = ""
+	}
+	if !current.CanGenerate() || (base > 0 && !current.Allows("app:"+resource+":read")) {
+		return forbidden
+	}
+	// Read in a fresh statement after acquiring the lock to see any winning turn.
+	var matches bool
+	err = tx.QueryRow(ctx, `SELECT seq=$3 AND content->>'intent'='change' AND content->>'resource'=$4
+		AND clock_timestamp()<$5 FROM forma_sys.sys_ai_messages
+		WHERE workspace_id=$1 AND session_id=$2 AND role='assistant' ORDER BY seq DESC LIMIT 1`,
+		p.WorkspaceID, id, seq, target, expires).Scan(&matches)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !matches) {
+		return changed
+	}
+	return err
 }
 
 func precondition(err error) error {

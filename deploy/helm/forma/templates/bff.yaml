@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "forma.fullname" . }}-bff
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "bff") | nindent 4 }}
+spec:
+  replicas: {{ .Values.bff.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "bff") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "forma.componentLabels" (dict "root" . "component" "bff") | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.bff.terminationGracePeriodSeconds }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bff
+          image: "{{ .Values.bff.image.repository }}:{{ .Values.bff.image.tag }}"
+          imagePullPolicy: {{ .Values.bff.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.bff.service.port }}
+              protocol: TCP
+          env:
+            - name: BFF_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_PORT
+            - name: BFF_ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_ORIGIN
+            - name: BFF_CORE_GRPC_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_CORE_GRPC_ADDR
+            - name: BFF_AI_HTTP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_AI_HTTP_URL
+            - name: CORE_BFF_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "forma.secretName" . }}
+                  key: CORE_BFF_KEY
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.bff.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "forma.fullname" . }}-bff
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "bff") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "forma.selectorLabels" (dict "root" . "component" "bff") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.bff.service.port }}
+      targetPort: http
+      protocol: TCP

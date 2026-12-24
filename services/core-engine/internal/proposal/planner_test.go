@@ -120,8 +120,14 @@ func TestPlanUnsafeChanges(t *testing.T) {
 		{"op": "deprecate_field", "fieldName": "status"},
 		{"op": "add_field", "field": element{"name": "remarks", "type": "text", "label": "Remarks", "validation": element{"required": true}}},
 		{"op": "upsert_view_column", "column": element{"field": "missing"}},
+		{"op": "reorder_view_columns", "fields": []any{"full_name", "phone"}},
+		{"op": "reorder_view_columns", "fields": []any{"full_name", "full_name", "phone", "company", "status", "created_at"}},
+		{"op": "upsert_form_field", "field": element{"field": "missing", "widget": "input"}},
+		{"op": "upsert_form_field", "field": element{"field": "company", "widget": "number_input"}},
+		{"op": "upsert_form_field", "field": element{"field": "id", "widget": "input", "readonlyOnEdit": false, "hiddenInCreate": false}},
 		{"op": "toggle_action", "actionId": "missing", "enabled": false},
-		{"op": "mount_action", "action": element{"id": "export", "handler": element{"kind": "builtin_export"}}},
+		{"op": "mount_action", "action": element{"id": "hook", "handler": element{"kind": "webhook"}}},
+		{"op": "mount_action", "action": element{"id": "export", "handler": element{"kind": "builtin_export", "asyncThresholdRows": float64(5001)}}},
 	} {
 		ops := []any{element{"op": "toggle_action", "actionId": "edit", "enabled": false}, invalid}
 		if _, err := plan(v, "customers", 1, current, ops, nil, plannedAt); err == nil {
@@ -178,5 +184,49 @@ func TestPlanRepeatedViewReferences(t *testing.T) {
 	noop := []any{element{"op": "toggle_action", "actionId": "edit", "enabled": true}}
 	if _, err := plan(v, "customers", 1, current, noop, nil, plannedAt); err == nil {
 		t.Fatal("an unchanged secondary filter made a no-op publishable")
+	}
+}
+
+func TestPlanVisualConfiguratorAndRollback(t *testing.T) {
+	v, current := plannerFixture(t)
+	ops := []any{
+		element{"op": "upsert_view_column", "column": element{"field": "created_at", "visible": false, "width": "sm", "sortable": true, "formatter": "datetime"}},
+		element{"op": "reorder_view_columns", "fields": []any{"company", "id", "full_name", "phone", "status", "created_at"}},
+		element{"op": "upsert_form_field", "field": element{"field": "company", "widget": "textarea", "colSpan": float64(2), "readonlyOnEdit": false, "hiddenInCreate": false}},
+	}
+	second, err := plan(v, "customers", 1, current, ops, nil, plannedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Risk != "safe" || len(second.Diff["data"]) != 0 || len(second.Diff["action"]) != 0 {
+		t.Fatalf("expected safe view-only diff, got risk=%s diff=%+v", second.Risk, second.Diff)
+	}
+	cols := second.Target.View["columns"].([]any)
+	if cols[0].(element)["field"] != "company" || lookup(cols, "field", "created_at")["visible"] != false {
+		t.Fatalf("unexpected columns after visual patch: %+v", cols)
+	}
+	if lookup(formFields(second.Target.View), "field", "company")["widget"] != "textarea" {
+		t.Fatalf("expected company form widget to switch to textarea")
+	}
+	// Hiding every column must be rejected.
+	hideAll := make([]any, 0, len(cols))
+	for _, raw := range cols {
+		col := raw.(element)
+		hideAll = append(hideAll, element{"op": "upsert_view_column", "column": element{"field": col["field"], "visible": false}})
+	}
+	if _, err := plan(v, "customers", 2, second.Target, hideAll, nil, plannedAt); err == nil {
+		t.Fatal("accepted hiding every visible column")
+	}
+	// Rollback from v2 to v1 restores order, visibility, and original widget.
+	restored, err := plan(v, "customers", 2, second.Target, nil, &current, plannedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restoredCols := restored.Target.View["columns"].([]any)
+	if restoredCols[0].(element)["field"] != "id" || lookup(restoredCols, "field", "created_at")["visible"] != true {
+		t.Fatalf("rollback failed to restore column order/visibility: %+v", restoredCols)
+	}
+	if lookup(formFields(restored.Target.View), "field", "company")["widget"] != "input" {
+		t.Fatalf("rollback failed to restore original form widget")
 	}
 }

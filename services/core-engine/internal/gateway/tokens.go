@@ -67,18 +67,39 @@ func (cfg Config) authenticatedService(name, key string) bool {
 	return ok && subtle.ConstantTimeCompare([]byte(expected), []byte(key)) == 1
 }
 
+type ExportBinding struct {
+	Resource string
+	ActionID string
+	Revision int32
+	Filter   string
+}
+
 type claims struct {
 	jwt.RegisteredClaims
 	Workspace string `json:"workspace"`
 	Version   int64  `json:"ver"`
 	Scope     string `json:"scope"`
+	Resource  string `json:"res,omitempty"`
+	ActionID  string `json:"act,omitempty"`
+	Revision  int32  `json:"rev,omitempty"`
+	Filter    string `json:"flt,omitempty"`
 }
 
 func (cfg Config) issue(id string, version int64, service, scope string, expiry time.Time) (string, error) {
+	return cfg.issueBound(id, version, service, scope, expiry, nil)
+}
+
+func (cfg Config) issueBound(id string, version int64, service, scope string, expiry time.Time, bind *ExportBinding) (string, error) {
 	c := claims{RegisteredClaims: jwt.RegisteredClaims{
 		Issuer: cfg.issuer, Subject: id, Audience: jwt.ClaimStrings{"forma-core/" + service},
 		IssuedAt: jwt.NewNumericDate(time.Now()), ExpiresAt: jwt.NewNumericDate(expiry), ID: rand.Text(),
 	}, Workspace: workspace, Version: version, Scope: scope}
+	if bind != nil {
+		c.Resource = bind.Resource
+		c.ActionID = bind.ActionID
+		c.Revision = bind.Revision
+		c.Filter = bind.Filter
+	}
 	return jwt.NewWithClaims(jwt.SigningMethodEdDSA, c).SignedString(cfg.key)
 }
 
@@ -93,7 +114,16 @@ func (cfg Config) verify(raw, service string) (*claims, error) {
 	if err != nil || !token.Valid || c.Subject == "" || c.Version < 1 || c.Workspace != workspace || c.IssuedAt == nil || len(c.Audience) != 1 {
 		return nil, unauthenticated
 	}
-	if (service == bff && c.Scope == "human") || (service == ai && (c.Scope == "catalog" || c.Scope == "propose")) {
+	if service == ai && c.Scope == "export" {
+		if !validResource(c.Resource) || !actionIDPattern.MatchString(c.ActionID) || c.Revision < 1 || !sha256Pattern.MatchString(c.Filter) {
+			return nil, unauthenticated
+		}
+		return c, nil
+	}
+	if c.Resource != "" || c.ActionID != "" || c.Revision != 0 || c.Filter != "" {
+		return nil, unauthenticated
+	}
+	if (service == bff && c.Scope == "human") || (service == ai && validDelegation(c.Scope)) {
 		return c, nil
 	}
 	return nil, unauthenticated

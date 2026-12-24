@@ -11,8 +11,10 @@ import (
 )
 
 var (
-	resourceName = regexp.MustCompile("^[a-z][a-z0-9_]{1,62}$")
-	fieldKey     = regexp.MustCompile("^[a-z0-9_.:-]+$")
+	resourceName    = regexp.MustCompile("^[a-z][a-z0-9_]{1,62}$")
+	fieldKey        = regexp.MustCompile("^[a-z0-9_.:-]+$")
+	actionIDPattern = regexp.MustCompile("^[a-z][a-z0-9_-]{1,50}$")
+	sha256Pattern   = regexp.MustCompile("^[0-9a-f]{64}$")
 )
 
 // An administrator is still subject to explicit sensitive field grants.
@@ -24,6 +26,10 @@ var adminPermissions = []string{
 type Principal struct {
 	UserID, WorkspaceID, Service, Scope string
 	Roles, Permissions                  []string
+	RoleGrants                          []RoleGrant
+	FieldPolicies                       []FieldPolicy
+	RowPolicies                         []RowPolicy
+	Export                              *ExportBinding
 	version                             int64
 	expires                             time.Time
 }
@@ -36,6 +42,50 @@ func FromContext(ctx context.Context) (Principal, bool) {
 
 func validResource(name string) bool {
 	return resourceName.MatchString(name) && !strings.HasPrefix(name, "pg_") && !strings.HasPrefix(name, "sys_")
+}
+
+func validDelegation(scope string) bool {
+	return scope == "catalog" || scope == "propose" || scope == "route" || scope == "model_test" || scope == "generate" || scope == "query" || scope == "export"
+}
+
+// CanGenerate is checked against current grants, including after transactional refreshes.
+func (p Principal) CanGenerate() bool {
+	return p.Service == ai && p.Scope == "generate" && slices.Contains(p.Permissions, "sys:schema:propose")
+}
+
+// CanQuery marks a dedicated read-only ChatBI delegation.
+func (p Principal) CanQuery() bool {
+	return p.Service == ai && p.Scope == "query"
+}
+
+// CanExport marks a dedicated export delegation bound to one resource, action, revision, and filter digest.
+func (p Principal) CanExport() bool {
+	return p.Service == ai && p.Scope == "export" && p.Export != nil
+}
+
+// AuthorizeExport checks that the request matches the bound export delegation and current grants.
+func (p Principal) AuthorizeExport(req *pb.StreamExportRequest) bool {
+	return req != nil && p.CanExport() &&
+		req.Resource == p.Export.Resource &&
+		req.ActionId == p.Export.ActionID &&
+		req.ExpectedRevision == p.Export.Revision &&
+		p.Allows("app:"+req.Resource+":export")
+}
+
+// MayAccessModel distinguishes human management from internal credential resolution.
+// Routing, generation and read-only queries can resolve only the current default.
+func (p Principal) MayAccessModel(req any) bool {
+	admin := slices.Contains(p.Roles, "admin")
+	switch r := req.(type) {
+	case *pb.ListModelsRequest, *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest:
+		return p.Service == bff && p.Scope == "human" && admin
+	case *pb.ResolveModelRequest:
+		return p.Service == ai && (((p.Scope == "route" || p.CanGenerate() || p.CanQuery()) && r.Id == "") ||
+			(p.Scope == "model_test" && admin && r.Id != ""))
+	case *pb.ReportModelTestRequest:
+		return p.Service == ai && p.Scope == "model_test" && admin
+	}
+	return false
 }
 
 func validGrant(code string) bool {
@@ -72,9 +122,16 @@ func (p Principal) Allows(code string) bool {
 	}
 	if p.Service == ai {
 		if code == "sys:schema:propose" {
-			return p.Scope == "propose" && slices.Contains(p.Permissions, code)
+			return p.CanGenerate() || (p.Scope == "propose" && slices.Contains(p.Permissions, code))
 		}
-		if p.Scope != "catalog" || !strings.HasSuffix(code, ":read") {
+		if p.CanExport() {
+			allowedTarget := code == "app:"+p.Export.Resource+":export" ||
+				code == "app:"+p.Export.Resource+":read" ||
+				(strings.HasPrefix(code, "field:") && strings.HasSuffix(code, ":read"))
+			if !allowedTarget {
+				return false
+			}
+		} else if (p.Scope != "catalog" && p.Scope != "route" && p.Scope != "query" && !p.CanGenerate()) || !strings.HasSuffix(code, ":read") {
 			return false
 		}
 	} else if p.Service != bff || p.Scope != "human" {
@@ -122,7 +179,28 @@ func (p Principal) authorize(req any) bool {
 	case *pb.CheckPermissionRequest:
 		return p.Service == bff && (r.UserId == "" || r.UserId == p.UserID)
 	case *pb.IssueDelegationRequest:
-		return p.Service == bff && p.Scope == "human"
+		if p.Service != bff || p.Scope != "human" || !validDelegation(r.Scope) {
+			return false
+		}
+		if r.Scope == "export" {
+			return validResource(r.Resource) && actionIDPattern.MatchString(r.ActionId) &&
+				r.ExpectedRevision >= 1 && sha256Pattern.MatchString(r.FilterHash) &&
+				p.Allows("app:"+r.Resource+":export")
+		}
+		if r.Resource != "" || r.ActionId != "" || r.ExpectedRevision != 0 || r.FilterHash != "" {
+			return false
+		}
+		switch r.Scope {
+		case "generate", "propose":
+			return p.Allows("sys:schema:propose")
+		case "model_test":
+			return slices.Contains(p.Roles, "admin")
+		}
+		return true
+	case *pb.GetSessionRequest:
+		return (p.Service == ai && (p.Scope == "route" || p.Scope == "query")) || p.CanGenerate()
+	case *pb.CreateSessionRequest, *pb.AppendTurnRequest, *pb.CloseSessionRequest:
+		return p.Service == ai && p.Scope == "route"
 	case *pb.ApproveAndApplyProposalRequest, *pb.RejectProposalRequest:
 		return p.Service == bff && p.Allows("sys:schema:approve")
 	case *pb.CreateRollbackProposalRequest:
@@ -132,9 +210,13 @@ func (p Principal) authorize(req any) bool {
 	case *pb.GetProposalRequest:
 		return p.Service == bff && (p.Allows("sys:schema:approve") || p.Allows("sys:schema:propose"))
 	case *pb.ListResourcesRequest:
-		return p.Service == bff || p.Scope == "catalog" // Registry filters each resource.
+		return p.Service == bff || p.Scope == "catalog" || p.Scope == "route" || p.Scope == "query" || p.CanGenerate() // Registry filters each resource.
 	case *pb.GetResourceSchemasRequest:
-		return p.Allows("app:" + r.Resource + ":read")
+		return !p.CanExport() && p.Allows("app:"+r.Resource+":read")
+	case *pb.ExecuteReadQueryRequest:
+		return p.CanQuery() && validResource(r.Resource) && p.Allows("app:"+r.Resource+":read")
+	case *pb.StreamExportRequest:
+		return p.AuthorizeExport(r)
 	case *pb.ListRecordsRequest:
 		return p.Service == bff && p.Allows("app:"+r.Resource+":read")
 	case *pb.CreateRecordRequest:
@@ -144,5 +226,5 @@ func (p Principal) authorize(req any) bool {
 	case *pb.DeleteRecordRequest:
 		return p.Service == bff && p.Allows("app:"+r.Resource+":delete")
 	}
-	return false
+	return p.MayAccessModel(req)
 }

@@ -360,6 +360,210 @@ class RegistryService(object):
             _registered_method=True)
 
 
+class AiSessionServiceStub(object):
+    """AI service with route delegation. generate and query can only read their owner's session.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.CreateSession = channel.unary_unary(
+                '/forma.v1.AiSessionService/CreateSession',
+                request_serializer=forma_dot_v1_dot_core__pb2.CreateSessionRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CreateSessionResponse.FromString,
+                _registered_method=True)
+        self.GetSession = channel.unary_unary(
+                '/forma.v1.AiSessionService/GetSession',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetSessionRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetSessionResponse.FromString,
+                _registered_method=True)
+        self.AppendTurn = channel.unary_unary(
+                '/forma.v1.AiSessionService/AppendTurn',
+                request_serializer=forma_dot_v1_dot_core__pb2.AppendTurnRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.AppendTurnResponse.FromString,
+                _registered_method=True)
+        self.CloseSession = channel.unary_unary(
+                '/forma.v1.AiSessionService/CloseSession',
+                request_serializer=forma_dot_v1_dot_core__pb2.CloseSessionRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CloseSessionResponse.FromString,
+                _registered_method=True)
+
+
+class AiSessionServiceServicer(object):
+    """AI service with route delegation. generate and query can only read their owner's session.
+    """
+
+    def CreateSession(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetSession(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def AppendTurn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CloseSession(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_AiSessionServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'CreateSession': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateSession,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CreateSessionRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CreateSessionResponse.SerializeToString,
+            ),
+            'GetSession': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetSession,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetSessionRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetSessionResponse.SerializeToString,
+            ),
+            'AppendTurn': grpc.unary_unary_rpc_method_handler(
+                    servicer.AppendTurn,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.AppendTurnRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.AppendTurnResponse.SerializeToString,
+            ),
+            'CloseSession': grpc.unary_unary_rpc_method_handler(
+                    servicer.CloseSession,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CloseSessionRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CloseSessionResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.AiSessionService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.AiSessionService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class AiSessionService(object):
+    """AI service with route delegation. generate and query can only read their owner's session.
+    """
+
+    @staticmethod
+    def CreateSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AiSessionService/CreateSession',
+            forma_dot_v1_dot_core__pb2.CreateSessionRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CreateSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AiSessionService/GetSession',
+            forma_dot_v1_dot_core__pb2.GetSessionRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AppendTurn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AiSessionService/AppendTurn',
+            forma_dot_v1_dot_core__pb2.AppendTurnRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.AppendTurnResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CloseSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AiSessionService/CloseSession',
+            forma_dot_v1_dot_core__pb2.CloseSessionRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CloseSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
 class ProposalServiceStub(object):
     """=============================================================================
     ProposalService: Guardrailed Schema Diff, Approval, Apply & Rollback
@@ -812,6 +1016,461 @@ class CrudService(object):
             '/forma.v1.CrudService/DeleteRecord',
             forma_dot_v1_dot_core__pb2.DeleteRecordRequest.SerializeToString,
             forma_dot_v1_dot_core__pb2.DeleteRecordResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class QueryServiceStub(object):
+    """=============================================================================
+    QueryService: Guardrailed Read-Only Single-Table Analytics (ChatBI)
+    =============================================================================
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.ExecuteReadQuery = channel.unary_unary(
+                '/forma.v1.QueryService/ExecuteReadQuery',
+                request_serializer=forma_dot_v1_dot_core__pb2.ExecuteReadQueryRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ExecuteReadQueryResponse.FromString,
+                _registered_method=True)
+
+
+class QueryServiceServicer(object):
+    """=============================================================================
+    QueryService: Guardrailed Read-Only Single-Table Analytics (ChatBI)
+    =============================================================================
+    """
+
+    def ExecuteReadQuery(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_QueryServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'ExecuteReadQuery': grpc.unary_unary_rpc_method_handler(
+                    servicer.ExecuteReadQuery,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ExecuteReadQueryRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ExecuteReadQueryResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.QueryService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.QueryService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class QueryService(object):
+    """=============================================================================
+    QueryService: Guardrailed Read-Only Single-Table Analytics (ChatBI)
+    =============================================================================
+    """
+
+    @staticmethod
+    def ExecuteReadQuery(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.QueryService/ExecuteReadQuery',
+            forma_dot_v1_dot_core__pb2.ExecuteReadQueryRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ExecuteReadQueryResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class ExportServiceStub(object):
+    """=============================================================================
+    ExportService: Bounded Synchronous Export Row Stream (ADR-008 / ADR-010)
+    =============================================================================
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.StreamExport = channel.unary_stream(
+                '/forma.v1.ExportService/StreamExport',
+                request_serializer=forma_dot_v1_dot_core__pb2.StreamExportRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.StreamExportResponse.FromString,
+                _registered_method=True)
+
+
+class ExportServiceServicer(object):
+    """=============================================================================
+    ExportService: Bounded Synchronous Export Row Stream (ADR-008 / ADR-010)
+    =============================================================================
+    """
+
+    def StreamExport(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_ExportServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'StreamExport': grpc.unary_stream_rpc_method_handler(
+                    servicer.StreamExport,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.StreamExportRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.StreamExportResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.ExportService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.ExportService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class ExportService(object):
+    """=============================================================================
+    ExportService: Bounded Synchronous Export Row Stream (ADR-008 / ADR-010)
+    =============================================================================
+    """
+
+    @staticmethod
+    def StreamExport(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(
+            request,
+            target,
+            '/forma.v1.ExportService/StreamExport',
+            forma_dot_v1_dot_core__pb2.StreamExportRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.StreamExportResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class ModelServiceStub(object):
+    """Management is restricted to human administrators. Only the authenticated AI
+    service can resolve a credential, with a route, generate, query or model_test delegation.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.ListModels = channel.unary_unary(
+                '/forma.v1.ModelService/ListModels',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListModelsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListModelsResponse.FromString,
+                _registered_method=True)
+        self.SaveModel = channel.unary_unary(
+                '/forma.v1.ModelService/SaveModel',
+                request_serializer=forma_dot_v1_dot_core__pb2.SaveModelRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.SaveModelResponse.FromString,
+                _registered_method=True)
+        self.DeleteModel = channel.unary_unary(
+                '/forma.v1.ModelService/DeleteModel',
+                request_serializer=forma_dot_v1_dot_core__pb2.DeleteModelRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.DeleteModelResponse.FromString,
+                _registered_method=True)
+        self.SetDefaultModel = channel.unary_unary(
+                '/forma.v1.ModelService/SetDefaultModel',
+                request_serializer=forma_dot_v1_dot_core__pb2.SetDefaultModelRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.SetDefaultModelResponse.FromString,
+                _registered_method=True)
+        self.ResolveModel = channel.unary_unary(
+                '/forma.v1.ModelService/ResolveModel',
+                request_serializer=forma_dot_v1_dot_core__pb2.ResolveModelRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ResolveModelResponse.FromString,
+                _registered_method=True)
+        self.ReportModelTest = channel.unary_unary(
+                '/forma.v1.ModelService/ReportModelTest',
+                request_serializer=forma_dot_v1_dot_core__pb2.ReportModelTestRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ReportModelTestResponse.FromString,
+                _registered_method=True)
+
+
+class ModelServiceServicer(object):
+    """Management is restricted to human administrators. Only the authenticated AI
+    service can resolve a credential, with a route, generate, query or model_test delegation.
+    """
+
+    def ListModels(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SaveModel(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteModel(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SetDefaultModel(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ResolveModel(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReportModelTest(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_ModelServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'ListModels': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListModels,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListModelsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListModelsResponse.SerializeToString,
+            ),
+            'SaveModel': grpc.unary_unary_rpc_method_handler(
+                    servicer.SaveModel,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.SaveModelRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.SaveModelResponse.SerializeToString,
+            ),
+            'DeleteModel': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteModel,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.DeleteModelRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.DeleteModelResponse.SerializeToString,
+            ),
+            'SetDefaultModel': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetDefaultModel,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.SetDefaultModelRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.SetDefaultModelResponse.SerializeToString,
+            ),
+            'ResolveModel': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResolveModel,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ResolveModelRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ResolveModelResponse.SerializeToString,
+            ),
+            'ReportModelTest': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReportModelTest,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ReportModelTestRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ReportModelTestResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.ModelService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.ModelService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class ModelService(object):
+    """Management is restricted to human administrators. Only the authenticated AI
+    service can resolve a credential, with a route, generate, query or model_test delegation.
+    """
+
+    @staticmethod
+    def ListModels(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/ListModels',
+            forma_dot_v1_dot_core__pb2.ListModelsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListModelsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SaveModel(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/SaveModel',
+            forma_dot_v1_dot_core__pb2.SaveModelRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.SaveModelResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteModel(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/DeleteModel',
+            forma_dot_v1_dot_core__pb2.DeleteModelRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.DeleteModelResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SetDefaultModel(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/SetDefaultModel',
+            forma_dot_v1_dot_core__pb2.SetDefaultModelRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.SetDefaultModelResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResolveModel(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/ResolveModel',
+            forma_dot_v1_dot_core__pb2.ResolveModelRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ResolveModelResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReportModelTest(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/ReportModelTest',
+            forma_dot_v1_dot_core__pb2.ReportModelTestRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ReportModelTestResponse.FromString,
             options,
             channel_credentials,
             insecure,

@@ -1,4 +1,4 @@
-/**
- * M3: AI Copilot Stream, Generative UI & Schema Diff Approval Card
- */
-export {};
+export { AnswerCard } from './AnswerCard.js';
+export { CopilotPanel } from './CopilotPanel.js';
+export { consumeSse, parseCopilotEvent } from './sse.js';
+export type { CopilotAnswer, CopilotEvent, CopilotSession } from './sse.js';

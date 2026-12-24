@@ -7,6 +7,8 @@ const env = {
   JWT_ED25519_SEED: '01'.repeat(32),
   CORE_BFF_KEY: '02'.repeat(32),
   CORE_AI_KEY: '03'.repeat(32),
+  CORE_MODEL_KEY: '04'.repeat(32),
+  AI_MODEL_BASE_URLS: 'https://model.example.test/v1',
   POSTGRES_USER: 'forma_init_test',
   POSTGRES_DB: 'forma_check',
   POSTGRES_PASSWORD: 'bootstrap_test',
@@ -27,8 +29,13 @@ const core = full['core-engine'].environment;
 assert.equal(core.JWT_ED25519_SEED, env.JWT_ED25519_SEED);
 assert.equal(full.bff.environment.CORE_BFF_KEY, core.CORE_BFF_KEY);
 assert.equal(full['ai-orchestrator'].environment.CORE_AI_KEY, core.CORE_AI_KEY);
+assert.equal(core.CORE_MODEL_KEY, env.CORE_MODEL_KEY);
+assert.equal(core.AI_MODEL_BASE_URLS, env.AI_MODEL_BASE_URLS);
+assert.equal(full['ai-orchestrator'].environment.AI_MODEL_BASE_URLS, env.AI_MODEL_BASE_URLS);
 for (const [service, spec] of Object.entries(full)) {
   const keys = Object.keys(spec.environment ?? {});
+  if (service !== 'core-engine') assert.ok(!keys.includes('CORE_MODEL_KEY'));
+  assert.ok(!keys.includes('LLM_API_KEY'));
   if (service !== 'core-engine') assert.ok(!keys.includes('JWT_ED25519_SEED'));
   if (!['core-engine', 'bff'].includes(service)) assert.ok(!keys.includes('CORE_BFF_KEY'));
   if (!['core-engine', 'ai-orchestrator'].includes(service)) assert.ok(!keys.includes('CORE_AI_KEY'));

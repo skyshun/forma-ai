@@ -1,0 +1,55 @@
+{{- if .Values.coreEngine.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "forma.fullname" . }}-core-engine
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "core-engine") | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.coreEngine.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "core-engine") | nindent 6 }}
+{{- end }}
+---
+{{- if .Values.bff.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "forma.fullname" . }}-bff
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "bff") | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.bff.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "bff") | nindent 6 }}
+{{- end }}
+---
+{{- if .Values.aiOrchestrator.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "forma.fullname" . }}-ai-orchestrator
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "ai-orchestrator") | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.aiOrchestrator.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "ai-orchestrator") | nindent 6 }}
+{{- end }}
+---
+{{- if .Values.web.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "forma.fullname" . }}-web
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "web") | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.web.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "web") | nindent 6 }}
+{{- end }}

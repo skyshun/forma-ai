@@ -14,6 +14,17 @@ export function crudVerb(item: ActionItem, resource: string) {
   if (scope === (verb === 'create' ? 'toolbar' : 'row') && permission === 'app:' + resource + ':' + verb) return verb;
 }
 
+export function isXlsxExport(item: ActionItem, resource: string) {
+  const { handler, enabled, scope, permission } = item;
+  return Boolean(
+    enabled &&
+    scope === 'toolbar' &&
+    handler.kind === 'builtin_export' &&
+    (handler.format ?? 'xlsx') === 'xlsx' &&
+    permission === 'app:' + resource + ':export',
+  );
+}
+
 // The Core response is already projected. Never merge it with older or local metadata.
 export function parseResource(input: unknown, selected: ResourceSummary, permissions: readonly string[]): ResourceSchema {
   const parsed = snapshot.safeParse(input);
@@ -43,7 +54,8 @@ export function parseResource(input: unknown, selected: ResourceSummary, permiss
   }
   action.actions = action.actions.filter(item => {
     const verb = crudVerb(item, resource);
-    return verb && canAccess(permissions, resource, verb);
+    if (verb) return canAccess(permissions, resource, verb);
+    return isXlsxExport(item, resource) && canAccess(permissions, resource, 'export');
   });
   return parsed.data;
 }

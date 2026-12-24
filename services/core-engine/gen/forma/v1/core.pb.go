@@ -22,10 +22,15 @@ const (
 )
 
 type IssueDelegationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Scope         string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"` // catalog or propose
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Scope string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"` // catalog, route, propose, generate, query, export or model_test
+	// Required only when scope == "export"; must remain empty for other scopes.
+	Resource         string `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	ActionId         string `protobuf:"bytes,3,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	ExpectedRevision int32  `protobuf:"varint,4,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	FilterHash       string `protobuf:"bytes,5,opt,name=filter_hash,json=filterHash,proto3" json:"filter_hash,omitempty"` // lowercase hex SHA-256 of canonical sort and filters
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *IssueDelegationRequest) Reset() {
@@ -61,6 +66,34 @@ func (*IssueDelegationRequest) Descriptor() ([]byte, []int) {
 func (x *IssueDelegationRequest) GetScope() string {
 	if x != nil {
 		return x.Scope
+	}
+	return ""
+}
+
+func (x *IssueDelegationRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *IssueDelegationRequest) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *IssueDelegationRequest) GetExpectedRevision() int32 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *IssueDelegationRequest) GetFilterHash() string {
+	if x != nil {
+		return x.FilterHash
 	}
 	return ""
 }
@@ -737,6 +770,482 @@ func (x *GetResourceSchemasResponse) GetActionSchemaJson() []byte {
 	return nil
 }
 
+type AiSession struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`                        // open or closed
+	ExpiresAt     string                 `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"` // UTC RFC 3339
+	LastSeq       int64                  `protobuf:"varint,4,opt,name=last_seq,json=lastSeq,proto3" json:"last_seq,omitempty"`
+	LastResource  string                 `protobuf:"bytes,5,opt,name=last_resource,json=lastResource,proto3" json:"last_resource,omitempty"` // Only if still readable by the owner
+	CanPropose    bool                   `protobuf:"varint,6,opt,name=can_propose,json=canPropose,proto3" json:"can_propose,omitempty"`
+	LastIntent    string                 `protobuf:"bytes,7,opt,name=last_intent,json=lastIntent,proto3" json:"last_intent,omitempty"`
+	CanGenerate   bool                   `protobuf:"varint,8,opt,name=can_generate,json=canGenerate,proto3" json:"can_generate,omitempty"` // Only true under the dedicated generate delegation.
+	CanQuery      bool                   `protobuf:"varint,9,opt,name=can_query,json=canQuery,proto3" json:"can_query,omitempty"`          // Only true under the dedicated query delegation.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AiSession) Reset() {
+	*x = AiSession{}
+	mi := &file_forma_v1_core_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiSession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiSession) ProtoMessage() {}
+
+func (x *AiSession) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiSession.ProtoReflect.Descriptor instead.
+func (*AiSession) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AiSession) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *AiSession) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *AiSession) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+func (x *AiSession) GetLastSeq() int64 {
+	if x != nil {
+		return x.LastSeq
+	}
+	return 0
+}
+
+func (x *AiSession) GetLastResource() string {
+	if x != nil {
+		return x.LastResource
+	}
+	return ""
+}
+
+func (x *AiSession) GetCanPropose() bool {
+	if x != nil {
+		return x.CanPropose
+	}
+	return false
+}
+
+func (x *AiSession) GetLastIntent() string {
+	if x != nil {
+		return x.LastIntent
+	}
+	return ""
+}
+
+func (x *AiSession) GetCanGenerate() bool {
+	if x != nil {
+		return x.CanGenerate
+	}
+	return false
+}
+
+func (x *AiSession) GetCanQuery() bool {
+	if x != nil {
+		return x.CanQuery
+	}
+	return false
+}
+
+type CreateSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSessionRequest) Reset() {
+	*x = CreateSessionRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSessionRequest) ProtoMessage() {}
+
+func (x *CreateSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSessionRequest.ProtoReflect.Descriptor instead.
+func (*CreateSessionRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{14}
+}
+
+type CreateSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AiSession             `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSessionResponse) Reset() {
+	*x = CreateSessionResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSessionResponse) ProtoMessage() {}
+
+func (x *CreateSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSessionResponse.ProtoReflect.Descriptor instead.
+func (*CreateSessionResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateSessionResponse) GetSession() *AiSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+type GetSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSessionRequest) Reset() {
+	*x = GetSessionRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSessionRequest) ProtoMessage() {}
+
+func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
+func (*GetSessionRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetSessionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type GetSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AiSession             `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSessionResponse) Reset() {
+	*x = GetSessionResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSessionResponse) ProtoMessage() {}
+
+func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSessionResponse.ProtoReflect.Descriptor instead.
+func (*GetSessionResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetSessionResponse) GetSession() *AiSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+type AppendTurnRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	ExpectedSeq   int64                  `protobuf:"varint,2,opt,name=expected_seq,json=expectedSeq,proto3" json:"expected_seq,omitempty"`
+	Intent        string                 `protobuf:"bytes,3,opt,name=intent,proto3" json:"intent,omitempty"`     // query, change, clarify or refuse
+	Resource      string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"` // Empty for new resources and non-actionable turns
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppendTurnRequest) Reset() {
+	*x = AppendTurnRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppendTurnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppendTurnRequest) ProtoMessage() {}
+
+func (x *AppendTurnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppendTurnRequest.ProtoReflect.Descriptor instead.
+func (*AppendTurnRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AppendTurnRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *AppendTurnRequest) GetExpectedSeq() int64 {
+	if x != nil {
+		return x.ExpectedSeq
+	}
+	return 0
+}
+
+func (x *AppendTurnRequest) GetIntent() string {
+	if x != nil {
+		return x.Intent
+	}
+	return ""
+}
+
+func (x *AppendTurnRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+type AppendTurnResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AiSession             `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppendTurnResponse) Reset() {
+	*x = AppendTurnResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppendTurnResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppendTurnResponse) ProtoMessage() {}
+
+func (x *AppendTurnResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppendTurnResponse.ProtoReflect.Descriptor instead.
+func (*AppendTurnResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *AppendTurnResponse) GetSession() *AiSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+type CloseSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseSessionRequest) Reset() {
+	*x = CloseSessionRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseSessionRequest) ProtoMessage() {}
+
+func (x *CloseSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseSessionRequest.ProtoReflect.Descriptor instead.
+func (*CloseSessionRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CloseSessionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type CloseSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AiSession             `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseSessionResponse) Reset() {
+	*x = CloseSessionResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseSessionResponse) ProtoMessage() {}
+
+func (x *CloseSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseSessionResponse.ProtoReflect.Descriptor instead.
+func (*CloseSessionResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *CloseSessionResponse) GetSession() *AiSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
 type ProposalSummary struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ProposalId     string                 `protobuf:"bytes,1,opt,name=proposal_id,json=proposalId,proto3" json:"proposal_id,omitempty"`
@@ -757,7 +1266,7 @@ type ProposalSummary struct {
 
 func (x *ProposalSummary) Reset() {
 	*x = ProposalSummary{}
-	mi := &file_forma_v1_core_proto_msgTypes[13]
+	mi := &file_forma_v1_core_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -769,7 +1278,7 @@ func (x *ProposalSummary) String() string {
 func (*ProposalSummary) ProtoMessage() {}
 
 func (x *ProposalSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[13]
+	mi := &file_forma_v1_core_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -782,7 +1291,7 @@ func (x *ProposalSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposalSummary.ProtoReflect.Descriptor instead.
 func (*ProposalSummary) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{13}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ProposalSummary) GetProposalId() string {
@@ -880,7 +1389,7 @@ type RevisionResult struct {
 
 func (x *RevisionResult) Reset() {
 	*x = RevisionResult{}
-	mi := &file_forma_v1_core_proto_msgTypes[14]
+	mi := &file_forma_v1_core_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1401,7 @@ func (x *RevisionResult) String() string {
 func (*RevisionResult) ProtoMessage() {}
 
 func (x *RevisionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[14]
+	mi := &file_forma_v1_core_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1414,7 @@ func (x *RevisionResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevisionResult.ProtoReflect.Descriptor instead.
 func (*RevisionResult) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{14}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RevisionResult) GetResource() string {
@@ -939,7 +1448,7 @@ type CreateProposalRequest struct {
 
 func (x *CreateProposalRequest) Reset() {
 	*x = CreateProposalRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[15]
+	mi := &file_forma_v1_core_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1460,7 @@ func (x *CreateProposalRequest) String() string {
 func (*CreateProposalRequest) ProtoMessage() {}
 
 func (x *CreateProposalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[15]
+	mi := &file_forma_v1_core_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1473,7 @@ func (x *CreateProposalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProposalRequest.ProtoReflect.Descriptor instead.
 func (*CreateProposalRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{15}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CreateProposalRequest) GetProposalJson() []byte {
@@ -990,7 +1499,7 @@ type CreateProposalResponse struct {
 
 func (x *CreateProposalResponse) Reset() {
 	*x = CreateProposalResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[16]
+	mi := &file_forma_v1_core_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +1511,7 @@ func (x *CreateProposalResponse) String() string {
 func (*CreateProposalResponse) ProtoMessage() {}
 
 func (x *CreateProposalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[16]
+	mi := &file_forma_v1_core_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +1524,7 @@ func (x *CreateProposalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProposalResponse.ProtoReflect.Descriptor instead.
 func (*CreateProposalResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{16}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CreateProposalResponse) GetProposal() *ProposalSummary {
@@ -1034,7 +1543,7 @@ type GetProposalRequest struct {
 
 func (x *GetProposalRequest) Reset() {
 	*x = GetProposalRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[17]
+	mi := &file_forma_v1_core_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1046,7 +1555,7 @@ func (x *GetProposalRequest) String() string {
 func (*GetProposalRequest) ProtoMessage() {}
 
 func (x *GetProposalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[17]
+	mi := &file_forma_v1_core_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1059,7 +1568,7 @@ func (x *GetProposalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProposalRequest.ProtoReflect.Descriptor instead.
 func (*GetProposalRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{17}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetProposalRequest) GetProposalId() string {
@@ -1078,7 +1587,7 @@ type GetProposalResponse struct {
 
 func (x *GetProposalResponse) Reset() {
 	*x = GetProposalResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[18]
+	mi := &file_forma_v1_core_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1599,7 @@ func (x *GetProposalResponse) String() string {
 func (*GetProposalResponse) ProtoMessage() {}
 
 func (x *GetProposalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[18]
+	mi := &file_forma_v1_core_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1612,7 @@ func (x *GetProposalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProposalResponse.ProtoReflect.Descriptor instead.
 func (*GetProposalResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{18}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetProposalResponse) GetProposal() *ProposalSummary {
@@ -1125,7 +1634,7 @@ type ApproveAndApplyProposalRequest struct {
 
 func (x *ApproveAndApplyProposalRequest) Reset() {
 	*x = ApproveAndApplyProposalRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[19]
+	mi := &file_forma_v1_core_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1137,7 +1646,7 @@ func (x *ApproveAndApplyProposalRequest) String() string {
 func (*ApproveAndApplyProposalRequest) ProtoMessage() {}
 
 func (x *ApproveAndApplyProposalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[19]
+	mi := &file_forma_v1_core_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1150,7 +1659,7 @@ func (x *ApproveAndApplyProposalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveAndApplyProposalRequest.ProtoReflect.Descriptor instead.
 func (*ApproveAndApplyProposalRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{19}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ApproveAndApplyProposalRequest) GetProposalId() string {
@@ -1183,7 +1692,7 @@ type ApproveAndApplyProposalResponse struct {
 
 func (x *ApproveAndApplyProposalResponse) Reset() {
 	*x = ApproveAndApplyProposalResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[20]
+	mi := &file_forma_v1_core_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1704,7 @@ func (x *ApproveAndApplyProposalResponse) String() string {
 func (*ApproveAndApplyProposalResponse) ProtoMessage() {}
 
 func (x *ApproveAndApplyProposalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[20]
+	mi := &file_forma_v1_core_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1208,7 +1717,7 @@ func (x *ApproveAndApplyProposalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveAndApplyProposalResponse.ProtoReflect.Descriptor instead.
 func (*ApproveAndApplyProposalResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{20}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ApproveAndApplyProposalResponse) GetResult() *RevisionResult {
@@ -1230,7 +1739,7 @@ type RejectProposalRequest struct {
 
 func (x *RejectProposalRequest) Reset() {
 	*x = RejectProposalRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[21]
+	mi := &file_forma_v1_core_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1242,7 +1751,7 @@ func (x *RejectProposalRequest) String() string {
 func (*RejectProposalRequest) ProtoMessage() {}
 
 func (x *RejectProposalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[21]
+	mi := &file_forma_v1_core_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1255,7 +1764,7 @@ func (x *RejectProposalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectProposalRequest.ProtoReflect.Descriptor instead.
 func (*RejectProposalRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{21}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RejectProposalRequest) GetProposalId() string {
@@ -1295,7 +1804,7 @@ type RejectProposalResponse struct {
 
 func (x *RejectProposalResponse) Reset() {
 	*x = RejectProposalResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[22]
+	mi := &file_forma_v1_core_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1816,7 @@ func (x *RejectProposalResponse) String() string {
 func (*RejectProposalResponse) ProtoMessage() {}
 
 func (x *RejectProposalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[22]
+	mi := &file_forma_v1_core_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1829,7 @@ func (x *RejectProposalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectProposalResponse.ProtoReflect.Descriptor instead.
 func (*RejectProposalResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{22}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RejectProposalResponse) GetProposal() *ProposalSummary {
@@ -1342,7 +1851,7 @@ type CreateRollbackProposalRequest struct {
 
 func (x *CreateRollbackProposalRequest) Reset() {
 	*x = CreateRollbackProposalRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[23]
+	mi := &file_forma_v1_core_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1354,7 +1863,7 @@ func (x *CreateRollbackProposalRequest) String() string {
 func (*CreateRollbackProposalRequest) ProtoMessage() {}
 
 func (x *CreateRollbackProposalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[23]
+	mi := &file_forma_v1_core_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1367,7 +1876,7 @@ func (x *CreateRollbackProposalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRollbackProposalRequest.ProtoReflect.Descriptor instead.
 func (*CreateRollbackProposalRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{23}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreateRollbackProposalRequest) GetResource() string {
@@ -1407,7 +1916,7 @@ type CreateRollbackProposalResponse struct {
 
 func (x *CreateRollbackProposalResponse) Reset() {
 	*x = CreateRollbackProposalResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[24]
+	mi := &file_forma_v1_core_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1419,7 +1928,7 @@ func (x *CreateRollbackProposalResponse) String() string {
 func (*CreateRollbackProposalResponse) ProtoMessage() {}
 
 func (x *CreateRollbackProposalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[24]
+	mi := &file_forma_v1_core_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1432,7 +1941,7 @@ func (x *CreateRollbackProposalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRollbackProposalResponse.ProtoReflect.Descriptor instead.
 func (*CreateRollbackProposalResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{24}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CreateRollbackProposalResponse) GetProposal() *ProposalSummary {
@@ -1458,7 +1967,7 @@ type ListRecordsRequest struct {
 
 func (x *ListRecordsRequest) Reset() {
 	*x = ListRecordsRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[25]
+	mi := &file_forma_v1_core_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1470,7 +1979,7 @@ func (x *ListRecordsRequest) String() string {
 func (*ListRecordsRequest) ProtoMessage() {}
 
 func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[25]
+	mi := &file_forma_v1_core_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1483,7 +1992,7 @@ func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsRequest.ProtoReflect.Descriptor instead.
 func (*ListRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{25}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListRecordsRequest) GetWorkspaceId() string {
@@ -1546,7 +2055,7 @@ type ListRecordsResponse struct {
 
 func (x *ListRecordsResponse) Reset() {
 	*x = ListRecordsResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[26]
+	mi := &file_forma_v1_core_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1558,7 +2067,7 @@ func (x *ListRecordsResponse) String() string {
 func (*ListRecordsResponse) ProtoMessage() {}
 
 func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[26]
+	mi := &file_forma_v1_core_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1571,7 +2080,7 @@ func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsResponse.ProtoReflect.Descriptor instead.
 func (*ListRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{26}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListRecordsResponse) GetTotal() int64 {
@@ -1599,7 +2108,7 @@ type CreateRecordRequest struct {
 
 func (x *CreateRecordRequest) Reset() {
 	*x = CreateRecordRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[27]
+	mi := &file_forma_v1_core_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1611,7 +2120,7 @@ func (x *CreateRecordRequest) String() string {
 func (*CreateRecordRequest) ProtoMessage() {}
 
 func (x *CreateRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[27]
+	mi := &file_forma_v1_core_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1624,7 +2133,7 @@ func (x *CreateRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRecordRequest.ProtoReflect.Descriptor instead.
 func (*CreateRecordRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{27}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *CreateRecordRequest) GetWorkspaceId() string {
@@ -1658,7 +2167,7 @@ type CreateRecordResponse struct {
 
 func (x *CreateRecordResponse) Reset() {
 	*x = CreateRecordResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[28]
+	mi := &file_forma_v1_core_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1670,7 +2179,7 @@ func (x *CreateRecordResponse) String() string {
 func (*CreateRecordResponse) ProtoMessage() {}
 
 func (x *CreateRecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[28]
+	mi := &file_forma_v1_core_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1683,7 +2192,7 @@ func (x *CreateRecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRecordResponse.ProtoReflect.Descriptor instead.
 func (*CreateRecordResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{28}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CreateRecordResponse) GetRecordId() string {
@@ -1714,7 +2223,7 @@ type UpdateRecordRequest struct {
 
 func (x *UpdateRecordRequest) Reset() {
 	*x = UpdateRecordRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[29]
+	mi := &file_forma_v1_core_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1726,7 +2235,7 @@ func (x *UpdateRecordRequest) String() string {
 func (*UpdateRecordRequest) ProtoMessage() {}
 
 func (x *UpdateRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[29]
+	mi := &file_forma_v1_core_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1739,7 +2248,7 @@ func (x *UpdateRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRecordRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRecordRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{29}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *UpdateRecordRequest) GetWorkspaceId() string {
@@ -1787,7 +2296,7 @@ type UpdateRecordResponse struct {
 
 func (x *UpdateRecordResponse) Reset() {
 	*x = UpdateRecordResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[30]
+	mi := &file_forma_v1_core_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1799,7 +2308,7 @@ func (x *UpdateRecordResponse) String() string {
 func (*UpdateRecordResponse) ProtoMessage() {}
 
 func (x *UpdateRecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[30]
+	mi := &file_forma_v1_core_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1812,7 +2321,7 @@ func (x *UpdateRecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRecordResponse.ProtoReflect.Descriptor instead.
 func (*UpdateRecordResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{30}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *UpdateRecordResponse) GetRecordId() string {
@@ -1841,7 +2350,7 @@ type DeleteRecordRequest struct {
 
 func (x *DeleteRecordRequest) Reset() {
 	*x = DeleteRecordRequest{}
-	mi := &file_forma_v1_core_proto_msgTypes[31]
+	mi := &file_forma_v1_core_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1853,7 +2362,7 @@ func (x *DeleteRecordRequest) String() string {
 func (*DeleteRecordRequest) ProtoMessage() {}
 
 func (x *DeleteRecordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[31]
+	mi := &file_forma_v1_core_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1866,7 +2375,7 @@ func (x *DeleteRecordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRecordRequest) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{31}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *DeleteRecordRequest) GetWorkspaceId() string {
@@ -1906,7 +2415,7 @@ type DeleteRecordResponse struct {
 
 func (x *DeleteRecordResponse) Reset() {
 	*x = DeleteRecordResponse{}
-	mi := &file_forma_v1_core_proto_msgTypes[32]
+	mi := &file_forma_v1_core_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1918,7 +2427,7 @@ func (x *DeleteRecordResponse) String() string {
 func (*DeleteRecordResponse) ProtoMessage() {}
 
 func (x *DeleteRecordResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_forma_v1_core_proto_msgTypes[32]
+	mi := &file_forma_v1_core_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1931,7 +2440,7 @@ func (x *DeleteRecordResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRecordResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRecordResponse) Descriptor() ([]byte, []int) {
-	return file_forma_v1_core_proto_rawDescGZIP(), []int{32}
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *DeleteRecordResponse) GetDeleted() bool {
@@ -1941,13 +2450,1276 @@ func (x *DeleteRecordResponse) GetDeleted() bool {
 	return false
 }
 
+type ExecuteReadQueryRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Resource         string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	ExpectedRevision int32                  `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	SessionId        string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	ExpectedSeq      int64                  `protobuf:"varint,4,opt,name=expected_seq,json=expectedSeq,proto3" json:"expected_seq,omitempty"`
+	// Strict JSON single-table query plan validated and compiled by Core.
+	PlanJson      []byte `protobuf:"bytes,5,opt,name=plan_json,json=planJson,proto3" json:"plan_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecuteReadQueryRequest) Reset() {
+	*x = ExecuteReadQueryRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecuteReadQueryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecuteReadQueryRequest) ProtoMessage() {}
+
+func (x *ExecuteReadQueryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecuteReadQueryRequest.ProtoReflect.Descriptor instead.
+func (*ExecuteReadQueryRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ExecuteReadQueryRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ExecuteReadQueryRequest) GetExpectedRevision() int32 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *ExecuteReadQueryRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ExecuteReadQueryRequest) GetExpectedSeq() int64 {
+	if x != nil {
+		return x.ExpectedSeq
+	}
+	return 0
+}
+
+func (x *ExecuteReadQueryRequest) GetPlanJson() []byte {
+	if x != nil {
+		return x.PlanJson
+	}
+	return nil
+}
+
+type QueryColumn struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryColumn) Reset() {
+	*x = QueryColumn{}
+	mi := &file_forma_v1_core_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryColumn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryColumn) ProtoMessage() {}
+
+func (x *QueryColumn) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryColumn.ProtoReflect.Descriptor instead.
+func (*QueryColumn) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *QueryColumn) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *QueryColumn) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *QueryColumn) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+type ExecuteReadQueryResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Resource string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	Revision int32                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Columns  []*QueryColumn         `protobuf:"bytes,3,rep,name=columns,proto3" json:"columns,omitempty"`
+	// JSON array of row objects keyed by QueryColumn.key (max 500 rows).
+	RowsJson      []byte `protobuf:"bytes,4,opt,name=rows_json,json=rowsJson,proto3" json:"rows_json,omitempty"`
+	RowCount      int32  `protobuf:"varint,5,opt,name=row_count,json=rowCount,proto3" json:"row_count,omitempty"`
+	Truncated     bool   `protobuf:"varint,6,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecuteReadQueryResponse) Reset() {
+	*x = ExecuteReadQueryResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecuteReadQueryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecuteReadQueryResponse) ProtoMessage() {}
+
+func (x *ExecuteReadQueryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecuteReadQueryResponse.ProtoReflect.Descriptor instead.
+func (*ExecuteReadQueryResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ExecuteReadQueryResponse) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ExecuteReadQueryResponse) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *ExecuteReadQueryResponse) GetColumns() []*QueryColumn {
+	if x != nil {
+		return x.Columns
+	}
+	return nil
+}
+
+func (x *ExecuteReadQueryResponse) GetRowsJson() []byte {
+	if x != nil {
+		return x.RowsJson
+	}
+	return nil
+}
+
+func (x *ExecuteReadQueryResponse) GetRowCount() int32 {
+	if x != nil {
+		return x.RowCount
+	}
+	return 0
+}
+
+func (x *ExecuteReadQueryResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+type StreamExportRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Resource         string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	ActionId         string                 `protobuf:"bytes,2,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	ExpectedRevision int32                  `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	SortField        string                 `protobuf:"bytes,4,opt,name=sort_field,json=sortField,proto3" json:"sort_field,omitempty"`
+	SortDir          string                 `protobuf:"bytes,5,opt,name=sort_dir,json=sortDir,proto3" json:"sort_dir,omitempty"`
+	// JSON array of {field, operator, value}, matching ListRecords view filters.
+	FiltersJson   []byte `protobuf:"bytes,6,opt,name=filters_json,json=filtersJson,proto3" json:"filters_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamExportRequest) Reset() {
+	*x = StreamExportRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamExportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamExportRequest) ProtoMessage() {}
+
+func (x *StreamExportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamExportRequest.ProtoReflect.Descriptor instead.
+func (*StreamExportRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *StreamExportRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *StreamExportRequest) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *StreamExportRequest) GetExpectedRevision() int32 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *StreamExportRequest) GetSortField() string {
+	if x != nil {
+		return x.SortField
+	}
+	return ""
+}
+
+func (x *StreamExportRequest) GetSortDir() string {
+	if x != nil {
+		return x.SortDir
+	}
+	return ""
+}
+
+func (x *StreamExportRequest) GetFiltersJson() []byte {
+	if x != nil {
+		return x.FiltersJson
+	}
+	return nil
+}
+
+type ExportColumn struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	EnumLabels    map[string]string      `protobuf:"bytes,4,rep,name=enum_labels,json=enumLabels,proto3" json:"enum_labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportColumn) Reset() {
+	*x = ExportColumn{}
+	mi := &file_forma_v1_core_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportColumn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportColumn) ProtoMessage() {}
+
+func (x *ExportColumn) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportColumn.ProtoReflect.Descriptor instead.
+func (*ExportColumn) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ExportColumn) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ExportColumn) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ExportColumn) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ExportColumn) GetEnumLabels() map[string]string {
+	if x != nil {
+		return x.EnumLabels
+	}
+	return nil
+}
+
+type ExportHeader struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Resource      string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	ActionId      string                 `protobuf:"bytes,3,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Revision      int32                  `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
+	MaxRows       int32                  `protobuf:"varint,5,opt,name=max_rows,json=maxRows,proto3" json:"max_rows,omitempty"`
+	TotalRows     int32                  `protobuf:"varint,6,opt,name=total_rows,json=totalRows,proto3" json:"total_rows,omitempty"`
+	Columns       []*ExportColumn        `protobuf:"bytes,7,rep,name=columns,proto3" json:"columns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExportHeader) Reset() {
+	*x = ExportHeader{}
+	mi := &file_forma_v1_core_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportHeader) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportHeader) ProtoMessage() {}
+
+func (x *ExportHeader) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportHeader.ProtoReflect.Descriptor instead.
+func (*ExportHeader) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *ExportHeader) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ExportHeader) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *ExportHeader) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *ExportHeader) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *ExportHeader) GetMaxRows() int32 {
+	if x != nil {
+		return x.MaxRows
+	}
+	return 0
+}
+
+func (x *ExportHeader) GetTotalRows() int32 {
+	if x != nil {
+		return x.TotalRows
+	}
+	return 0
+}
+
+func (x *ExportHeader) GetColumns() []*ExportColumn {
+	if x != nil {
+		return x.Columns
+	}
+	return nil
+}
+
+type StreamExportResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*StreamExportResponse_Header
+	//	*StreamExportResponse_RowsJson
+	Payload       isStreamExportResponse_Payload `protobuf_oneof:"payload"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamExportResponse) Reset() {
+	*x = StreamExportResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamExportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamExportResponse) ProtoMessage() {}
+
+func (x *StreamExportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamExportResponse.ProtoReflect.Descriptor instead.
+func (*StreamExportResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *StreamExportResponse) GetPayload() isStreamExportResponse_Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *StreamExportResponse) GetHeader() *ExportHeader {
+	if x != nil {
+		if x, ok := x.Payload.(*StreamExportResponse_Header); ok {
+			return x.Header
+		}
+	}
+	return nil
+}
+
+func (x *StreamExportResponse) GetRowsJson() []byte {
+	if x != nil {
+		if x, ok := x.Payload.(*StreamExportResponse_RowsJson); ok {
+			return x.RowsJson
+		}
+	}
+	return nil
+}
+
+type isStreamExportResponse_Payload interface {
+	isStreamExportResponse_Payload()
+}
+
+type StreamExportResponse_Header struct {
+	Header *ExportHeader `protobuf:"bytes,1,opt,name=header,proto3,oneof"`
+}
+
+type StreamExportResponse_RowsJson struct {
+	// JSON array of row objects keyed by ExportColumn.key (batch up to 250 rows).
+	RowsJson []byte `protobuf:"bytes,2,opt,name=rows_json,json=rowsJson,proto3,oneof"`
+}
+
+func (*StreamExportResponse_Header) isStreamExportResponse_Payload() {}
+
+func (*StreamExportResponse_RowsJson) isStreamExportResponse_Payload() {}
+
+type ModelConfig struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	BaseUrl        string                 `protobuf:"bytes,3,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
+	ModelId        string                 `protobuf:"bytes,4,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	KeyMask        string                 `protobuf:"bytes,5,opt,name=key_mask,json=keyMask,proto3" json:"key_mask,omitempty"`
+	TimeoutSeconds int32                  `protobuf:"varint,6,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	MaxRetries     int32                  `protobuf:"varint,7,opt,name=max_retries,json=maxRetries,proto3" json:"max_retries,omitempty"`
+	Enabled        bool                   `protobuf:"varint,8,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	IsDefault      bool                   `protobuf:"varint,9,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
+	Version        int32                  `protobuf:"varint,10,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ModelConfig) Reset() {
+	*x = ModelConfig{}
+	mi := &file_forma_v1_core_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelConfig) ProtoMessage() {}
+
+func (x *ModelConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelConfig.ProtoReflect.Descriptor instead.
+func (*ModelConfig) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *ModelConfig) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ModelConfig) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ModelConfig) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *ModelConfig) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *ModelConfig) GetKeyMask() string {
+	if x != nil {
+		return x.KeyMask
+	}
+	return ""
+}
+
+func (x *ModelConfig) GetTimeoutSeconds() int32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+func (x *ModelConfig) GetMaxRetries() int32 {
+	if x != nil {
+		return x.MaxRetries
+	}
+	return 0
+}
+
+func (x *ModelConfig) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *ModelConfig) GetIsDefault() bool {
+	if x != nil {
+		return x.IsDefault
+	}
+	return false
+}
+
+func (x *ModelConfig) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ListModelsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListModelsRequest) Reset() {
+	*x = ListModelsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListModelsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListModelsRequest) ProtoMessage() {}
+
+func (x *ListModelsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListModelsRequest.ProtoReflect.Descriptor instead.
+func (*ListModelsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{50}
+}
+
+type ListModelsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Models        []*ModelConfig         `protobuf:"bytes,1,rep,name=models,proto3" json:"models,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListModelsResponse) Reset() {
+	*x = ListModelsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListModelsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListModelsResponse) ProtoMessage() {}
+
+func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListModelsResponse.ProtoReflect.Descriptor instead.
+func (*ListModelsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *ListModelsResponse) GetModels() []*ModelConfig {
+	if x != nil {
+		return x.Models
+	}
+	return nil
+}
+
+type SaveModelRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Empty creates a new configuration.
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	BaseUrl        string                 `protobuf:"bytes,3,opt,name=base_url,json=baseUrl,proto3" json:"base_url,omitempty"`
+	ModelId        string                 `protobuf:"bytes,4,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	ApiKey         string                 `protobuf:"bytes,5,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"` // Empty preserves the key only for the same endpoint.
+	TimeoutSeconds int32                  `protobuf:"varint,6,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	MaxRetries     int32                  `protobuf:"varint,7,opt,name=max_retries,json=maxRetries,proto3" json:"max_retries,omitempty"`
+	Enabled        bool                   `protobuf:"varint,8,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Version        int32                  `protobuf:"varint,9,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SaveModelRequest) Reset() {
+	*x = SaveModelRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveModelRequest) ProtoMessage() {}
+
+func (x *SaveModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveModelRequest.ProtoReflect.Descriptor instead.
+func (*SaveModelRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *SaveModelRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SaveModelRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SaveModelRequest) GetBaseUrl() string {
+	if x != nil {
+		return x.BaseUrl
+	}
+	return ""
+}
+
+func (x *SaveModelRequest) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *SaveModelRequest) GetApiKey() string {
+	if x != nil {
+		return x.ApiKey
+	}
+	return ""
+}
+
+func (x *SaveModelRequest) GetTimeoutSeconds() int32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+func (x *SaveModelRequest) GetMaxRetries() int32 {
+	if x != nil {
+		return x.MaxRetries
+	}
+	return 0
+}
+
+func (x *SaveModelRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *SaveModelRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type SaveModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Model         *ModelConfig           `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveModelResponse) Reset() {
+	*x = SaveModelResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveModelResponse) ProtoMessage() {}
+
+func (x *SaveModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveModelResponse.ProtoReflect.Descriptor instead.
+func (*SaveModelResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *SaveModelResponse) GetModel() *ModelConfig {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+type DeleteModelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteModelRequest) Reset() {
+	*x = DeleteModelRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteModelRequest) ProtoMessage() {}
+
+func (x *DeleteModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteModelRequest.ProtoReflect.Descriptor instead.
+func (*DeleteModelRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *DeleteModelRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DeleteModelRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type DeleteModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteModelResponse) Reset() {
+	*x = DeleteModelResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteModelResponse) ProtoMessage() {}
+
+func (x *DeleteModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteModelResponse.ProtoReflect.Descriptor instead.
+func (*DeleteModelResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{55}
+}
+
+type SetDefaultModelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Empty explicitly clears the default.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDefaultModelRequest) Reset() {
+	*x = SetDefaultModelRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDefaultModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDefaultModelRequest) ProtoMessage() {}
+
+func (x *SetDefaultModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDefaultModelRequest.ProtoReflect.Descriptor instead.
+func (*SetDefaultModelRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *SetDefaultModelRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type SetDefaultModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDefaultModelResponse) Reset() {
+	*x = SetDefaultModelResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDefaultModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDefaultModelResponse) ProtoMessage() {}
+
+func (x *SetDefaultModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDefaultModelResponse.ProtoReflect.Descriptor instead.
+func (*SetDefaultModelResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{57}
+}
+
+type ResolveModelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // Empty for route, required for model_test.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveModelRequest) Reset() {
+	*x = ResolveModelRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveModelRequest) ProtoMessage() {}
+
+func (x *ResolveModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveModelRequest.ProtoReflect.Descriptor instead.
+func (*ResolveModelRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *ResolveModelRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type ResolveModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Model         *ModelConfig           `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	ApiKey        string                 `protobuf:"bytes,2,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"` // Internal only. Never return to the BFF or log this message.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveModelResponse) Reset() {
+	*x = ResolveModelResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveModelResponse) ProtoMessage() {}
+
+func (x *ResolveModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveModelResponse.ProtoReflect.Descriptor instead.
+func (*ResolveModelResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ResolveModelResponse) GetModel() *ModelConfig {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+func (x *ResolveModelResponse) GetApiKey() string {
+	if x != nil {
+		return x.ApiKey
+	}
+	return ""
+}
+
+type ReportModelTestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int32                  `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	Success       bool                   `protobuf:"varint,3,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportModelTestRequest) Reset() {
+	*x = ReportModelTestRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportModelTestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportModelTestRequest) ProtoMessage() {}
+
+func (x *ReportModelTestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportModelTestRequest.ProtoReflect.Descriptor instead.
+func (*ReportModelTestRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *ReportModelTestRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ReportModelTestRequest) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ReportModelTestRequest) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type ReportModelTestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportModelTestResponse) Reset() {
+	*x = ReportModelTestResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportModelTestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportModelTestResponse) ProtoMessage() {}
+
+func (x *ReportModelTestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportModelTestResponse.ProtoReflect.Descriptor instead.
+func (*ReportModelTestResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{61}
+}
+
 var File_forma_v1_core_proto protoreflect.FileDescriptor
 
 const file_forma_v1_core_proto_rawDesc = "" +
 	"\n" +
-	"\x13forma/v1/core.proto\x12\bforma.v1\".\n" +
+	"\x13forma/v1/core.proto\x12\bforma.v1\"\xb5\x01\n" +
 	"\x16IssueDelegationRequest\x12\x14\n" +
-	"\x05scope\x18\x01 \x01(\tR\x05scope\"[\n" +
+	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x1a\n" +
+	"\bresource\x18\x02 \x01(\tR\bresource\x12\x1b\n" +
+	"\taction_id\x18\x03 \x01(\tR\bactionId\x12+\n" +
+	"\x11expected_revision\x18\x04 \x01(\x05R\x10expectedRevision\x12\x1f\n" +
+	"\vfilter_hash\x18\x05 \x01(\tR\n" +
+	"filterHash\"[\n" +
 	"\x17IssueDelegationResponse\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12\x1d\n" +
 	"\n" +
@@ -1991,7 +3763,42 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x12(\n" +
 	"\x10data_schema_json\x18\x03 \x01(\fR\x0edataSchemaJson\x12(\n" +
 	"\x10view_schema_json\x18\x04 \x01(\fR\x0eviewSchemaJson\x12,\n" +
-	"\x12action_schema_json\x18\x05 \x01(\fR\x10actionSchemaJson\"\xb9\x03\n" +
+	"\x12action_schema_json\x18\x05 \x01(\fR\x10actionSchemaJson\"\xa3\x02\n" +
+	"\tAiSession\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x03 \x01(\tR\texpiresAt\x12\x19\n" +
+	"\blast_seq\x18\x04 \x01(\x03R\alastSeq\x12#\n" +
+	"\rlast_resource\x18\x05 \x01(\tR\flastResource\x12\x1f\n" +
+	"\vcan_propose\x18\x06 \x01(\bR\n" +
+	"canPropose\x12\x1f\n" +
+	"\vlast_intent\x18\a \x01(\tR\n" +
+	"lastIntent\x12!\n" +
+	"\fcan_generate\x18\b \x01(\bR\vcanGenerate\x12\x1b\n" +
+	"\tcan_query\x18\t \x01(\bR\bcanQuery\"\x16\n" +
+	"\x14CreateSessionRequest\"F\n" +
+	"\x15CreateSessionResponse\x12-\n" +
+	"\asession\x18\x01 \x01(\v2\x13.forma.v1.AiSessionR\asession\"2\n" +
+	"\x11GetSessionRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"C\n" +
+	"\x12GetSessionResponse\x12-\n" +
+	"\asession\x18\x01 \x01(\v2\x13.forma.v1.AiSessionR\asession\"\x89\x01\n" +
+	"\x11AppendTurnRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12!\n" +
+	"\fexpected_seq\x18\x02 \x01(\x03R\vexpectedSeq\x12\x16\n" +
+	"\x06intent\x18\x03 \x01(\tR\x06intent\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\"C\n" +
+	"\x12AppendTurnResponse\x12-\n" +
+	"\asession\x18\x01 \x01(\v2\x13.forma.v1.AiSessionR\asession\"4\n" +
+	"\x13CloseSessionRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"E\n" +
+	"\x14CloseSessionResponse\x12-\n" +
+	"\asession\x18\x01 \x01(\v2\x13.forma.v1.AiSessionR\asession\"\xb9\x03\n" +
 	"\x0fProposalSummary\x12\x1f\n" +
 	"\vproposal_id\x18\x01 \x01(\tR\n" +
 	"proposalId\x12\x16\n" +
@@ -2088,7 +3895,102 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\trecord_id\x18\x03 \x01(\tR\brecordId\x120\n" +
 	"\x14expected_row_version\x18\x04 \x01(\x03R\x12expectedRowVersion\"0\n" +
 	"\x14DeleteRecordResponse\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\bR\adeleted2\xc3\x02\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"\xc1\x01\n" +
+	"\x17ExecuteReadQueryRequest\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12+\n" +
+	"\x11expected_revision\x18\x02 \x01(\x05R\x10expectedRevision\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x03 \x01(\tR\tsessionId\x12!\n" +
+	"\fexpected_seq\x18\x04 \x01(\x03R\vexpectedSeq\x12\x1b\n" +
+	"\tplan_json\x18\x05 \x01(\fR\bplanJson\"I\n" +
+	"\vQueryColumn\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\"\xdb\x01\n" +
+	"\x18ExecuteReadQueryResponse\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x05R\brevision\x12/\n" +
+	"\acolumns\x18\x03 \x03(\v2\x15.forma.v1.QueryColumnR\acolumns\x12\x1b\n" +
+	"\trows_json\x18\x04 \x01(\fR\browsJson\x12\x1b\n" +
+	"\trow_count\x18\x05 \x01(\x05R\browCount\x12\x1c\n" +
+	"\ttruncated\x18\x06 \x01(\bR\ttruncated\"\xd8\x01\n" +
+	"\x13StreamExportRequest\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12\x1b\n" +
+	"\taction_id\x18\x02 \x01(\tR\bactionId\x12+\n" +
+	"\x11expected_revision\x18\x03 \x01(\x05R\x10expectedRevision\x12\x1d\n" +
+	"\n" +
+	"sort_field\x18\x04 \x01(\tR\tsortField\x12\x19\n" +
+	"\bsort_dir\x18\x05 \x01(\tR\asortDir\x12!\n" +
+	"\ffilters_json\x18\x06 \x01(\fR\vfiltersJson\"\xd2\x01\n" +
+	"\fExportColumn\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12G\n" +
+	"\venum_labels\x18\x04 \x03(\v2&.forma.v1.ExportColumn.EnumLabelsEntryR\n" +
+	"enumLabels\x1a=\n" +
+	"\x0fEnumLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf2\x01\n" +
+	"\fExportHeader\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1b\n" +
+	"\taction_id\x18\x03 \x01(\tR\bactionId\x12\x1a\n" +
+	"\brevision\x18\x04 \x01(\x05R\brevision\x12\x19\n" +
+	"\bmax_rows\x18\x05 \x01(\x05R\amaxRows\x12\x1d\n" +
+	"\n" +
+	"total_rows\x18\x06 \x01(\x05R\ttotalRows\x120\n" +
+	"\acolumns\x18\a \x03(\v2\x16.forma.v1.ExportColumnR\acolumns\"r\n" +
+	"\x14StreamExportResponse\x120\n" +
+	"\x06header\x18\x01 \x01(\v2\x16.forma.v1.ExportHeaderH\x00R\x06header\x12\x1d\n" +
+	"\trows_json\x18\x02 \x01(\fH\x00R\browsJsonB\t\n" +
+	"\apayload\"\x9f\x02\n" +
+	"\vModelConfig\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x19\n" +
+	"\bbase_url\x18\x03 \x01(\tR\abaseUrl\x12\x19\n" +
+	"\bmodel_id\x18\x04 \x01(\tR\amodelId\x12\x19\n" +
+	"\bkey_mask\x18\x05 \x01(\tR\akeyMask\x12'\n" +
+	"\x0ftimeout_seconds\x18\x06 \x01(\x05R\x0etimeoutSeconds\x12\x1f\n" +
+	"\vmax_retries\x18\a \x01(\x05R\n" +
+	"maxRetries\x12\x18\n" +
+	"\aenabled\x18\b \x01(\bR\aenabled\x12\x1d\n" +
+	"\n" +
+	"is_default\x18\t \x01(\bR\tisDefault\x12\x18\n" +
+	"\aversion\x18\n" +
+	" \x01(\x05R\aversion\"\x13\n" +
+	"\x11ListModelsRequest\"C\n" +
+	"\x12ListModelsResponse\x12-\n" +
+	"\x06models\x18\x01 \x03(\v2\x15.forma.v1.ModelConfigR\x06models\"\x83\x02\n" +
+	"\x10SaveModelRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x19\n" +
+	"\bbase_url\x18\x03 \x01(\tR\abaseUrl\x12\x19\n" +
+	"\bmodel_id\x18\x04 \x01(\tR\amodelId\x12\x17\n" +
+	"\aapi_key\x18\x05 \x01(\tR\x06apiKey\x12'\n" +
+	"\x0ftimeout_seconds\x18\x06 \x01(\x05R\x0etimeoutSeconds\x12\x1f\n" +
+	"\vmax_retries\x18\a \x01(\x05R\n" +
+	"maxRetries\x12\x18\n" +
+	"\aenabled\x18\b \x01(\bR\aenabled\x12\x18\n" +
+	"\aversion\x18\t \x01(\x05R\aversion\"@\n" +
+	"\x11SaveModelResponse\x12+\n" +
+	"\x05model\x18\x01 \x01(\v2\x15.forma.v1.ModelConfigR\x05model\">\n" +
+	"\x12DeleteModelRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\"\x15\n" +
+	"\x13DeleteModelResponse\"(\n" +
+	"\x16SetDefaultModelRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x19\n" +
+	"\x17SetDefaultModelResponse\"%\n" +
+	"\x13ResolveModelRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\\\n" +
+	"\x14ResolveModelResponse\x12+\n" +
+	"\x05model\x18\x01 \x01(\v2\x15.forma.v1.ModelConfigR\x05model\x12\x17\n" +
+	"\aapi_key\x18\x02 \x01(\tR\x06apiKey\"\\\n" +
+	"\x16ReportModelTestRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x18\n" +
+	"\asuccess\x18\x03 \x01(\bR\asuccess\"\x19\n" +
+	"\x17ReportModelTestResponse2\xc3\x02\n" +
 	"\vAuthService\x128\n" +
 	"\x05Login\x12\x16.forma.v1.LoginRequest\x1a\x17.forma.v1.LoginResponse\x12J\n" +
 	"\vVerifyToken\x12\x1c.forma.v1.VerifyTokenRequest\x1a\x1d.forma.v1.VerifyTokenResponse\x12V\n" +
@@ -2096,7 +3998,14 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\x0fIssueDelegation\x12 .forma.v1.IssueDelegationRequest\x1a!.forma.v1.IssueDelegationResponse2\xc4\x01\n" +
 	"\x0fRegistryService\x12P\n" +
 	"\rListResources\x12\x1e.forma.v1.ListResourcesRequest\x1a\x1f.forma.v1.ListResourcesResponse\x12_\n" +
-	"\x12GetResourceSchemas\x12#.forma.v1.GetResourceSchemasRequest\x1a$.forma.v1.GetResourceSchemasResponse2\xe4\x03\n" +
+	"\x12GetResourceSchemas\x12#.forma.v1.GetResourceSchemasRequest\x1a$.forma.v1.GetResourceSchemasResponse2\xc5\x02\n" +
+	"\x10AiSessionService\x12P\n" +
+	"\rCreateSession\x12\x1e.forma.v1.CreateSessionRequest\x1a\x1f.forma.v1.CreateSessionResponse\x12G\n" +
+	"\n" +
+	"GetSession\x12\x1b.forma.v1.GetSessionRequest\x1a\x1c.forma.v1.GetSessionResponse\x12G\n" +
+	"\n" +
+	"AppendTurn\x12\x1b.forma.v1.AppendTurnRequest\x1a\x1c.forma.v1.AppendTurnResponse\x12M\n" +
+	"\fCloseSession\x12\x1d.forma.v1.CloseSessionRequest\x1a\x1e.forma.v1.CloseSessionResponse2\xe4\x03\n" +
 	"\x0fProposalService\x12S\n" +
 	"\x0eCreateProposal\x12\x1f.forma.v1.CreateProposalRequest\x1a .forma.v1.CreateProposalResponse\x12n\n" +
 	"\x17ApproveAndApplyProposal\x12(.forma.v1.ApproveAndApplyProposalRequest\x1a).forma.v1.ApproveAndApplyProposalResponse\x12S\n" +
@@ -2107,7 +4016,19 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\vListRecords\x12\x1c.forma.v1.ListRecordsRequest\x1a\x1d.forma.v1.ListRecordsResponse\x12M\n" +
 	"\fCreateRecord\x12\x1d.forma.v1.CreateRecordRequest\x1a\x1e.forma.v1.CreateRecordResponse\x12M\n" +
 	"\fUpdateRecord\x12\x1d.forma.v1.UpdateRecordRequest\x1a\x1e.forma.v1.UpdateRecordResponse\x12M\n" +
-	"\fDeleteRecord\x12\x1d.forma.v1.DeleteRecordRequest\x1a\x1e.forma.v1.DeleteRecordResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
+	"\fDeleteRecord\x12\x1d.forma.v1.DeleteRecordRequest\x1a\x1e.forma.v1.DeleteRecordResponse2i\n" +
+	"\fQueryService\x12Y\n" +
+	"\x10ExecuteReadQuery\x12!.forma.v1.ExecuteReadQueryRequest\x1a\".forma.v1.ExecuteReadQueryResponse2`\n" +
+	"\rExportService\x12O\n" +
+	"\fStreamExport\x12\x1d.forma.v1.StreamExportRequest\x1a\x1e.forma.v1.StreamExportResponse0\x012\xe8\x03\n" +
+	"\fModelService\x12G\n" +
+	"\n" +
+	"ListModels\x12\x1b.forma.v1.ListModelsRequest\x1a\x1c.forma.v1.ListModelsResponse\x12D\n" +
+	"\tSaveModel\x12\x1a.forma.v1.SaveModelRequest\x1a\x1b.forma.v1.SaveModelResponse\x12J\n" +
+	"\vDeleteModel\x12\x1c.forma.v1.DeleteModelRequest\x1a\x1d.forma.v1.DeleteModelResponse\x12V\n" +
+	"\x0fSetDefaultModel\x12 .forma.v1.SetDefaultModelRequest\x1a!.forma.v1.SetDefaultModelResponse\x12M\n" +
+	"\fResolveModel\x12\x1d.forma.v1.ResolveModelRequest\x1a\x1e.forma.v1.ResolveModelResponse\x12V\n" +
+	"\x0fReportModelTest\x12 .forma.v1.ReportModelTestRequest\x1a!.forma.v1.ReportModelTestResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
 
 var (
 	file_forma_v1_core_proto_rawDescOnce sync.Once
@@ -2121,7 +4042,7 @@ func file_forma_v1_core_proto_rawDescGZIP() []byte {
 	return file_forma_v1_core_proto_rawDescData
 }
 
-var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
 var file_forma_v1_core_proto_goTypes = []any{
 	(*IssueDelegationRequest)(nil),          // 0: forma.v1.IssueDelegationRequest
 	(*IssueDelegationResponse)(nil),         // 1: forma.v1.IssueDelegationResponse
@@ -2136,69 +4057,134 @@ var file_forma_v1_core_proto_goTypes = []any{
 	(*ListResourcesResponse)(nil),           // 10: forma.v1.ListResourcesResponse
 	(*GetResourceSchemasRequest)(nil),       // 11: forma.v1.GetResourceSchemasRequest
 	(*GetResourceSchemasResponse)(nil),      // 12: forma.v1.GetResourceSchemasResponse
-	(*ProposalSummary)(nil),                 // 13: forma.v1.ProposalSummary
-	(*RevisionResult)(nil),                  // 14: forma.v1.RevisionResult
-	(*CreateProposalRequest)(nil),           // 15: forma.v1.CreateProposalRequest
-	(*CreateProposalResponse)(nil),          // 16: forma.v1.CreateProposalResponse
-	(*GetProposalRequest)(nil),              // 17: forma.v1.GetProposalRequest
-	(*GetProposalResponse)(nil),             // 18: forma.v1.GetProposalResponse
-	(*ApproveAndApplyProposalRequest)(nil),  // 19: forma.v1.ApproveAndApplyProposalRequest
-	(*ApproveAndApplyProposalResponse)(nil), // 20: forma.v1.ApproveAndApplyProposalResponse
-	(*RejectProposalRequest)(nil),           // 21: forma.v1.RejectProposalRequest
-	(*RejectProposalResponse)(nil),          // 22: forma.v1.RejectProposalResponse
-	(*CreateRollbackProposalRequest)(nil),   // 23: forma.v1.CreateRollbackProposalRequest
-	(*CreateRollbackProposalResponse)(nil),  // 24: forma.v1.CreateRollbackProposalResponse
-	(*ListRecordsRequest)(nil),              // 25: forma.v1.ListRecordsRequest
-	(*ListRecordsResponse)(nil),             // 26: forma.v1.ListRecordsResponse
-	(*CreateRecordRequest)(nil),             // 27: forma.v1.CreateRecordRequest
-	(*CreateRecordResponse)(nil),            // 28: forma.v1.CreateRecordResponse
-	(*UpdateRecordRequest)(nil),             // 29: forma.v1.UpdateRecordRequest
-	(*UpdateRecordResponse)(nil),            // 30: forma.v1.UpdateRecordResponse
-	(*DeleteRecordRequest)(nil),             // 31: forma.v1.DeleteRecordRequest
-	(*DeleteRecordResponse)(nil),            // 32: forma.v1.DeleteRecordResponse
+	(*AiSession)(nil),                       // 13: forma.v1.AiSession
+	(*CreateSessionRequest)(nil),            // 14: forma.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),           // 15: forma.v1.CreateSessionResponse
+	(*GetSessionRequest)(nil),               // 16: forma.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),              // 17: forma.v1.GetSessionResponse
+	(*AppendTurnRequest)(nil),               // 18: forma.v1.AppendTurnRequest
+	(*AppendTurnResponse)(nil),              // 19: forma.v1.AppendTurnResponse
+	(*CloseSessionRequest)(nil),             // 20: forma.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),            // 21: forma.v1.CloseSessionResponse
+	(*ProposalSummary)(nil),                 // 22: forma.v1.ProposalSummary
+	(*RevisionResult)(nil),                  // 23: forma.v1.RevisionResult
+	(*CreateProposalRequest)(nil),           // 24: forma.v1.CreateProposalRequest
+	(*CreateProposalResponse)(nil),          // 25: forma.v1.CreateProposalResponse
+	(*GetProposalRequest)(nil),              // 26: forma.v1.GetProposalRequest
+	(*GetProposalResponse)(nil),             // 27: forma.v1.GetProposalResponse
+	(*ApproveAndApplyProposalRequest)(nil),  // 28: forma.v1.ApproveAndApplyProposalRequest
+	(*ApproveAndApplyProposalResponse)(nil), // 29: forma.v1.ApproveAndApplyProposalResponse
+	(*RejectProposalRequest)(nil),           // 30: forma.v1.RejectProposalRequest
+	(*RejectProposalResponse)(nil),          // 31: forma.v1.RejectProposalResponse
+	(*CreateRollbackProposalRequest)(nil),   // 32: forma.v1.CreateRollbackProposalRequest
+	(*CreateRollbackProposalResponse)(nil),  // 33: forma.v1.CreateRollbackProposalResponse
+	(*ListRecordsRequest)(nil),              // 34: forma.v1.ListRecordsRequest
+	(*ListRecordsResponse)(nil),             // 35: forma.v1.ListRecordsResponse
+	(*CreateRecordRequest)(nil),             // 36: forma.v1.CreateRecordRequest
+	(*CreateRecordResponse)(nil),            // 37: forma.v1.CreateRecordResponse
+	(*UpdateRecordRequest)(nil),             // 38: forma.v1.UpdateRecordRequest
+	(*UpdateRecordResponse)(nil),            // 39: forma.v1.UpdateRecordResponse
+	(*DeleteRecordRequest)(nil),             // 40: forma.v1.DeleteRecordRequest
+	(*DeleteRecordResponse)(nil),            // 41: forma.v1.DeleteRecordResponse
+	(*ExecuteReadQueryRequest)(nil),         // 42: forma.v1.ExecuteReadQueryRequest
+	(*QueryColumn)(nil),                     // 43: forma.v1.QueryColumn
+	(*ExecuteReadQueryResponse)(nil),        // 44: forma.v1.ExecuteReadQueryResponse
+	(*StreamExportRequest)(nil),             // 45: forma.v1.StreamExportRequest
+	(*ExportColumn)(nil),                    // 46: forma.v1.ExportColumn
+	(*ExportHeader)(nil),                    // 47: forma.v1.ExportHeader
+	(*StreamExportResponse)(nil),            // 48: forma.v1.StreamExportResponse
+	(*ModelConfig)(nil),                     // 49: forma.v1.ModelConfig
+	(*ListModelsRequest)(nil),               // 50: forma.v1.ListModelsRequest
+	(*ListModelsResponse)(nil),              // 51: forma.v1.ListModelsResponse
+	(*SaveModelRequest)(nil),                // 52: forma.v1.SaveModelRequest
+	(*SaveModelResponse)(nil),               // 53: forma.v1.SaveModelResponse
+	(*DeleteModelRequest)(nil),              // 54: forma.v1.DeleteModelRequest
+	(*DeleteModelResponse)(nil),             // 55: forma.v1.DeleteModelResponse
+	(*SetDefaultModelRequest)(nil),          // 56: forma.v1.SetDefaultModelRequest
+	(*SetDefaultModelResponse)(nil),         // 57: forma.v1.SetDefaultModelResponse
+	(*ResolveModelRequest)(nil),             // 58: forma.v1.ResolveModelRequest
+	(*ResolveModelResponse)(nil),            // 59: forma.v1.ResolveModelResponse
+	(*ReportModelTestRequest)(nil),          // 60: forma.v1.ReportModelTestRequest
+	(*ReportModelTestResponse)(nil),         // 61: forma.v1.ReportModelTestResponse
+	nil,                                     // 62: forma.v1.ExportColumn.EnumLabelsEntry
 }
 var file_forma_v1_core_proto_depIdxs = []int32{
 	9,  // 0: forma.v1.ListResourcesResponse.resources:type_name -> forma.v1.ResourceSummary
-	13, // 1: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	13, // 2: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	14, // 3: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
-	13, // 4: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	13, // 5: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	2,  // 6: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
-	4,  // 7: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
-	6,  // 8: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
-	0,  // 9: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
-	8,  // 10: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
-	11, // 11: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
-	15, // 12: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
-	19, // 13: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
-	21, // 14: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
-	17, // 15: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
-	23, // 16: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
-	25, // 17: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
-	27, // 18: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
-	29, // 19: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
-	31, // 20: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
-	3,  // 21: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
-	5,  // 22: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
-	7,  // 23: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
-	1,  // 24: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
-	10, // 25: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
-	12, // 26: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
-	16, // 27: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
-	20, // 28: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
-	22, // 29: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
-	18, // 30: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
-	24, // 31: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
-	26, // 32: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
-	28, // 33: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
-	30, // 34: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
-	32, // 35: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
-	21, // [21:36] is the sub-list for method output_type
-	6,  // [6:21] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	13, // 1: forma.v1.CreateSessionResponse.session:type_name -> forma.v1.AiSession
+	13, // 2: forma.v1.GetSessionResponse.session:type_name -> forma.v1.AiSession
+	13, // 3: forma.v1.AppendTurnResponse.session:type_name -> forma.v1.AiSession
+	13, // 4: forma.v1.CloseSessionResponse.session:type_name -> forma.v1.AiSession
+	22, // 5: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	22, // 6: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	23, // 7: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
+	22, // 8: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	22, // 9: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	43, // 10: forma.v1.ExecuteReadQueryResponse.columns:type_name -> forma.v1.QueryColumn
+	62, // 11: forma.v1.ExportColumn.enum_labels:type_name -> forma.v1.ExportColumn.EnumLabelsEntry
+	46, // 12: forma.v1.ExportHeader.columns:type_name -> forma.v1.ExportColumn
+	47, // 13: forma.v1.StreamExportResponse.header:type_name -> forma.v1.ExportHeader
+	49, // 14: forma.v1.ListModelsResponse.models:type_name -> forma.v1.ModelConfig
+	49, // 15: forma.v1.SaveModelResponse.model:type_name -> forma.v1.ModelConfig
+	49, // 16: forma.v1.ResolveModelResponse.model:type_name -> forma.v1.ModelConfig
+	2,  // 17: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
+	4,  // 18: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
+	6,  // 19: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
+	0,  // 20: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
+	8,  // 21: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
+	11, // 22: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
+	14, // 23: forma.v1.AiSessionService.CreateSession:input_type -> forma.v1.CreateSessionRequest
+	16, // 24: forma.v1.AiSessionService.GetSession:input_type -> forma.v1.GetSessionRequest
+	18, // 25: forma.v1.AiSessionService.AppendTurn:input_type -> forma.v1.AppendTurnRequest
+	20, // 26: forma.v1.AiSessionService.CloseSession:input_type -> forma.v1.CloseSessionRequest
+	24, // 27: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
+	28, // 28: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
+	30, // 29: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
+	26, // 30: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
+	32, // 31: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
+	34, // 32: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
+	36, // 33: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
+	38, // 34: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
+	40, // 35: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
+	42, // 36: forma.v1.QueryService.ExecuteReadQuery:input_type -> forma.v1.ExecuteReadQueryRequest
+	45, // 37: forma.v1.ExportService.StreamExport:input_type -> forma.v1.StreamExportRequest
+	50, // 38: forma.v1.ModelService.ListModels:input_type -> forma.v1.ListModelsRequest
+	52, // 39: forma.v1.ModelService.SaveModel:input_type -> forma.v1.SaveModelRequest
+	54, // 40: forma.v1.ModelService.DeleteModel:input_type -> forma.v1.DeleteModelRequest
+	56, // 41: forma.v1.ModelService.SetDefaultModel:input_type -> forma.v1.SetDefaultModelRequest
+	58, // 42: forma.v1.ModelService.ResolveModel:input_type -> forma.v1.ResolveModelRequest
+	60, // 43: forma.v1.ModelService.ReportModelTest:input_type -> forma.v1.ReportModelTestRequest
+	3,  // 44: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
+	5,  // 45: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
+	7,  // 46: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
+	1,  // 47: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
+	10, // 48: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
+	12, // 49: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
+	15, // 50: forma.v1.AiSessionService.CreateSession:output_type -> forma.v1.CreateSessionResponse
+	17, // 51: forma.v1.AiSessionService.GetSession:output_type -> forma.v1.GetSessionResponse
+	19, // 52: forma.v1.AiSessionService.AppendTurn:output_type -> forma.v1.AppendTurnResponse
+	21, // 53: forma.v1.AiSessionService.CloseSession:output_type -> forma.v1.CloseSessionResponse
+	25, // 54: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
+	29, // 55: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
+	31, // 56: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
+	27, // 57: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
+	33, // 58: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
+	35, // 59: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
+	37, // 60: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
+	39, // 61: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
+	41, // 62: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
+	44, // 63: forma.v1.QueryService.ExecuteReadQuery:output_type -> forma.v1.ExecuteReadQueryResponse
+	48, // 64: forma.v1.ExportService.StreamExport:output_type -> forma.v1.StreamExportResponse
+	51, // 65: forma.v1.ModelService.ListModels:output_type -> forma.v1.ListModelsResponse
+	53, // 66: forma.v1.ModelService.SaveModel:output_type -> forma.v1.SaveModelResponse
+	55, // 67: forma.v1.ModelService.DeleteModel:output_type -> forma.v1.DeleteModelResponse
+	57, // 68: forma.v1.ModelService.SetDefaultModel:output_type -> forma.v1.SetDefaultModelResponse
+	59, // 69: forma.v1.ModelService.ResolveModel:output_type -> forma.v1.ResolveModelResponse
+	61, // 70: forma.v1.ModelService.ReportModelTest:output_type -> forma.v1.ReportModelTestResponse
+	44, // [44:71] is the sub-list for method output_type
+	17, // [17:44] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_forma_v1_core_proto_init() }
@@ -2206,19 +4192,23 @@ func file_forma_v1_core_proto_init() {
 	if File_forma_v1_core_proto != nil {
 		return
 	}
-	file_forma_v1_core_proto_msgTypes[13].OneofWrappers = []any{}
-	file_forma_v1_core_proto_msgTypes[19].OneofWrappers = []any{}
-	file_forma_v1_core_proto_msgTypes[21].OneofWrappers = []any{}
-	file_forma_v1_core_proto_msgTypes[23].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[22].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[28].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[30].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[32].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[48].OneofWrappers = []any{
+		(*StreamExportResponse_Header)(nil),
+		(*StreamExportResponse_RowsJson)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_forma_v1_core_proto_rawDesc), len(file_forma_v1_core_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   33,
+			NumMessages:   63,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   8,
 		},
 		GoTypes:           file_forma_v1_core_proto_goTypes,
 		DependencyIndexes: file_forma_v1_core_proto_depIdxs,

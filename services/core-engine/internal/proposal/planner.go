@@ -142,15 +142,86 @@ func applyPatch(s registry.Snapshot, op element, stamp string) error {
 			}
 		}
 		s.View[key+"s"] = append(items, item)
+	case "reorder_view_columns":
+		rawOrder := op["fields"].([]any)
+		columns := s.View["columns"].([]any)
+		if len(rawOrder) != len(columns) {
+			return fmt.Errorf("column order must include every current column exactly once")
+		}
+		byField := make(map[string]element, len(columns))
+		for _, raw := range columns {
+			col := raw.(element)
+			name := col["field"].(string)
+			if _, dup := byField[name]; dup {
+				return fmt.Errorf("cannot reorder duplicate column %s", name)
+			}
+			byField[name] = col
+		}
+		reordered := make([]any, 0, len(columns))
+		seen := make(map[string]bool, len(columns))
+		for _, raw := range rawOrder {
+			name := raw.(string)
+			col, ok := byField[name]
+			if !ok || seen[name] {
+				return fmt.Errorf("column order must be an exact permutation of current columns")
+			}
+			seen[name] = true
+			reordered = append(reordered, col)
+		}
+		s.View["columns"] = reordered
+	case "upsert_form_field":
+		item := op["field"].(element)
+		f := lookup(fields, "name", item["field"])
+		if f == nil || f["deprecatedAt"] != nil {
+			return fmt.Errorf("expected active field")
+		}
+		form := s.View["form"].(element)
+		sections := form["sections"].([]any)
+		for _, rawSec := range sections {
+			sec := rawSec.(element)
+			secFields := sec["fields"].([]any)
+			for i, rawField := range secFields {
+				if rawField.(element)["field"] == item["field"] {
+					secFields[i] = item
+					return nil
+				}
+			}
+		}
+		targetSection := sections[0].(element)
+		if title, ok := op["sectionTitle"].(string); ok && title != "" {
+			found := false
+			for _, rawSec := range sections {
+				sec := rawSec.(element)
+				if sec["title"] == title {
+					targetSection = sec
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("unknown form section %s", title)
+			}
+		}
+		targetSection["fields"] = append(targetSection["fields"].([]any), item)
 	case "mount_action":
 		a := op["action"].(element)
-		if a["handler"].(element)["kind"] != "builtin_crud" || lookup(actions, "id", a["id"]) != nil {
-			return fmt.Errorf("expected a new built-in CRUD action")
+		kind, _ := a["handler"].(element)["kind"].(string)
+		if (kind != "builtin_crud" && kind != "builtin_export") || lookup(actions, "id", a["id"]) != nil {
+			return fmt.Errorf("expected a new built-in CRUD or export action")
+		}
+		if kind == "builtin_export" {
+			if rawLimit, ok := a["handler"].(element)["asyncThresholdRows"].(float64); ok && (rawLimit < 1 || rawLimit > 5000) {
+				return fmt.Errorf("export row threshold must be between 1 and 5000")
+			}
 		}
 		s.Action["actions"] = append(actions, a)
 	case "toggle_action":
 		a := lookup(actions, "id", op["actionId"])
-		if a == nil || a["handler"].(element)["kind"] != "builtin_crud" {
+		if a == nil {
+			return fmt.Errorf("unknown or unsupported action")
+		}
+		kind, _ := a["handler"].(element)["kind"].(string)
+		if kind != "builtin_crud" && kind != "builtin_export" {
 			return fmt.Errorf("unknown or unsupported action")
 		}
 		a["enabled"] = op["enabled"]
@@ -200,7 +271,8 @@ func removeReferences(view element, name any) {
 func restoreConfiguration(current, target registry.Snapshot, stamp string) error {
 	for _, item := range target.Action["actions"].([]any) {
 		action := item.(element)
-		if action["handler"].(element)["kind"] != "builtin_crud" &&
+		kind, _ := action["handler"].(element)["kind"].(string)
+		if kind != "builtin_crud" && kind != "builtin_export" &&
 			!reflect.DeepEqual(action, lookup(current.Action["actions"], "id", action["id"])) {
 			return fmt.Errorf("cannot enable unsupported actions through rollback")
 		}

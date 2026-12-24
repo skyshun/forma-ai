@@ -1,18 +1,27 @@
 import type { ActionItem } from '@forma-ai/schema';
 import { Button, ConfirmDialog, DataTable, Toolbar } from '@forma-ai/ui';
 import { flexRender, getCoreRowModel, useReactTable, type Row, type SortingState } from '@tanstack/react-table';
-import { Pencil, RefreshCw, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import type { Api, RecordRow, ResourceSchema } from '../api.js';
+import { LayoutGrid, Pencil, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import type { Api, ExportDownload, RecordRow, ResourceSchema } from '../api.js';
+import type { CustomViewSpec } from '../sandbox/protocol.js';
 import { recordColumns } from './columns.js';
 import { RecordFilters } from './filters.js';
 import { RecordEditor } from './RecordEditor.js';
-import { crudVerb } from './index.js';
+import { crudVerb, isXlsxExport } from './index.js';
+
+const ViewConfigurator = lazy(() => import('../configurator/ViewConfigurator.js'));
+const PluginViewSandbox = lazy(() => import('../sandbox/PluginViewSandbox.js'));
 
 interface ResourceProps {
   schema: ResourceSchema;
   api: Api;
   onRefresh: () => void;
+  canPropose?: boolean;
+  canApprove?: boolean;
+  onApplied?: (resource: string) => void;
+  permissions?: readonly string[];
+  customView?: CustomViewSpec;
 }
 
 type Page = { items: RecordRow[]; total: number };
@@ -42,15 +51,20 @@ function ConfirmAction({ action, run }: { action: ActionItem; run: () => void | 
     </Button>} />;
 }
 
-export function ResourcePage({ schema, api, onRefresh }: ResourceProps) {
+export function ResourcePage({ schema, api, onRefresh, canPropose, canApprove, onApplied, permissions, customView }: ResourceProps) {
   const { data, resource, view, revision } = schema;
   const base = '/api/resources/' + encodeURIComponent(resource) + '/records';
+  const [configuring, setConfiguring] = useState(false);
+  const [showCustomView, setShowCustomView] = useState(false);
   const [filters, setFilters] = useState('');
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: view.pageSize as number });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState<{ row?: RecordRow }>();
   const [mutationError, setMutationError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const exportAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => exportAbort.current?.abort(), []);
   const { pageIndex, pageSize } = pagination;
   const params = new URLSearchParams({ page: String(pageIndex + 1), pageSize: String(pageSize) });
   if (filters) params.set('filters', filters);
@@ -73,9 +87,9 @@ export function ResourcePage({ schema, api, onRefresh }: ResourceProps) {
     if (pageIndex > last) setPagination({ pageIndex: last, pageSize });
   }, [page, pageIndex, pageSize]);
 
-  const actions = schema.action.actions.filter(item => crudVerb(item, resource));
-  const creates = actions.filter(item => item.scope === 'toolbar');
-  const rowActions = actions.filter(item => item.scope === 'row');
+  const actions = schema.action.actions.filter(item => crudVerb(item, resource) || isXlsxExport(item, resource));
+  const toolbarActions = actions.filter(item => item.scope === 'toolbar');
+  const rowActions = actions.filter(item => item.scope === 'row' && crudVerb(item, resource));
   const activeSort = sorting[0];
   const sort = activeSort
     ? { key: activeSort.id, direction: activeSort.desc ? 'desc' as const : 'asc' as const }
@@ -84,6 +98,51 @@ export function ResourcePage({ schema, api, onRefresh }: ResourceProps) {
   function refresh() {
     setMutationError('');
     setReload(value => value + 1);
+  }
+
+  async function runExport(action: ActionItem) {
+    if (exporting) return;
+    setMutationError('');
+    setExporting(true);
+    const controller = new AbortController();
+    exportAbort.current = controller;
+    try {
+      const path = '/api/resources/' + encodeURIComponent(resource) + '/actions/' + encodeURIComponent(action.id) + '/export';
+      const download = await api<ExportDownload>(path, {
+        method: 'POST',
+        responseType: 'blob',
+        signal: controller.signal,
+        body: {
+          expectedRevision: revision,
+          filters: filters || '[]',
+          ...(activeSort ? { sortField: activeSort.id, sortDir: activeSort.desc ? 'desc' : 'asc' } : {}),
+        },
+      });
+      const href = URL.createObjectURL(download.blob);
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = href;
+        anchor.download = download.filename;
+        anchor.click();
+      } finally {
+        URL.revokeObjectURL(href);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setMutationError(error instanceof Error ? error.message : '导出失败，请稍后重试');
+      }
+    } finally {
+      if (exportAbort.current === controller) exportAbort.current = null;
+      setExporting(false);
+    }
+  }
+
+  function runToolbarAction(action: ActionItem) {
+    if (isXlsxExport(action, resource)) {
+      void runExport(action);
+      return;
+    }
+    setEditing({});
   }
 
   async function write(method: 'POST' | 'PATCH' | 'DELETE', row?: RecordRow, payload?: Record<string, unknown>) {
@@ -101,6 +160,24 @@ export function ResourcePage({ schema, api, onRefresh }: ResourceProps) {
     }
   }
 
+  if (configuring && canPropose) {
+    return (
+      <Suspense fallback={<div role="status" className="p-8 text-center text-sm text-slate-500">正在加载视图配置器…</div>}>
+        <ViewConfigurator
+          schema={schema}
+          api={api}
+          canApprove={Boolean(canApprove)}
+          onClose={() => setConfiguring(false)}
+          onApplied={targetResource => {
+            setConfiguring(false);
+            if (onApplied) onApplied(targetResource);
+            else onRefresh();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,18 +186,43 @@ export function ResourcePage({ schema, api, onRefresh }: ResourceProps) {
           <span className="rounded-md bg-slate-200/70 px-2 py-1 text-xs text-slate-600">v{revision}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {customView && (
+            <Button variant="outline" onClick={() => setShowCustomView(v => !v)}>
+              <LayoutGrid size={15} aria-hidden />{showCustomView ? '隐藏自定义视图' : customView.displayName}
+            </Button>
+          )}
+          {canPropose && (
+            <Button variant="outline" onClick={() => setConfiguring(true)}>
+              <SlidersHorizontal size={15} aria-hidden />配置视图
+            </Button>
+          )}
           <Button variant="outline" aria-label="刷新资源" title="刷新资源" onClick={() => { refresh(); onRefresh(); }}>
             <RefreshCw size={15} aria-hidden />刷新
           </Button>
-          <Toolbar label="记录操作" actions={creates.filter(item => !item.confirm?.enabled)}
-            onAction={() => setEditing({})} />
-          {creates.filter(item => item.confirm?.enabled).map(item =>
-            <ConfirmAction key={item.id} action={item} run={() => setEditing({})} />)}
+          <Toolbar label="记录操作" busy={exporting} actions={toolbarActions.filter(item => !item.confirm?.enabled)}
+            onAction={id => {
+              const target = toolbarActions.find(item => item.id === id);
+              if (target) runToolbarAction(target);
+            }} />
+          {toolbarActions.filter(item => item.confirm?.enabled).map(item =>
+            <ConfirmAction key={item.id} action={item} run={() => runToolbarAction(item)} />)}
         </div>
       </div>
       {mutationError && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
         {mutationError}<Button size="sm" variant="outline" onClick={refresh}>重新加载记录</Button>
       </div>}
+      {customView && showCustomView && (
+        <Suspense fallback={<div role="status" className="p-4 text-center text-sm text-slate-500">正在加载自定义视图沙箱…</div>}>
+          <PluginViewSandbox
+            spec={customView}
+            schema={schema}
+            records={page?.items ?? []}
+            permissions={permissions ?? [`app:${resource}:read`]}
+            onRefresh={refresh}
+            onClose={() => setShowCustomView(false)}
+          />
+        </Suspense>
+      )}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <RecordFilters schema={schema} apply={value => { setFilters(value); table.setPageIndex(0); refresh(); }} />
         <DataTable<Row<RecordRow>> label={data.displayName} rows={table.getRowModel().rows} rowKey={row => row.id}

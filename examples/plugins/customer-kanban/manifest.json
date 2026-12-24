@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0",
+  "pluginKey": "customer-kanban",
+  "version": "1.0.0",
+  "kind": "custom_view",
+  "displayName": "客户状态看板",
+  "description": "运行在独立源 sandbox iframe 与受限 CSP 中的客户看板自定义视图样例，仅通过受限消息通道接收脱敏数据，无法读取宿主 Cookie 或存储。",
+  "resource": "customers",
+  "requiredPermission": "app:customers:read",
+  "bootTimeoutMs": 3000,
+  "maxHeightPx": 640
+}

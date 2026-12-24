@@ -38,7 +38,9 @@ type resource struct {
 	table      string
 	principal  gateway.Principal
 	schema     registry.Snapshot
+	active     map[string]map[string]any
 	readable   map[string]map[string]any
+	filterable map[string]map[string]any
 	projection string
 }
 
@@ -80,22 +82,38 @@ func (s *Server) run(ctx context.Context, name, operation string, fn func(pgx.Tx
 }
 
 func (r *resource) selectFields(name string) {
+	r.active = make(map[string]map[string]any)
 	r.readable = make(map[string]map[string]any)
+	r.filterable = make(map[string]map[string]any)
 	var columns []string
 	for _, raw := range r.schema.Data["fields"].([]any) {
 		f := raw.(map[string]any)
-		key, _ := f["permissionKey"].(string)
-		if f["deprecatedAt"] != nil || !r.principal.AllowsField(name, "read", key) {
+		if f["deprecatedAt"] != nil {
 			continue
 		}
 		field := f["name"].(string)
+		r.active[field] = f
+		key, _ := f["permissionKey"].(string)
+		if !r.principal.AllowsFieldNamed(name, field, "read", key) {
+			continue
+		}
 		r.readable[field] = f
-		col := pgx.Identifier{field}.Sanitize()
-		switch f["type"] {
-		case "decimal":
-			col += "::text AS " + col
-		case "datetime":
-			col = `to_char(` + col + `, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS ` + col
+		if r.principal.AllowsFieldNamed(name, field, "filter", key) {
+			r.filterable[field] = f
+		}
+		ident := pgx.Identifier{field}.Sanitize()
+		mask := r.principal.FieldMask(name, field)
+		var col string
+		if mask != gateway.MaskNone {
+			col = gateway.MaskColumnSQL(ident, mask) + " AS " + ident
+		} else {
+			col = ident
+			switch f["type"] {
+			case "decimal":
+				col += "::text AS " + ident
+			case "datetime":
+				col = `to_char(` + ident + `, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS ` + ident
+			}
 		}
 		columns = append(columns, col)
 	}
@@ -110,9 +128,17 @@ func (s *Server) ListRecords(ctx context.Context, req *pb.ListRecordsRequest) (*
 	}
 	out := new(pb.ListRecordsResponse)
 	err := s.run(ctx, req.Resource, "read", func(tx pgx.Tx, r resource) error {
-		where, order, args, err := listQuery(req, r.readable, r.schema.View)
+		where, order, args, err := listQuery(req, r.filterable, r.schema.View)
 		if err != nil {
 			return err
+		}
+		rowWhere, rowArgs, err := r.principal.RowFilterSQL(req.Resource, "read", "src", r.active, len(args))
+		if err != nil {
+			return err
+		}
+		if rowWhere != "" {
+			where += " AND " + rowWhere
+			args = append(args, rowArgs...)
 		}
 		// One SQL snapshot for count and page, including offsets past the last row.
 		from := " FROM " + r.table + " AS src " + where

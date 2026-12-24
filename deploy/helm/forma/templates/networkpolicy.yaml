@@ -1,0 +1,46 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "forma.fullname" . }}-core-engine-ingress
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "core-engine") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "core-engine") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "forma.selectorLabels" (dict "root" . "component" "bff") | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- include "forma.selectorLabels" (dict "root" . "component" "ai-orchestrator") | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.coreEngine.service.grpcPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "forma.fullname" . }}-ai-orchestrator-ingress
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "ai-orchestrator") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "ai-orchestrator") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "forma.selectorLabels" (dict "root" . "component" "bff") | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.aiOrchestrator.service.port }}
+{{- end }}

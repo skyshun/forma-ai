@@ -69,7 +69,7 @@ jobs:
           pg=$("${compose[@]}" port postgres 5432)
           export FORMA_TEST_ADMIN_URL="postgres://forma_admin:${POSTGRES_PASSWORD}@${pg}/forma?sslmode=disable"
           export FORMA_TEST_REDIS_ADDR=$("${compose[@]}" port redis 6379)
-          (cd services/core-engine && go test -race -count=1 ./migrations ./internal/platform ./internal/gateway ./internal/registry ./internal/proposal ./internal/ddl ./internal/crud)
+          (cd services/core-engine && go test -race -count=1 ./migrations ./internal/platform ./internal/gateway ./internal/aisession ./internal/models ./internal/registry ./internal/proposal ./internal/ddl ./internal/crud)
           export FORMA_OPERATOR_EMAIL=operator@example.test
           FORMA_TEST_PASSWORD=$(openssl rand -hex 32)
           export FORMA_TEST_PASSWORD

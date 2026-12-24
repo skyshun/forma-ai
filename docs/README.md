@@ -13,7 +13,19 @@
 | 浏览器会话、REST 请求与客户联调 | [BFF REST 指南](./guides/bff-rest.md) |
 | 固定设计组件、交互测试与本地客户预览 | [UI 组件指南](./guides/ui-components.md) |
 | 登录工作区、导入草稿、人工审批与版本回退 | [Web 工作区指南](./guides/web-workspace.md) |
-| 客户管理三层快照与验收路径 | [静态样例](../examples/schemas/customer/) · [Go 集成验收与接口示例](../examples/demos/customer-core/) · [动态演示剧本](../examples/demos/customer-crm-walkthrough.md) |
+| 管理 OpenAI 与 Gemini 配置、切换默认模型和验证连接 | [模型配置指南](./guides/model-settings.md) |
+| 从变更意图生成 Data 或 Patch 并送交 Core 预演 | [结构化生成与复验](./guides/generation.md) |
+| 单表只读统计、受限查询编译与图表对账 | [只读智能问答（ChatBI）与复验](./guides/chatbi.md) |
+| 固化导出动作、受限委托流式拉取与同步 XLSX 导出 | [同步 XLSX 导出与复验](./guides/sync-export.md) |
+| Web / BFF Copilot SSE 对话、内联审批与断流恢复 | [Copilot 对话面板与复验](./guides/copilot.md) |
+| Web 可视化视图配置器（列顺序、显隐、控件映射与回退） | [可视化配置器指南与复验](./guides/visual-configurator.md) |
+| Go 字段读写、脱敏、行过滤、插件边界与双人审批 | [字段、行策略与双人审批指南](./guides/policies-and-approval.md) |
+| 后端插件 SDK、隔离 Worker、Webhook 出站限制与样例 | [后端插件开发与治理指南](./guides/backend-plugins.md) · [customer-sync 可运行样例](../examples/plugins/customer-sync/) |
+| Web 自定义视图独立源沙箱、CSP、受限通道与看板样例 | [自定义视图沙箱指南](./guides/view-sandbox.md) · [customer-kanban 可运行样例](../examples/plugins/customer-kanban/) |
+| Go / Python 异步 XLSX 导出、Outbox、容错与模板白名单 | [异步导出指南与复验](./guides/async-export.md) |
+| Kubernetes Helm 生产部署、迁移回退、备份恢复、密钥轮换与降级 SOP | [生产部署与运维演练指南](./guides/production-deployment.md) · [Helm Chart](../deploy/helm/forma/) |
+| 后端 Worker 与前端自定义视图沙箱插件统一开发手册 | [插件开发指南](./guides/plugin-development.md) |
+| 客户管理三层快照与验收路径 | [静态样例](../examples/schemas/customer/) · [Go 集成验收与接口示例](../examples/demos/customer-core/) · [动态演示剧本](../examples/demos/customer-crm-walkthrough.md) · [M3-6 完整 MVP 验收报告与操作手册](../examples/demos/mvp-acceptance/) |
 | 订单管理与只读权限验收 | [订单三层样例和渲染说明](../examples/schemas/order/) · [双资源浏览器验收](../examples/demos/dual-resource/) |
 
 设计、协议和指南归档在 `docs/`。样例、演示和插件示例归档在 `examples/`。以路线图记录实施状态，目标设计不代表功能已上线。

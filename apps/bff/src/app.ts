@@ -6,6 +6,9 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { cors } from 'hono/cors';
 import { AuthServiceService as auth, RegistryServiceService as registry } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, errorResponse, invalid, parse, resourceSchema } from './http.js';
+import { registerCopilot } from './copilot.js';
+import { registerExports } from './exports.js';
+import { registerModels } from './models.js';
 import { registerProposals } from './proposals.js';
 import { registerRecords } from './records.js';
 
@@ -15,9 +18,9 @@ function csrfToken(token: string) {
   return createHmac('sha256', token).update('forma-bff-csrf-v1').digest('base64url');
 }
 
-type Options = { core: Client; serviceKey: string; origin: string; timeoutMs?: number };
+type Options = { core: Client; serviceKey: string; origin: string; timeoutMs?: number; aiUrl?: string };
 
-export function createApp({ core, serviceKey, origin, timeoutMs = 30_000 }: Options) {
+export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl = 'http://localhost:8000' }: Options) {
   const url = new URL(origin);
   const secure = url.protocol === 'https:';
   if (url.origin !== origin || (!secure && !(url.protocol === 'http:' &&
@@ -52,7 +55,7 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000 }: Opti
   app.use('/api/*', cors({
     origin, credentials: true, allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id', 'Idempotency-Key'],
-    exposeHeaders: ['X-Request-Id'],
+    exposeHeaders: ['X-Request-Id', 'Content-Disposition', 'X-Export-Row-Count'],
   }));
 
   app.use('/api/*', async (c, next) => {
@@ -108,6 +111,9 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000 }: Opti
       action: decodeJson(schemas.actionSchemaJson),
     });
   });
+  registerModels(app, aiUrl);
+  registerExports(app, aiUrl);
+  registerCopilot(app, aiUrl, timeoutMs);
   registerProposals(app);
   registerRecords(app);
   app.all('/api/*', () => { throw new ApiError(404, 'NOT_FOUND', '接口不存在'); });

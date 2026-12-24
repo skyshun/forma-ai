@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
     "typecheck": "tsc --noEmit",
-    "test": "node -e \"console.log('@forma-ai/plugin-sdk placeholder test ok')\""
+    "test": "node --test tests/sdk.test.mjs"
   },
   "dependencies": {
     "@forma-ai/schema": "workspace:*"

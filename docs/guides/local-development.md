@@ -1,5 +1,7 @@
 # Forma 本地开发与联调
 
+想先登录管理后台或调试前端，请从[启动管理后台与本地调试（Windows）](./local-debug.md)开始，包含首次创建管理员、导入示例和日常启停步骤。
+
 以下为仓库根目录下的 PowerShell 命令。可先验证契约和入口，再按需启动开发环境。已验证范围见[台账](../roadmap.md)。
 
 ## 1. 工具与静态检查
@@ -57,20 +59,27 @@ Web、BFF、Core、Python 分别从根目录打开终端运行。默认端口如
 pnpm run dev:web
 # BFF 单独终端，只加载 BFF 使用的配置
 Get-Content .env | ForEach-Object {
-  if ($_ -match '^(BFF_PORT|BFF_ORIGIN|BFF_CORE_GRPC_ADDR|CORE_BFF_KEY)=(.+)$') {
+  if ($_ -match '^(BFF_PORT|BFF_ORIGIN|BFF_CORE_GRPC_ADDR|BFF_AI_HTTP_URL|CORE_BFF_KEY)=(.+)$') {
     [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
   }
 }
 pnpm run dev:bff
 # Core 单独终端，从根目录读取本地 .env 中的运行参数
 Get-Content .env | ForEach-Object {
-  if ($_ -match '^(CORE_DATABASE_URL|CORE_PREVIEW_DATABASE_URL|CORE_READONLY_DATABASE_URL|REDIS_URL|CORE_HTTP_PORT|CORE_GRPC_PORT|CORE_BFF_KEY|CORE_AI_KEY|JWT_ED25519_SEED|JWT_ISSUER|JWT_ACCESS_TTL_SECONDS)=(.+)$') {
+  if ($_ -match '^(CORE_DATABASE_URL|CORE_PREVIEW_DATABASE_URL|CORE_READONLY_DATABASE_URL|REDIS_URL|CORE_HTTP_PORT|CORE_GRPC_PORT|CORE_BFF_KEY|CORE_AI_KEY|CORE_MODEL_KEY|AI_MODEL_BASE_URLS|JWT_ED25519_SEED|JWT_ISSUER|JWT_ACCESS_TTL_SECONDS)=(.+)$') {
     [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
   }
 }
 Set-Location services/core-engine
 go run ./cmd/server
-Set-Location services/ai-orchestrator; uv run uvicorn app.main:app --reload --port 8000
+# AI 单独终端，从根目录启动，不传递 Core 模型主密钥
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^(AI_CORE_GRPC_ADDR|CORE_AI_KEY|AI_ROUTER_MODE|AI_MODEL_BASE_URLS)=(.+)$') {
+    [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+  }
+}
+Set-Location services/ai-orchestrator
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 | 服务 | 原生开发验证 |
@@ -81,17 +90,24 @@ Set-Location services/ai-orchestrator; uv run uvicorn app.main:app --reload --po
 | Python | `Invoke-RestMethod http://localhost:8000/healthz` |
 | PostgreSQL / Redis | 默认 5432 / 6379，检查容器健康状态 |
 
-## 3. 模式 B · 全量容器联调目标
+## 3. 模式 B · 全量容器联调
 
-先按模式 A 准备 .env。使用独立开发环境，避免与原生服务端口冲突。完整模式会先执行一次性迁移，再启动 Core。
+使用独立开发环境，避免与原生服务端口冲突。以下命令从仓库根目录初始化本地配置，执行一次性迁移并启动所有服务。
 
 ```powershell
+node scripts/init-auth.mjs
 docker compose --env-file .env -f deploy/docker-compose.yml --profile full up --build -d --wait
 docker compose --env-file .env -f deploy/docker-compose.yml --profile full ps
+Start-Process 'http://localhost:3000/'
+```
+
+首次登录请先[创建管理员](./local-debug.md#admin)。调试结束后再单独执行以下命令。
+
+```powershell
 docker compose --env-file .env -f deploy/docker-compose.yml --profile full down
 ```
 
-先检查各服务的状态与日志，再运行最后一行停止容器并保留主库和 Redis 的命名卷。预演库为临时实例。此模式下 Go 和 Python 没有映射宿主端口，内部探测需要在 Compose 网络中进行。`pnpm run up:full` 会初始化本地密钥并加载根目录 .env。管理员创建与停用见[账户与认证指南](./core-auth.md)。迁移容器正常完成时状态为 Exited (0)。
+停止后保留主库和 Redis 的命名卷。预演库为临时实例。此模式下 Go 和 Python 没有映射宿主端口，内部探测需要在 Compose 网络中进行。`pnpm run up:full` 会初始化本地密钥并加载根目录 .env。管理员创建与停用见[账户与认证指南](./core-auth.md)。迁移容器正常完成时状态为 Exited (0)。
 
 ## 4. Core 启动与升级排查
 

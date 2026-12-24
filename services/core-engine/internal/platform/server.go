@@ -38,10 +38,10 @@ type watchStream struct {
 
 func (s watchStream) Context() context.Context { return s.ctx }
 
-func newServer(lifetime context.Context, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer) *server {
+func newServer(lifetime context.Context, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer) *server {
 	watch := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		if info.FullMethod != healthpb.Health_Watch_FullMethodName {
-			return handler(srv, stream)
+			return auth.Stream(srv, stream, info, handler)
 		}
 		ctx, cancel := context.WithCancel(stream.Context())
 		defer cancel()
@@ -56,6 +56,10 @@ func newServer(lifetime context.Context, auth *gateway.Server, registry pb.Regis
 	pb.RegisterRegistryServiceServer(s.rpc, registry)
 	pb.RegisterProposalServiceServer(s.rpc, proposals)
 	pb.RegisterCrudServiceServer(s.rpc, records)
+	pb.RegisterQueryServiceServer(s.rpc, queries)
+	pb.RegisterExportServiceServer(s.rpc, exports)
+	pb.RegisterAiSessionServiceServer(s.rpc, sessions)
+	pb.RegisterModelServiceServer(s.rpc, models)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -117,9 +121,9 @@ func probe(ctx context.Context, checks Checks) map[string]bool {
 	return results
 }
 
-func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer) error {
+func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer) error {
 	ctx, cancel := context.WithCancel(ctx)
-	s := newServer(ctx, auth, registry, proposals, records)
+	s := newServer(ctx, auth, registry, proposals, records, queries, exports, sessions, models)
 	defer cancel()
 	stopped := make(chan struct{})
 	go func() {

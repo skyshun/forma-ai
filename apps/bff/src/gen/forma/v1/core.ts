@@ -11,7 +11,9 @@ import {
   type ChannelCredentials,
   Client,
   type ClientOptions,
+  type ClientReadableStream,
   type ClientUnaryCall,
+  type handleServerStreamingCall,
   type handleUnaryCall,
   makeGenericClientConstructor,
   type Metadata,
@@ -22,8 +24,14 @@ import {
 export const protobufPackage = "forma.v1";
 
 export interface IssueDelegationRequest {
-  /** catalog or propose */
+  /** catalog, route, propose, generate, query, export or model_test */
   scope: string;
+  /** Required only when scope == "export"; must remain empty for other scopes. */
+  resource: string;
+  actionId: string;
+  expectedRevision: number;
+  /** lowercase hex SHA-256 of canonical sort and filters */
+  filterHash: string;
 }
 
 export interface IssueDelegationResponse {
@@ -91,6 +99,59 @@ export interface GetResourceSchemasResponse {
   dataSchemaJson: Uint8Array;
   viewSchemaJson: Uint8Array;
   actionSchemaJson: Uint8Array;
+}
+
+export interface AiSession {
+  sessionId: string;
+  /** open or closed */
+  status: string;
+  /** UTC RFC 3339 */
+  expiresAt: string;
+  lastSeq: string;
+  /** Only if still readable by the owner */
+  lastResource: string;
+  canPropose: boolean;
+  lastIntent: string;
+  /** Only true under the dedicated generate delegation. */
+  canGenerate: boolean;
+  /** Only true under the dedicated query delegation. */
+  canQuery: boolean;
+}
+
+export interface CreateSessionRequest {
+}
+
+export interface CreateSessionResponse {
+  session: AiSession | undefined;
+}
+
+export interface GetSessionRequest {
+  sessionId: string;
+}
+
+export interface GetSessionResponse {
+  session: AiSession | undefined;
+}
+
+export interface AppendTurnRequest {
+  sessionId: string;
+  expectedSeq: string;
+  /** query, change, clarify or refuse */
+  intent: string;
+  /** Empty for new resources and non-actionable turns */
+  resource: string;
+}
+
+export interface AppendTurnResponse {
+  session: AiSession | undefined;
+}
+
+export interface CloseSessionRequest {
+  sessionId: string;
+}
+
+export interface CloseSessionResponse {
+  session: AiSession | undefined;
 }
 
 export interface ProposalSummary {
@@ -224,14 +285,167 @@ export interface DeleteRecordResponse {
   deleted: boolean;
 }
 
+export interface ExecuteReadQueryRequest {
+  resource: string;
+  expectedRevision: number;
+  sessionId: string;
+  expectedSeq: string;
+  /** Strict JSON single-table query plan validated and compiled by Core. */
+  planJson: Uint8Array;
+}
+
+export interface QueryColumn {
+  key: string;
+  label: string;
+  type: string;
+}
+
+export interface ExecuteReadQueryResponse {
+  resource: string;
+  revision: number;
+  columns: QueryColumn[];
+  /** JSON array of row objects keyed by QueryColumn.key (max 500 rows). */
+  rowsJson: Uint8Array;
+  rowCount: number;
+  truncated: boolean;
+}
+
+export interface StreamExportRequest {
+  resource: string;
+  actionId: string;
+  expectedRevision: number;
+  sortField: string;
+  sortDir: string;
+  /** JSON array of {field, operator, value}, matching ListRecords view filters. */
+  filtersJson: Uint8Array;
+}
+
+export interface ExportColumn {
+  key: string;
+  label: string;
+  type: string;
+  enumLabels: { [key: string]: string };
+}
+
+export interface ExportColumn_EnumLabelsEntry {
+  key: string;
+  value: string;
+}
+
+export interface ExportHeader {
+  resource: string;
+  displayName: string;
+  actionId: string;
+  revision: number;
+  maxRows: number;
+  totalRows: number;
+  columns: ExportColumn[];
+}
+
+export interface StreamExportResponse {
+  header?:
+    | ExportHeader
+    | undefined;
+  /** JSON array of row objects keyed by ExportColumn.key (batch up to 250 rows). */
+  rowsJson?: Uint8Array | undefined;
+}
+
+export interface ModelConfig {
+  id: string;
+  name: string;
+  baseUrl: string;
+  modelId: string;
+  keyMask: string;
+  timeoutSeconds: number;
+  maxRetries: number;
+  enabled: boolean;
+  isDefault: boolean;
+  version: number;
+}
+
+export interface ListModelsRequest {
+}
+
+export interface ListModelsResponse {
+  models: ModelConfig[];
+}
+
+export interface SaveModelRequest {
+  /** Empty creates a new configuration. */
+  id: string;
+  name: string;
+  baseUrl: string;
+  modelId: string;
+  /** Empty preserves the key only for the same endpoint. */
+  apiKey: string;
+  timeoutSeconds: number;
+  maxRetries: number;
+  enabled: boolean;
+  version: number;
+}
+
+export interface SaveModelResponse {
+  model: ModelConfig | undefined;
+}
+
+export interface DeleteModelRequest {
+  id: string;
+  version: number;
+}
+
+export interface DeleteModelResponse {
+}
+
+export interface SetDefaultModelRequest {
+  /** Empty explicitly clears the default. */
+  id: string;
+}
+
+export interface SetDefaultModelResponse {
+}
+
+export interface ResolveModelRequest {
+  /** Empty for route, required for model_test. */
+  id: string;
+}
+
+export interface ResolveModelResponse {
+  model:
+    | ModelConfig
+    | undefined;
+  /** Internal only. Never return to the BFF or log this message. */
+  apiKey: string;
+}
+
+export interface ReportModelTestRequest {
+  id: string;
+  version: number;
+  success: boolean;
+}
+
+export interface ReportModelTestResponse {
+}
+
 function createBaseIssueDelegationRequest(): IssueDelegationRequest {
-  return { scope: "" };
+  return { scope: "", resource: "", actionId: "", expectedRevision: 0, filterHash: "" };
 }
 
 export const IssueDelegationRequest: MessageFns<IssueDelegationRequest> = {
   encode(message: IssueDelegationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.scope !== "") {
       writer.uint32(10).string(message.scope);
+    }
+    if (message.resource !== "") {
+      writer.uint32(18).string(message.resource);
+    }
+    if (message.actionId !== "") {
+      writer.uint32(26).string(message.actionId);
+    }
+    if (message.expectedRevision !== 0) {
+      writer.uint32(32).int32(message.expectedRevision);
+    }
+    if (message.filterHash !== "") {
+      writer.uint32(42).string(message.filterHash);
     }
     return writer;
   },
@@ -251,6 +465,38 @@ export const IssueDelegationRequest: MessageFns<IssueDelegationRequest> = {
           message.scope = reader.string();
           continue;
         }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.actionId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedRevision = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.filterHash = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -261,13 +507,43 @@ export const IssueDelegationRequest: MessageFns<IssueDelegationRequest> = {
   },
 
   fromJSON(object: any): IssueDelegationRequest {
-    return { scope: isSet(object.scope) ? globalThis.String(object.scope) : "" };
+    return {
+      scope: isSet(object.scope) ? globalThis.String(object.scope) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      actionId: isSet(object.actionId)
+        ? globalThis.String(object.actionId)
+        : isSet(object.action_id)
+        ? globalThis.String(object.action_id)
+        : "",
+      expectedRevision: isSet(object.expectedRevision)
+        ? globalThis.Number(object.expectedRevision)
+        : isSet(object.expected_revision)
+        ? globalThis.Number(object.expected_revision)
+        : 0,
+      filterHash: isSet(object.filterHash)
+        ? globalThis.String(object.filterHash)
+        : isSet(object.filter_hash)
+        ? globalThis.String(object.filter_hash)
+        : "",
+    };
   },
 
   toJSON(message: IssueDelegationRequest): unknown {
     const obj: any = {};
     if (message.scope !== "") {
       obj.scope = message.scope;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.actionId !== "") {
+      obj.actionId = message.actionId;
+    }
+    if (message.expectedRevision !== 0) {
+      obj.expectedRevision = Math.round(message.expectedRevision);
+    }
+    if (message.filterHash !== "") {
+      obj.filterHash = message.filterHash;
     }
     return obj;
   },
@@ -278,6 +554,10 @@ export const IssueDelegationRequest: MessageFns<IssueDelegationRequest> = {
   fromPartial<I extends Exact<DeepPartial<IssueDelegationRequest>, I>>(object: I): IssueDelegationRequest {
     const message = createBaseIssueDelegationRequest();
     message.scope = object.scope ?? "";
+    message.resource = object.resource ?? "";
+    message.actionId = object.actionId ?? "";
+    message.expectedRevision = object.expectedRevision ?? 0;
+    message.filterHash = object.filterHash ?? "";
     return message;
   },
 };
@@ -1360,6 +1640,763 @@ export const GetResourceSchemasResponse: MessageFns<GetResourceSchemasResponse> 
     message.dataSchemaJson = object.dataSchemaJson ?? new Uint8Array(0);
     message.viewSchemaJson = object.viewSchemaJson ?? new Uint8Array(0);
     message.actionSchemaJson = object.actionSchemaJson ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseAiSession(): AiSession {
+  return {
+    sessionId: "",
+    status: "",
+    expiresAt: "",
+    lastSeq: "0",
+    lastResource: "",
+    canPropose: false,
+    lastIntent: "",
+    canGenerate: false,
+    canQuery: false,
+  };
+}
+
+export const AiSession: MessageFns<AiSession> = {
+  encode(message: AiSession, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.expiresAt !== "") {
+      writer.uint32(26).string(message.expiresAt);
+    }
+    if (message.lastSeq !== "0") {
+      writer.uint32(32).int64(message.lastSeq);
+    }
+    if (message.lastResource !== "") {
+      writer.uint32(42).string(message.lastResource);
+    }
+    if (message.canPropose !== false) {
+      writer.uint32(48).bool(message.canPropose);
+    }
+    if (message.lastIntent !== "") {
+      writer.uint32(58).string(message.lastIntent);
+    }
+    if (message.canGenerate !== false) {
+      writer.uint32(64).bool(message.canGenerate);
+    }
+    if (message.canQuery !== false) {
+      writer.uint32(72).bool(message.canQuery);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AiSession {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAiSession();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.expiresAt = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.lastSeq = reader.int64().toString();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.lastResource = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.canPropose = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.lastIntent = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.canGenerate = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.canQuery = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AiSession {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+      lastSeq: isSet(object.lastSeq)
+        ? globalThis.String(object.lastSeq)
+        : isSet(object.last_seq)
+        ? globalThis.String(object.last_seq)
+        : "0",
+      lastResource: isSet(object.lastResource)
+        ? globalThis.String(object.lastResource)
+        : isSet(object.last_resource)
+        ? globalThis.String(object.last_resource)
+        : "",
+      canPropose: isSet(object.canPropose)
+        ? globalThis.Boolean(object.canPropose)
+        : isSet(object.can_propose)
+        ? globalThis.Boolean(object.can_propose)
+        : false,
+      lastIntent: isSet(object.lastIntent)
+        ? globalThis.String(object.lastIntent)
+        : isSet(object.last_intent)
+        ? globalThis.String(object.last_intent)
+        : "",
+      canGenerate: isSet(object.canGenerate)
+        ? globalThis.Boolean(object.canGenerate)
+        : isSet(object.can_generate)
+        ? globalThis.Boolean(object.can_generate)
+        : false,
+      canQuery: isSet(object.canQuery)
+        ? globalThis.Boolean(object.canQuery)
+        : isSet(object.can_query)
+        ? globalThis.Boolean(object.can_query)
+        : false,
+    };
+  },
+
+  toJSON(message: AiSession): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    if (message.lastSeq !== "0") {
+      obj.lastSeq = message.lastSeq;
+    }
+    if (message.lastResource !== "") {
+      obj.lastResource = message.lastResource;
+    }
+    if (message.canPropose !== false) {
+      obj.canPropose = message.canPropose;
+    }
+    if (message.lastIntent !== "") {
+      obj.lastIntent = message.lastIntent;
+    }
+    if (message.canGenerate !== false) {
+      obj.canGenerate = message.canGenerate;
+    }
+    if (message.canQuery !== false) {
+      obj.canQuery = message.canQuery;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AiSession>, I>>(base?: I): AiSession {
+    return AiSession.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AiSession>, I>>(object: I): AiSession {
+    const message = createBaseAiSession();
+    message.sessionId = object.sessionId ?? "";
+    message.status = object.status ?? "";
+    message.expiresAt = object.expiresAt ?? "";
+    message.lastSeq = object.lastSeq ?? "0";
+    message.lastResource = object.lastResource ?? "";
+    message.canPropose = object.canPropose ?? false;
+    message.lastIntent = object.lastIntent ?? "";
+    message.canGenerate = object.canGenerate ?? false;
+    message.canQuery = object.canQuery ?? false;
+    return message;
+  },
+};
+
+function createBaseCreateSessionRequest(): CreateSessionRequest {
+  return {};
+}
+
+export const CreateSessionRequest: MessageFns<CreateSessionRequest> = {
+  encode(_: CreateSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateSessionRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): CreateSessionRequest {
+    return {};
+  },
+
+  toJSON(_: CreateSessionRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateSessionRequest>, I>>(base?: I): CreateSessionRequest {
+    return CreateSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateSessionRequest>, I>>(_: I): CreateSessionRequest {
+    const message = createBaseCreateSessionRequest();
+    return message;
+  },
+};
+
+function createBaseCreateSessionResponse(): CreateSessionResponse {
+  return { session: undefined };
+}
+
+export const CreateSessionResponse: MessageFns<CreateSessionResponse> = {
+  encode(message: CreateSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session !== undefined) {
+      AiSession.encode(message.session, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateSessionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.session = AiSession.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateSessionResponse {
+    return { session: isSet(object.session) ? AiSession.fromJSON(object.session) : undefined };
+  },
+
+  toJSON(message: CreateSessionResponse): unknown {
+    const obj: any = {};
+    if (message.session !== undefined) {
+      obj.session = AiSession.toJSON(message.session);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateSessionResponse>, I>>(base?: I): CreateSessionResponse {
+    return CreateSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateSessionResponse>, I>>(object: I): CreateSessionResponse {
+    const message = createBaseCreateSessionResponse();
+    message.session = (object.session !== undefined && object.session !== null)
+      ? AiSession.fromPartial(object.session)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetSessionRequest(): GetSessionRequest {
+  return { sessionId: "" };
+}
+
+export const GetSessionRequest: MessageFns<GetSessionRequest> = {
+  encode(message: GetSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetSessionRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetSessionRequest {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetSessionRequest): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetSessionRequest>, I>>(base?: I): GetSessionRequest {
+    return GetSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetSessionRequest>, I>>(object: I): GetSessionRequest {
+    const message = createBaseGetSessionRequest();
+    message.sessionId = object.sessionId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetSessionResponse(): GetSessionResponse {
+  return { session: undefined };
+}
+
+export const GetSessionResponse: MessageFns<GetSessionResponse> = {
+  encode(message: GetSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session !== undefined) {
+      AiSession.encode(message.session, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetSessionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.session = AiSession.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetSessionResponse {
+    return { session: isSet(object.session) ? AiSession.fromJSON(object.session) : undefined };
+  },
+
+  toJSON(message: GetSessionResponse): unknown {
+    const obj: any = {};
+    if (message.session !== undefined) {
+      obj.session = AiSession.toJSON(message.session);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetSessionResponse>, I>>(base?: I): GetSessionResponse {
+    return GetSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetSessionResponse>, I>>(object: I): GetSessionResponse {
+    const message = createBaseGetSessionResponse();
+    message.session = (object.session !== undefined && object.session !== null)
+      ? AiSession.fromPartial(object.session)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseAppendTurnRequest(): AppendTurnRequest {
+  return { sessionId: "", expectedSeq: "0", intent: "", resource: "" };
+}
+
+export const AppendTurnRequest: MessageFns<AppendTurnRequest> = {
+  encode(message: AppendTurnRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    if (message.expectedSeq !== "0") {
+      writer.uint32(16).int64(message.expectedSeq);
+    }
+    if (message.intent !== "") {
+      writer.uint32(26).string(message.intent);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AppendTurnRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAppendTurnRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.expectedSeq = reader.int64().toString();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.intent = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AppendTurnRequest {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      expectedSeq: isSet(object.expectedSeq)
+        ? globalThis.String(object.expectedSeq)
+        : isSet(object.expected_seq)
+        ? globalThis.String(object.expected_seq)
+        : "0",
+      intent: isSet(object.intent) ? globalThis.String(object.intent) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+    };
+  },
+
+  toJSON(message: AppendTurnRequest): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.expectedSeq !== "0") {
+      obj.expectedSeq = message.expectedSeq;
+    }
+    if (message.intent !== "") {
+      obj.intent = message.intent;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AppendTurnRequest>, I>>(base?: I): AppendTurnRequest {
+    return AppendTurnRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AppendTurnRequest>, I>>(object: I): AppendTurnRequest {
+    const message = createBaseAppendTurnRequest();
+    message.sessionId = object.sessionId ?? "";
+    message.expectedSeq = object.expectedSeq ?? "0";
+    message.intent = object.intent ?? "";
+    message.resource = object.resource ?? "";
+    return message;
+  },
+};
+
+function createBaseAppendTurnResponse(): AppendTurnResponse {
+  return { session: undefined };
+}
+
+export const AppendTurnResponse: MessageFns<AppendTurnResponse> = {
+  encode(message: AppendTurnResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session !== undefined) {
+      AiSession.encode(message.session, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AppendTurnResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAppendTurnResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.session = AiSession.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AppendTurnResponse {
+    return { session: isSet(object.session) ? AiSession.fromJSON(object.session) : undefined };
+  },
+
+  toJSON(message: AppendTurnResponse): unknown {
+    const obj: any = {};
+    if (message.session !== undefined) {
+      obj.session = AiSession.toJSON(message.session);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AppendTurnResponse>, I>>(base?: I): AppendTurnResponse {
+    return AppendTurnResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AppendTurnResponse>, I>>(object: I): AppendTurnResponse {
+    const message = createBaseAppendTurnResponse();
+    message.session = (object.session !== undefined && object.session !== null)
+      ? AiSession.fromPartial(object.session)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCloseSessionRequest(): CloseSessionRequest {
+  return { sessionId: "" };
+}
+
+export const CloseSessionRequest: MessageFns<CloseSessionRequest> = {
+  encode(message: CloseSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CloseSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCloseSessionRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CloseSessionRequest {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CloseSessionRequest): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CloseSessionRequest>, I>>(base?: I): CloseSessionRequest {
+    return CloseSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CloseSessionRequest>, I>>(object: I): CloseSessionRequest {
+    const message = createBaseCloseSessionRequest();
+    message.sessionId = object.sessionId ?? "";
+    return message;
+  },
+};
+
+function createBaseCloseSessionResponse(): CloseSessionResponse {
+  return { session: undefined };
+}
+
+export const CloseSessionResponse: MessageFns<CloseSessionResponse> = {
+  encode(message: CloseSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session !== undefined) {
+      AiSession.encode(message.session, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CloseSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCloseSessionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.session = AiSession.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CloseSessionResponse {
+    return { session: isSet(object.session) ? AiSession.fromJSON(object.session) : undefined };
+  },
+
+  toJSON(message: CloseSessionResponse): unknown {
+    const obj: any = {};
+    if (message.session !== undefined) {
+      obj.session = AiSession.toJSON(message.session);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CloseSessionResponse>, I>>(base?: I): CloseSessionResponse {
+    return CloseSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CloseSessionResponse>, I>>(object: I): CloseSessionResponse {
+    const message = createBaseCloseSessionResponse();
+    message.session = (object.session !== undefined && object.session !== null)
+      ? AiSession.fromPartial(object.session)
+      : undefined;
     return message;
   },
 };
@@ -3395,6 +4432,2141 @@ export const DeleteRecordResponse: MessageFns<DeleteRecordResponse> = {
   },
 };
 
+function createBaseExecuteReadQueryRequest(): ExecuteReadQueryRequest {
+  return { resource: "", expectedRevision: 0, sessionId: "", expectedSeq: "0", planJson: new Uint8Array(0) };
+}
+
+export const ExecuteReadQueryRequest: MessageFns<ExecuteReadQueryRequest> = {
+  encode(message: ExecuteReadQueryRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.expectedRevision !== 0) {
+      writer.uint32(16).int32(message.expectedRevision);
+    }
+    if (message.sessionId !== "") {
+      writer.uint32(26).string(message.sessionId);
+    }
+    if (message.expectedSeq !== "0") {
+      writer.uint32(32).int64(message.expectedSeq);
+    }
+    if (message.planJson.length !== 0) {
+      writer.uint32(42).bytes(message.planJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExecuteReadQueryRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseExecuteReadQueryRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.expectedRevision = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedSeq = reader.int64().toString();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.planJson = reader.bytes();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ExecuteReadQueryRequest {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      expectedRevision: isSet(object.expectedRevision)
+        ? globalThis.Number(object.expectedRevision)
+        : isSet(object.expected_revision)
+        ? globalThis.Number(object.expected_revision)
+        : 0,
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      expectedSeq: isSet(object.expectedSeq)
+        ? globalThis.String(object.expectedSeq)
+        : isSet(object.expected_seq)
+        ? globalThis.String(object.expected_seq)
+        : "0",
+      planJson: isSet(object.planJson)
+        ? bytesFromBase64(object.planJson)
+        : isSet(object.plan_json)
+        ? bytesFromBase64(object.plan_json)
+        : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: ExecuteReadQueryRequest): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.expectedRevision !== 0) {
+      obj.expectedRevision = Math.round(message.expectedRevision);
+    }
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.expectedSeq !== "0") {
+      obj.expectedSeq = message.expectedSeq;
+    }
+    if (message.planJson.length !== 0) {
+      obj.planJson = base64FromBytes(message.planJson);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExecuteReadQueryRequest>, I>>(base?: I): ExecuteReadQueryRequest {
+    return ExecuteReadQueryRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExecuteReadQueryRequest>, I>>(object: I): ExecuteReadQueryRequest {
+    const message = createBaseExecuteReadQueryRequest();
+    message.resource = object.resource ?? "";
+    message.expectedRevision = object.expectedRevision ?? 0;
+    message.sessionId = object.sessionId ?? "";
+    message.expectedSeq = object.expectedSeq ?? "0";
+    message.planJson = object.planJson ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseQueryColumn(): QueryColumn {
+  return { key: "", label: "", type: "" };
+}
+
+export const QueryColumn: MessageFns<QueryColumn> = {
+  encode(message: QueryColumn, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.type !== "") {
+      writer.uint32(26).string(message.type);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QueryColumn {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryColumn();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.key = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.type = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryColumn {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      type: isSet(object.type) ? globalThis.String(object.type) : "",
+    };
+  },
+
+  toJSON(message: QueryColumn): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.type !== "") {
+      obj.type = message.type;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryColumn>, I>>(base?: I): QueryColumn {
+    return QueryColumn.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryColumn>, I>>(object: I): QueryColumn {
+    const message = createBaseQueryColumn();
+    message.key = object.key ?? "";
+    message.label = object.label ?? "";
+    message.type = object.type ?? "";
+    return message;
+  },
+};
+
+function createBaseExecuteReadQueryResponse(): ExecuteReadQueryResponse {
+  return { resource: "", revision: 0, columns: [], rowsJson: new Uint8Array(0), rowCount: 0, truncated: false };
+}
+
+export const ExecuteReadQueryResponse: MessageFns<ExecuteReadQueryResponse> = {
+  encode(message: ExecuteReadQueryResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(16).int32(message.revision);
+    }
+    for (const v of message.columns) {
+      QueryColumn.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.rowsJson.length !== 0) {
+      writer.uint32(34).bytes(message.rowsJson);
+    }
+    if (message.rowCount !== 0) {
+      writer.uint32(40).int32(message.rowCount);
+    }
+    if (message.truncated !== false) {
+      writer.uint32(48).bool(message.truncated);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExecuteReadQueryResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseExecuteReadQueryResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.revision = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.columns.push(QueryColumn.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.rowsJson = reader.bytes();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.rowCount = reader.int32();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.truncated = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ExecuteReadQueryResponse {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      columns: globalThis.Array.isArray(object?.columns) ? object.columns.map((e: any) => QueryColumn.fromJSON(e)) : [],
+      rowsJson: isSet(object.rowsJson)
+        ? bytesFromBase64(object.rowsJson)
+        : isSet(object.rows_json)
+        ? bytesFromBase64(object.rows_json)
+        : new Uint8Array(0),
+      rowCount: isSet(object.rowCount)
+        ? globalThis.Number(object.rowCount)
+        : isSet(object.row_count)
+        ? globalThis.Number(object.row_count)
+        : 0,
+      truncated: isSet(object.truncated) ? globalThis.Boolean(object.truncated) : false,
+    };
+  },
+
+  toJSON(message: ExecuteReadQueryResponse): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.columns?.length) {
+      obj.columns = message.columns.map((e) => QueryColumn.toJSON(e));
+    }
+    if (message.rowsJson.length !== 0) {
+      obj.rowsJson = base64FromBytes(message.rowsJson);
+    }
+    if (message.rowCount !== 0) {
+      obj.rowCount = Math.round(message.rowCount);
+    }
+    if (message.truncated !== false) {
+      obj.truncated = message.truncated;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExecuteReadQueryResponse>, I>>(base?: I): ExecuteReadQueryResponse {
+    return ExecuteReadQueryResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExecuteReadQueryResponse>, I>>(object: I): ExecuteReadQueryResponse {
+    const message = createBaseExecuteReadQueryResponse();
+    message.resource = object.resource ?? "";
+    message.revision = object.revision ?? 0;
+    message.columns = object.columns?.map((e) => QueryColumn.fromPartial(e)) || [];
+    message.rowsJson = object.rowsJson ?? new Uint8Array(0);
+    message.rowCount = object.rowCount ?? 0;
+    message.truncated = object.truncated ?? false;
+    return message;
+  },
+};
+
+function createBaseStreamExportRequest(): StreamExportRequest {
+  return {
+    resource: "",
+    actionId: "",
+    expectedRevision: 0,
+    sortField: "",
+    sortDir: "",
+    filtersJson: new Uint8Array(0),
+  };
+}
+
+export const StreamExportRequest: MessageFns<StreamExportRequest> = {
+  encode(message: StreamExportRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.actionId !== "") {
+      writer.uint32(18).string(message.actionId);
+    }
+    if (message.expectedRevision !== 0) {
+      writer.uint32(24).int32(message.expectedRevision);
+    }
+    if (message.sortField !== "") {
+      writer.uint32(34).string(message.sortField);
+    }
+    if (message.sortDir !== "") {
+      writer.uint32(42).string(message.sortDir);
+    }
+    if (message.filtersJson.length !== 0) {
+      writer.uint32(50).bytes(message.filtersJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StreamExportRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseStreamExportRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.actionId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.expectedRevision = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.sortField = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.sortDir = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.filtersJson = reader.bytes();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): StreamExportRequest {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      actionId: isSet(object.actionId)
+        ? globalThis.String(object.actionId)
+        : isSet(object.action_id)
+        ? globalThis.String(object.action_id)
+        : "",
+      expectedRevision: isSet(object.expectedRevision)
+        ? globalThis.Number(object.expectedRevision)
+        : isSet(object.expected_revision)
+        ? globalThis.Number(object.expected_revision)
+        : 0,
+      sortField: isSet(object.sortField)
+        ? globalThis.String(object.sortField)
+        : isSet(object.sort_field)
+        ? globalThis.String(object.sort_field)
+        : "",
+      sortDir: isSet(object.sortDir)
+        ? globalThis.String(object.sortDir)
+        : isSet(object.sort_dir)
+        ? globalThis.String(object.sort_dir)
+        : "",
+      filtersJson: isSet(object.filtersJson)
+        ? bytesFromBase64(object.filtersJson)
+        : isSet(object.filters_json)
+        ? bytesFromBase64(object.filters_json)
+        : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: StreamExportRequest): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.actionId !== "") {
+      obj.actionId = message.actionId;
+    }
+    if (message.expectedRevision !== 0) {
+      obj.expectedRevision = Math.round(message.expectedRevision);
+    }
+    if (message.sortField !== "") {
+      obj.sortField = message.sortField;
+    }
+    if (message.sortDir !== "") {
+      obj.sortDir = message.sortDir;
+    }
+    if (message.filtersJson.length !== 0) {
+      obj.filtersJson = base64FromBytes(message.filtersJson);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<StreamExportRequest>, I>>(base?: I): StreamExportRequest {
+    return StreamExportRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<StreamExportRequest>, I>>(object: I): StreamExportRequest {
+    const message = createBaseStreamExportRequest();
+    message.resource = object.resource ?? "";
+    message.actionId = object.actionId ?? "";
+    message.expectedRevision = object.expectedRevision ?? 0;
+    message.sortField = object.sortField ?? "";
+    message.sortDir = object.sortDir ?? "";
+    message.filtersJson = object.filtersJson ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseExportColumn(): ExportColumn {
+  return { key: "", label: "", type: "", enumLabels: {} };
+}
+
+export const ExportColumn: MessageFns<ExportColumn> = {
+  encode(message: ExportColumn, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.type !== "") {
+      writer.uint32(26).string(message.type);
+    }
+    globalThis.Object.entries(message.enumLabels).forEach(([key, value]: [string, string]) => {
+      ExportColumn_EnumLabelsEntry.encode({ key: key as any, value }, writer.uint32(34).fork()).join();
+    });
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportColumn {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseExportColumn();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.key = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.type = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          const entry4 = ExportColumn_EnumLabelsEntry.decode(reader, reader.uint32());
+          if (entry4.value !== undefined) {
+            message.enumLabels[entry4.key] = entry4.value;
+          }
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ExportColumn {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      type: isSet(object.type) ? globalThis.String(object.type) : "",
+      enumLabels: isObject(object.enumLabels)
+        ? (globalThis.Object.entries(object.enumLabels) as [string, any][]).reduce(
+          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
+            acc[key] = globalThis.String(value);
+            return acc;
+          },
+          {},
+        )
+        : isObject(object.enum_labels)
+        ? (globalThis.Object.entries(object.enum_labels) as [string, any][]).reduce(
+          (acc: { [key: string]: string }, [key, value]: [string, any]) => {
+            acc[key] = globalThis.String(value);
+            return acc;
+          },
+          {},
+        )
+        : {},
+    };
+  },
+
+  toJSON(message: ExportColumn): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.type !== "") {
+      obj.type = message.type;
+    }
+    if (message.enumLabels) {
+      const entries = globalThis.Object.entries(message.enumLabels) as [string, string][];
+      if (entries.length > 0) {
+        obj.enumLabels = {};
+        entries.forEach(([k, v]) => {
+          obj.enumLabels[k] = v;
+        });
+      }
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportColumn>, I>>(base?: I): ExportColumn {
+    return ExportColumn.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportColumn>, I>>(object: I): ExportColumn {
+    const message = createBaseExportColumn();
+    message.key = object.key ?? "";
+    message.label = object.label ?? "";
+    message.type = object.type ?? "";
+    message.enumLabels = (globalThis.Object.entries(object.enumLabels ?? {}) as [string, string][]).reduce(
+      (acc: { [key: string]: string }, [key, value]: [string, string]) => {
+        if (value !== undefined) {
+          acc[key] = globalThis.String(value);
+        }
+        return acc;
+      },
+      {},
+    );
+    return message;
+  },
+};
+
+function createBaseExportColumn_EnumLabelsEntry(): ExportColumn_EnumLabelsEntry {
+  return { key: "", value: "" };
+}
+
+export const ExportColumn_EnumLabelsEntry: MessageFns<ExportColumn_EnumLabelsEntry> = {
+  encode(message: ExportColumn_EnumLabelsEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.value !== "") {
+      writer.uint32(18).string(message.value);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportColumn_EnumLabelsEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseExportColumn_EnumLabelsEntry();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.key = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.value = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ExportColumn_EnumLabelsEntry {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      value: isSet(object.value) ? globalThis.String(object.value) : "",
+    };
+  },
+
+  toJSON(message: ExportColumn_EnumLabelsEntry): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.value !== "") {
+      obj.value = message.value;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportColumn_EnumLabelsEntry>, I>>(base?: I): ExportColumn_EnumLabelsEntry {
+    return ExportColumn_EnumLabelsEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportColumn_EnumLabelsEntry>, I>>(object: I): ExportColumn_EnumLabelsEntry {
+    const message = createBaseExportColumn_EnumLabelsEntry();
+    message.key = object.key ?? "";
+    message.value = object.value ?? "";
+    return message;
+  },
+};
+
+function createBaseExportHeader(): ExportHeader {
+  return { resource: "", displayName: "", actionId: "", revision: 0, maxRows: 0, totalRows: 0, columns: [] };
+}
+
+export const ExportHeader: MessageFns<ExportHeader> = {
+  encode(message: ExportHeader, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(18).string(message.displayName);
+    }
+    if (message.actionId !== "") {
+      writer.uint32(26).string(message.actionId);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(32).int32(message.revision);
+    }
+    if (message.maxRows !== 0) {
+      writer.uint32(40).int32(message.maxRows);
+    }
+    if (message.totalRows !== 0) {
+      writer.uint32(48).int32(message.totalRows);
+    }
+    for (const v of message.columns) {
+      ExportColumn.encode(v!, writer.uint32(58).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ExportHeader {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseExportHeader();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.actionId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.revision = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.maxRows = reader.int32();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.totalRows = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.columns.push(ExportColumn.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ExportHeader {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      actionId: isSet(object.actionId)
+        ? globalThis.String(object.actionId)
+        : isSet(object.action_id)
+        ? globalThis.String(object.action_id)
+        : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      maxRows: isSet(object.maxRows)
+        ? globalThis.Number(object.maxRows)
+        : isSet(object.max_rows)
+        ? globalThis.Number(object.max_rows)
+        : 0,
+      totalRows: isSet(object.totalRows)
+        ? globalThis.Number(object.totalRows)
+        : isSet(object.total_rows)
+        ? globalThis.Number(object.total_rows)
+        : 0,
+      columns: globalThis.Array.isArray(object?.columns)
+        ? object.columns.map((e: any) => ExportColumn.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ExportHeader): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.actionId !== "") {
+      obj.actionId = message.actionId;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.maxRows !== 0) {
+      obj.maxRows = Math.round(message.maxRows);
+    }
+    if (message.totalRows !== 0) {
+      obj.totalRows = Math.round(message.totalRows);
+    }
+    if (message.columns?.length) {
+      obj.columns = message.columns.map((e) => ExportColumn.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ExportHeader>, I>>(base?: I): ExportHeader {
+    return ExportHeader.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ExportHeader>, I>>(object: I): ExportHeader {
+    const message = createBaseExportHeader();
+    message.resource = object.resource ?? "";
+    message.displayName = object.displayName ?? "";
+    message.actionId = object.actionId ?? "";
+    message.revision = object.revision ?? 0;
+    message.maxRows = object.maxRows ?? 0;
+    message.totalRows = object.totalRows ?? 0;
+    message.columns = object.columns?.map((e) => ExportColumn.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseStreamExportResponse(): StreamExportResponse {
+  return { header: undefined, rowsJson: undefined };
+}
+
+export const StreamExportResponse: MessageFns<StreamExportResponse> = {
+  encode(message: StreamExportResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.header !== undefined) {
+      ExportHeader.encode(message.header, writer.uint32(10).fork()).join();
+    }
+    if (message.rowsJson !== undefined) {
+      writer.uint32(18).bytes(message.rowsJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StreamExportResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseStreamExportResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.header = ExportHeader.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.rowsJson = reader.bytes();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): StreamExportResponse {
+    return {
+      header: isSet(object.header) ? ExportHeader.fromJSON(object.header) : undefined,
+      rowsJson: isSet(object.rowsJson)
+        ? bytesFromBase64(object.rowsJson)
+        : isSet(object.rows_json)
+        ? bytesFromBase64(object.rows_json)
+        : undefined,
+    };
+  },
+
+  toJSON(message: StreamExportResponse): unknown {
+    const obj: any = {};
+    if (message.header !== undefined) {
+      obj.header = ExportHeader.toJSON(message.header);
+    }
+    if (message.rowsJson !== undefined) {
+      obj.rowsJson = base64FromBytes(message.rowsJson);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<StreamExportResponse>, I>>(base?: I): StreamExportResponse {
+    return StreamExportResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<StreamExportResponse>, I>>(object: I): StreamExportResponse {
+    const message = createBaseStreamExportResponse();
+    message.header = (object.header !== undefined && object.header !== null)
+      ? ExportHeader.fromPartial(object.header)
+      : undefined;
+    message.rowsJson = object.rowsJson ?? undefined;
+    return message;
+  },
+};
+
+function createBaseModelConfig(): ModelConfig {
+  return {
+    id: "",
+    name: "",
+    baseUrl: "",
+    modelId: "",
+    keyMask: "",
+    timeoutSeconds: 0,
+    maxRetries: 0,
+    enabled: false,
+    isDefault: false,
+    version: 0,
+  };
+}
+
+export const ModelConfig: MessageFns<ModelConfig> = {
+  encode(message: ModelConfig, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.baseUrl !== "") {
+      writer.uint32(26).string(message.baseUrl);
+    }
+    if (message.modelId !== "") {
+      writer.uint32(34).string(message.modelId);
+    }
+    if (message.keyMask !== "") {
+      writer.uint32(42).string(message.keyMask);
+    }
+    if (message.timeoutSeconds !== 0) {
+      writer.uint32(48).int32(message.timeoutSeconds);
+    }
+    if (message.maxRetries !== 0) {
+      writer.uint32(56).int32(message.maxRetries);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(64).bool(message.enabled);
+    }
+    if (message.isDefault !== false) {
+      writer.uint32(72).bool(message.isDefault);
+    }
+    if (message.version !== 0) {
+      writer.uint32(80).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelConfig {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelConfig();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.baseUrl = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.modelId = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.keyMask = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.timeoutSeconds = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.maxRetries = reader.int32();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.enabled = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.isDefault = reader.bool();
+          continue;
+        }
+        case 10: {
+          if (tag !== 80) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelConfig {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      baseUrl: isSet(object.baseUrl)
+        ? globalThis.String(object.baseUrl)
+        : isSet(object.base_url)
+        ? globalThis.String(object.base_url)
+        : "",
+      modelId: isSet(object.modelId)
+        ? globalThis.String(object.modelId)
+        : isSet(object.model_id)
+        ? globalThis.String(object.model_id)
+        : "",
+      keyMask: isSet(object.keyMask)
+        ? globalThis.String(object.keyMask)
+        : isSet(object.key_mask)
+        ? globalThis.String(object.key_mask)
+        : "",
+      timeoutSeconds: isSet(object.timeoutSeconds)
+        ? globalThis.Number(object.timeoutSeconds)
+        : isSet(object.timeout_seconds)
+        ? globalThis.Number(object.timeout_seconds)
+        : 0,
+      maxRetries: isSet(object.maxRetries)
+        ? globalThis.Number(object.maxRetries)
+        : isSet(object.max_retries)
+        ? globalThis.Number(object.max_retries)
+        : 0,
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      isDefault: isSet(object.isDefault)
+        ? globalThis.Boolean(object.isDefault)
+        : isSet(object.is_default)
+        ? globalThis.Boolean(object.is_default)
+        : false,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: ModelConfig): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.baseUrl !== "") {
+      obj.baseUrl = message.baseUrl;
+    }
+    if (message.modelId !== "") {
+      obj.modelId = message.modelId;
+    }
+    if (message.keyMask !== "") {
+      obj.keyMask = message.keyMask;
+    }
+    if (message.timeoutSeconds !== 0) {
+      obj.timeoutSeconds = Math.round(message.timeoutSeconds);
+    }
+    if (message.maxRetries !== 0) {
+      obj.maxRetries = Math.round(message.maxRetries);
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.isDefault !== false) {
+      obj.isDefault = message.isDefault;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelConfig>, I>>(base?: I): ModelConfig {
+    return ModelConfig.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelConfig>, I>>(object: I): ModelConfig {
+    const message = createBaseModelConfig();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.baseUrl = object.baseUrl ?? "";
+    message.modelId = object.modelId ?? "";
+    message.keyMask = object.keyMask ?? "";
+    message.timeoutSeconds = object.timeoutSeconds ?? 0;
+    message.maxRetries = object.maxRetries ?? 0;
+    message.enabled = object.enabled ?? false;
+    message.isDefault = object.isDefault ?? false;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseListModelsRequest(): ListModelsRequest {
+  return {};
+}
+
+export const ListModelsRequest: MessageFns<ListModelsRequest> = {
+  encode(_: ListModelsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListModelsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListModelsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): ListModelsRequest {
+    return {};
+  },
+
+  toJSON(_: ListModelsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListModelsRequest>, I>>(base?: I): ListModelsRequest {
+    return ListModelsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListModelsRequest>, I>>(_: I): ListModelsRequest {
+    const message = createBaseListModelsRequest();
+    return message;
+  },
+};
+
+function createBaseListModelsResponse(): ListModelsResponse {
+  return { models: [] };
+}
+
+export const ListModelsResponse: MessageFns<ListModelsResponse> = {
+  encode(message: ListModelsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.models) {
+      ModelConfig.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListModelsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListModelsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.models.push(ModelConfig.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListModelsResponse {
+    return {
+      models: globalThis.Array.isArray(object?.models) ? object.models.map((e: any) => ModelConfig.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListModelsResponse): unknown {
+    const obj: any = {};
+    if (message.models?.length) {
+      obj.models = message.models.map((e) => ModelConfig.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListModelsResponse>, I>>(base?: I): ListModelsResponse {
+    return ListModelsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListModelsResponse>, I>>(object: I): ListModelsResponse {
+    const message = createBaseListModelsResponse();
+    message.models = object.models?.map((e) => ModelConfig.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseSaveModelRequest(): SaveModelRequest {
+  return {
+    id: "",
+    name: "",
+    baseUrl: "",
+    modelId: "",
+    apiKey: "",
+    timeoutSeconds: 0,
+    maxRetries: 0,
+    enabled: false,
+    version: 0,
+  };
+}
+
+export const SaveModelRequest: MessageFns<SaveModelRequest> = {
+  encode(message: SaveModelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.baseUrl !== "") {
+      writer.uint32(26).string(message.baseUrl);
+    }
+    if (message.modelId !== "") {
+      writer.uint32(34).string(message.modelId);
+    }
+    if (message.apiKey !== "") {
+      writer.uint32(42).string(message.apiKey);
+    }
+    if (message.timeoutSeconds !== 0) {
+      writer.uint32(48).int32(message.timeoutSeconds);
+    }
+    if (message.maxRetries !== 0) {
+      writer.uint32(56).int32(message.maxRetries);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(64).bool(message.enabled);
+    }
+    if (message.version !== 0) {
+      writer.uint32(72).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveModelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSaveModelRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.baseUrl = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.modelId = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.apiKey = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.timeoutSeconds = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.maxRetries = reader.int32();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.enabled = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SaveModelRequest {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      baseUrl: isSet(object.baseUrl)
+        ? globalThis.String(object.baseUrl)
+        : isSet(object.base_url)
+        ? globalThis.String(object.base_url)
+        : "",
+      modelId: isSet(object.modelId)
+        ? globalThis.String(object.modelId)
+        : isSet(object.model_id)
+        ? globalThis.String(object.model_id)
+        : "",
+      apiKey: isSet(object.apiKey)
+        ? globalThis.String(object.apiKey)
+        : isSet(object.api_key)
+        ? globalThis.String(object.api_key)
+        : "",
+      timeoutSeconds: isSet(object.timeoutSeconds)
+        ? globalThis.Number(object.timeoutSeconds)
+        : isSet(object.timeout_seconds)
+        ? globalThis.Number(object.timeout_seconds)
+        : 0,
+      maxRetries: isSet(object.maxRetries)
+        ? globalThis.Number(object.maxRetries)
+        : isSet(object.max_retries)
+        ? globalThis.Number(object.max_retries)
+        : 0,
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: SaveModelRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.baseUrl !== "") {
+      obj.baseUrl = message.baseUrl;
+    }
+    if (message.modelId !== "") {
+      obj.modelId = message.modelId;
+    }
+    if (message.apiKey !== "") {
+      obj.apiKey = message.apiKey;
+    }
+    if (message.timeoutSeconds !== 0) {
+      obj.timeoutSeconds = Math.round(message.timeoutSeconds);
+    }
+    if (message.maxRetries !== 0) {
+      obj.maxRetries = Math.round(message.maxRetries);
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveModelRequest>, I>>(base?: I): SaveModelRequest {
+    return SaveModelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveModelRequest>, I>>(object: I): SaveModelRequest {
+    const message = createBaseSaveModelRequest();
+    message.id = object.id ?? "";
+    message.name = object.name ?? "";
+    message.baseUrl = object.baseUrl ?? "";
+    message.modelId = object.modelId ?? "";
+    message.apiKey = object.apiKey ?? "";
+    message.timeoutSeconds = object.timeoutSeconds ?? 0;
+    message.maxRetries = object.maxRetries ?? 0;
+    message.enabled = object.enabled ?? false;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseSaveModelResponse(): SaveModelResponse {
+  return { model: undefined };
+}
+
+export const SaveModelResponse: MessageFns<SaveModelResponse> = {
+  encode(message: SaveModelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.model !== undefined) {
+      ModelConfig.encode(message.model, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveModelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSaveModelResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.model = ModelConfig.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SaveModelResponse {
+    return { model: isSet(object.model) ? ModelConfig.fromJSON(object.model) : undefined };
+  },
+
+  toJSON(message: SaveModelResponse): unknown {
+    const obj: any = {};
+    if (message.model !== undefined) {
+      obj.model = ModelConfig.toJSON(message.model);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveModelResponse>, I>>(base?: I): SaveModelResponse {
+    return SaveModelResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveModelResponse>, I>>(object: I): SaveModelResponse {
+    const message = createBaseSaveModelResponse();
+    message.model = (object.model !== undefined && object.model !== null)
+      ? ModelConfig.fromPartial(object.model)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteModelRequest(): DeleteModelRequest {
+  return { id: "", version: 0 };
+}
+
+export const DeleteModelRequest: MessageFns<DeleteModelRequest> = {
+  encode(message: DeleteModelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.version !== 0) {
+      writer.uint32(16).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteModelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteModelRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): DeleteModelRequest {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: DeleteModelRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteModelRequest>, I>>(base?: I): DeleteModelRequest {
+    return DeleteModelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteModelRequest>, I>>(object: I): DeleteModelRequest {
+    const message = createBaseDeleteModelRequest();
+    message.id = object.id ?? "";
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseDeleteModelResponse(): DeleteModelResponse {
+  return {};
+}
+
+export const DeleteModelResponse: MessageFns<DeleteModelResponse> = {
+  encode(_: DeleteModelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteModelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteModelResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): DeleteModelResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteModelResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteModelResponse>, I>>(base?: I): DeleteModelResponse {
+    return DeleteModelResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteModelResponse>, I>>(_: I): DeleteModelResponse {
+    const message = createBaseDeleteModelResponse();
+    return message;
+  },
+};
+
+function createBaseSetDefaultModelRequest(): SetDefaultModelRequest {
+  return { id: "" };
+}
+
+export const SetDefaultModelRequest: MessageFns<SetDefaultModelRequest> = {
+  encode(message: SetDefaultModelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetDefaultModelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetDefaultModelRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SetDefaultModelRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: SetDefaultModelRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetDefaultModelRequest>, I>>(base?: I): SetDefaultModelRequest {
+    return SetDefaultModelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetDefaultModelRequest>, I>>(object: I): SetDefaultModelRequest {
+    const message = createBaseSetDefaultModelRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseSetDefaultModelResponse(): SetDefaultModelResponse {
+  return {};
+}
+
+export const SetDefaultModelResponse: MessageFns<SetDefaultModelResponse> = {
+  encode(_: SetDefaultModelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetDefaultModelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetDefaultModelResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): SetDefaultModelResponse {
+    return {};
+  },
+
+  toJSON(_: SetDefaultModelResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetDefaultModelResponse>, I>>(base?: I): SetDefaultModelResponse {
+    return SetDefaultModelResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetDefaultModelResponse>, I>>(_: I): SetDefaultModelResponse {
+    const message = createBaseSetDefaultModelResponse();
+    return message;
+  },
+};
+
+function createBaseResolveModelRequest(): ResolveModelRequest {
+  return { id: "" };
+}
+
+export const ResolveModelRequest: MessageFns<ResolveModelRequest> = {
+  encode(message: ResolveModelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResolveModelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseResolveModelRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ResolveModelRequest {
+    return { id: isSet(object.id) ? globalThis.String(object.id) : "" };
+  },
+
+  toJSON(message: ResolveModelRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResolveModelRequest>, I>>(base?: I): ResolveModelRequest {
+    return ResolveModelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResolveModelRequest>, I>>(object: I): ResolveModelRequest {
+    const message = createBaseResolveModelRequest();
+    message.id = object.id ?? "";
+    return message;
+  },
+};
+
+function createBaseResolveModelResponse(): ResolveModelResponse {
+  return { model: undefined, apiKey: "" };
+}
+
+export const ResolveModelResponse: MessageFns<ResolveModelResponse> = {
+  encode(message: ResolveModelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.model !== undefined) {
+      ModelConfig.encode(message.model, writer.uint32(10).fork()).join();
+    }
+    if (message.apiKey !== "") {
+      writer.uint32(18).string(message.apiKey);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResolveModelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseResolveModelResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.model = ModelConfig.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.apiKey = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ResolveModelResponse {
+    return {
+      model: isSet(object.model) ? ModelConfig.fromJSON(object.model) : undefined,
+      apiKey: isSet(object.apiKey)
+        ? globalThis.String(object.apiKey)
+        : isSet(object.api_key)
+        ? globalThis.String(object.api_key)
+        : "",
+    };
+  },
+
+  toJSON(message: ResolveModelResponse): unknown {
+    const obj: any = {};
+    if (message.model !== undefined) {
+      obj.model = ModelConfig.toJSON(message.model);
+    }
+    if (message.apiKey !== "") {
+      obj.apiKey = message.apiKey;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResolveModelResponse>, I>>(base?: I): ResolveModelResponse {
+    return ResolveModelResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResolveModelResponse>, I>>(object: I): ResolveModelResponse {
+    const message = createBaseResolveModelResponse();
+    message.model = (object.model !== undefined && object.model !== null)
+      ? ModelConfig.fromPartial(object.model)
+      : undefined;
+    message.apiKey = object.apiKey ?? "";
+    return message;
+  },
+};
+
+function createBaseReportModelTestRequest(): ReportModelTestRequest {
+  return { id: "", version: 0, success: false };
+}
+
+export const ReportModelTestRequest: MessageFns<ReportModelTestRequest> = {
+  encode(message: ReportModelTestRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.version !== 0) {
+      writer.uint32(16).int32(message.version);
+    }
+    if (message.success !== false) {
+      writer.uint32(24).bool(message.success);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportModelTestRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseReportModelTestRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.success = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ReportModelTestRequest {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+      success: isSet(object.success) ? globalThis.Boolean(object.success) : false,
+    };
+  },
+
+  toJSON(message: ReportModelTestRequest): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    if (message.success !== false) {
+      obj.success = message.success;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ReportModelTestRequest>, I>>(base?: I): ReportModelTestRequest {
+    return ReportModelTestRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ReportModelTestRequest>, I>>(object: I): ReportModelTestRequest {
+    const message = createBaseReportModelTestRequest();
+    message.id = object.id ?? "";
+    message.version = object.version ?? 0;
+    message.success = object.success ?? false;
+    return message;
+  },
+};
+
+function createBaseReportModelTestResponse(): ReportModelTestResponse {
+  return {};
+}
+
+export const ReportModelTestResponse: MessageFns<ReportModelTestResponse> = {
+  encode(_: ReportModelTestResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReportModelTestResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseReportModelTestResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): ReportModelTestResponse {
+    return {};
+  },
+
+  toJSON(_: ReportModelTestResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ReportModelTestResponse>, I>>(base?: I): ReportModelTestResponse {
+    return ReportModelTestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ReportModelTestResponse>, I>>(_: I): ReportModelTestResponse {
+    const message = createBaseReportModelTestResponse();
+    return message;
+  },
+};
+
 /**
  * =============================================================================
  * AuthService: Single source of truth for AuthN & RBAC AuthZ
@@ -3600,6 +6772,128 @@ export const RegistryServiceClient = makeGenericClientConstructor(
 ) as unknown as {
   new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): RegistryServiceClient;
   service: typeof RegistryServiceService;
+  serviceName: string;
+};
+
+/** AI service with route delegation. generate and query can only read their owner's session. */
+export type AiSessionServiceService = typeof AiSessionServiceService;
+export const AiSessionServiceService = {
+  createSession: {
+    path: "/forma.v1.AiSessionService/CreateSession",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CreateSessionRequest): Buffer => Buffer.from(CreateSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateSessionRequest => CreateSessionRequest.decode(value),
+    responseSerialize: (value: CreateSessionResponse): Buffer =>
+      Buffer.from(CreateSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateSessionResponse => CreateSessionResponse.decode(value),
+  },
+  getSession: {
+    path: "/forma.v1.AiSessionService/GetSession",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetSessionRequest): Buffer => Buffer.from(GetSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetSessionRequest => GetSessionRequest.decode(value),
+    responseSerialize: (value: GetSessionResponse): Buffer => Buffer.from(GetSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetSessionResponse => GetSessionResponse.decode(value),
+  },
+  appendTurn: {
+    path: "/forma.v1.AiSessionService/AppendTurn",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: AppendTurnRequest): Buffer => Buffer.from(AppendTurnRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): AppendTurnRequest => AppendTurnRequest.decode(value),
+    responseSerialize: (value: AppendTurnResponse): Buffer => Buffer.from(AppendTurnResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): AppendTurnResponse => AppendTurnResponse.decode(value),
+  },
+  closeSession: {
+    path: "/forma.v1.AiSessionService/CloseSession",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CloseSessionRequest): Buffer => Buffer.from(CloseSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CloseSessionRequest => CloseSessionRequest.decode(value),
+    responseSerialize: (value: CloseSessionResponse): Buffer =>
+      Buffer.from(CloseSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CloseSessionResponse => CloseSessionResponse.decode(value),
+  },
+} as const;
+
+export interface AiSessionServiceServer extends UntypedServiceImplementation {
+  createSession: handleUnaryCall<CreateSessionRequest, CreateSessionResponse>;
+  getSession: handleUnaryCall<GetSessionRequest, GetSessionResponse>;
+  appendTurn: handleUnaryCall<AppendTurnRequest, AppendTurnResponse>;
+  closeSession: handleUnaryCall<CloseSessionRequest, CloseSessionResponse>;
+}
+
+export interface AiSessionServiceClient extends Client {
+  createSession(
+    request: CreateSessionRequest,
+    callback: (error: ServiceError | null, response: CreateSessionResponse) => void,
+  ): ClientUnaryCall;
+  createSession(
+    request: CreateSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateSessionResponse) => void,
+  ): ClientUnaryCall;
+  createSession(
+    request: CreateSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateSessionResponse) => void,
+  ): ClientUnaryCall;
+  getSession(
+    request: GetSessionRequest,
+    callback: (error: ServiceError | null, response: GetSessionResponse) => void,
+  ): ClientUnaryCall;
+  getSession(
+    request: GetSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetSessionResponse) => void,
+  ): ClientUnaryCall;
+  getSession(
+    request: GetSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetSessionResponse) => void,
+  ): ClientUnaryCall;
+  appendTurn(
+    request: AppendTurnRequest,
+    callback: (error: ServiceError | null, response: AppendTurnResponse) => void,
+  ): ClientUnaryCall;
+  appendTurn(
+    request: AppendTurnRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: AppendTurnResponse) => void,
+  ): ClientUnaryCall;
+  appendTurn(
+    request: AppendTurnRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: AppendTurnResponse) => void,
+  ): ClientUnaryCall;
+  closeSession(
+    request: CloseSessionRequest,
+    callback: (error: ServiceError | null, response: CloseSessionResponse) => void,
+  ): ClientUnaryCall;
+  closeSession(
+    request: CloseSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CloseSessionResponse) => void,
+  ): ClientUnaryCall;
+  closeSession(
+    request: CloseSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CloseSessionResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const AiSessionServiceClient = makeGenericClientConstructor(
+  AiSessionServiceService,
+  "forma.v1.AiSessionService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): AiSessionServiceClient;
+  service: typeof AiSessionServiceService;
   serviceName: string;
 };
 
@@ -3889,6 +7183,279 @@ export const CrudServiceClient = makeGenericClientConstructor(
   serviceName: string;
 };
 
+/**
+ * =============================================================================
+ * QueryService: Guardrailed Read-Only Single-Table Analytics (ChatBI)
+ * =============================================================================
+ */
+export type QueryServiceService = typeof QueryServiceService;
+export const QueryServiceService = {
+  executeReadQuery: {
+    path: "/forma.v1.QueryService/ExecuteReadQuery",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ExecuteReadQueryRequest): Buffer =>
+      Buffer.from(ExecuteReadQueryRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ExecuteReadQueryRequest => ExecuteReadQueryRequest.decode(value),
+    responseSerialize: (value: ExecuteReadQueryResponse): Buffer =>
+      Buffer.from(ExecuteReadQueryResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ExecuteReadQueryResponse => ExecuteReadQueryResponse.decode(value),
+  },
+} as const;
+
+export interface QueryServiceServer extends UntypedServiceImplementation {
+  executeReadQuery: handleUnaryCall<ExecuteReadQueryRequest, ExecuteReadQueryResponse>;
+}
+
+export interface QueryServiceClient extends Client {
+  executeReadQuery(
+    request: ExecuteReadQueryRequest,
+    callback: (error: ServiceError | null, response: ExecuteReadQueryResponse) => void,
+  ): ClientUnaryCall;
+  executeReadQuery(
+    request: ExecuteReadQueryRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ExecuteReadQueryResponse) => void,
+  ): ClientUnaryCall;
+  executeReadQuery(
+    request: ExecuteReadQueryRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ExecuteReadQueryResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const QueryServiceClient = makeGenericClientConstructor(
+  QueryServiceService,
+  "forma.v1.QueryService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): QueryServiceClient;
+  service: typeof QueryServiceService;
+  serviceName: string;
+};
+
+/**
+ * =============================================================================
+ * ExportService: Bounded Synchronous Export Row Stream (ADR-008 / ADR-010)
+ * =============================================================================
+ */
+export type ExportServiceService = typeof ExportServiceService;
+export const ExportServiceService = {
+  streamExport: {
+    path: "/forma.v1.ExportService/StreamExport",
+    requestStream: false,
+    responseStream: true,
+    requestSerialize: (value: StreamExportRequest): Buffer => Buffer.from(StreamExportRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): StreamExportRequest => StreamExportRequest.decode(value),
+    responseSerialize: (value: StreamExportResponse): Buffer =>
+      Buffer.from(StreamExportResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): StreamExportResponse => StreamExportResponse.decode(value),
+  },
+} as const;
+
+export interface ExportServiceServer extends UntypedServiceImplementation {
+  streamExport: handleServerStreamingCall<StreamExportRequest, StreamExportResponse>;
+}
+
+export interface ExportServiceClient extends Client {
+  streamExport(
+    request: StreamExportRequest,
+    options?: Partial<CallOptions>,
+  ): ClientReadableStream<StreamExportResponse>;
+  streamExport(
+    request: StreamExportRequest,
+    metadata?: Metadata,
+    options?: Partial<CallOptions>,
+  ): ClientReadableStream<StreamExportResponse>;
+}
+
+export const ExportServiceClient = makeGenericClientConstructor(
+  ExportServiceService,
+  "forma.v1.ExportService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): ExportServiceClient;
+  service: typeof ExportServiceService;
+  serviceName: string;
+};
+
+/**
+ * Management is restricted to human administrators. Only the authenticated AI
+ * service can resolve a credential, with a route, generate, query or model_test delegation.
+ */
+export type ModelServiceService = typeof ModelServiceService;
+export const ModelServiceService = {
+  listModels: {
+    path: "/forma.v1.ModelService/ListModels",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListModelsRequest): Buffer => Buffer.from(ListModelsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListModelsRequest => ListModelsRequest.decode(value),
+    responseSerialize: (value: ListModelsResponse): Buffer => Buffer.from(ListModelsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListModelsResponse => ListModelsResponse.decode(value),
+  },
+  saveModel: {
+    path: "/forma.v1.ModelService/SaveModel",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: SaveModelRequest): Buffer => Buffer.from(SaveModelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SaveModelRequest => SaveModelRequest.decode(value),
+    responseSerialize: (value: SaveModelResponse): Buffer => Buffer.from(SaveModelResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SaveModelResponse => SaveModelResponse.decode(value),
+  },
+  deleteModel: {
+    path: "/forma.v1.ModelService/DeleteModel",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: DeleteModelRequest): Buffer => Buffer.from(DeleteModelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteModelRequest => DeleteModelRequest.decode(value),
+    responseSerialize: (value: DeleteModelResponse): Buffer => Buffer.from(DeleteModelResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteModelResponse => DeleteModelResponse.decode(value),
+  },
+  setDefaultModel: {
+    path: "/forma.v1.ModelService/SetDefaultModel",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: SetDefaultModelRequest): Buffer =>
+      Buffer.from(SetDefaultModelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SetDefaultModelRequest => SetDefaultModelRequest.decode(value),
+    responseSerialize: (value: SetDefaultModelResponse): Buffer =>
+      Buffer.from(SetDefaultModelResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SetDefaultModelResponse => SetDefaultModelResponse.decode(value),
+  },
+  resolveModel: {
+    path: "/forma.v1.ModelService/ResolveModel",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ResolveModelRequest): Buffer => Buffer.from(ResolveModelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ResolveModelRequest => ResolveModelRequest.decode(value),
+    responseSerialize: (value: ResolveModelResponse): Buffer =>
+      Buffer.from(ResolveModelResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ResolveModelResponse => ResolveModelResponse.decode(value),
+  },
+  reportModelTest: {
+    path: "/forma.v1.ModelService/ReportModelTest",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ReportModelTestRequest): Buffer =>
+      Buffer.from(ReportModelTestRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ReportModelTestRequest => ReportModelTestRequest.decode(value),
+    responseSerialize: (value: ReportModelTestResponse): Buffer =>
+      Buffer.from(ReportModelTestResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ReportModelTestResponse => ReportModelTestResponse.decode(value),
+  },
+} as const;
+
+export interface ModelServiceServer extends UntypedServiceImplementation {
+  listModels: handleUnaryCall<ListModelsRequest, ListModelsResponse>;
+  saveModel: handleUnaryCall<SaveModelRequest, SaveModelResponse>;
+  deleteModel: handleUnaryCall<DeleteModelRequest, DeleteModelResponse>;
+  setDefaultModel: handleUnaryCall<SetDefaultModelRequest, SetDefaultModelResponse>;
+  resolveModel: handleUnaryCall<ResolveModelRequest, ResolveModelResponse>;
+  reportModelTest: handleUnaryCall<ReportModelTestRequest, ReportModelTestResponse>;
+}
+
+export interface ModelServiceClient extends Client {
+  listModels(
+    request: ListModelsRequest,
+    callback: (error: ServiceError | null, response: ListModelsResponse) => void,
+  ): ClientUnaryCall;
+  listModels(
+    request: ListModelsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListModelsResponse) => void,
+  ): ClientUnaryCall;
+  listModels(
+    request: ListModelsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListModelsResponse) => void,
+  ): ClientUnaryCall;
+  saveModel(
+    request: SaveModelRequest,
+    callback: (error: ServiceError | null, response: SaveModelResponse) => void,
+  ): ClientUnaryCall;
+  saveModel(
+    request: SaveModelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SaveModelResponse) => void,
+  ): ClientUnaryCall;
+  saveModel(
+    request: SaveModelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SaveModelResponse) => void,
+  ): ClientUnaryCall;
+  deleteModel(
+    request: DeleteModelRequest,
+    callback: (error: ServiceError | null, response: DeleteModelResponse) => void,
+  ): ClientUnaryCall;
+  deleteModel(
+    request: DeleteModelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteModelResponse) => void,
+  ): ClientUnaryCall;
+  deleteModel(
+    request: DeleteModelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteModelResponse) => void,
+  ): ClientUnaryCall;
+  setDefaultModel(
+    request: SetDefaultModelRequest,
+    callback: (error: ServiceError | null, response: SetDefaultModelResponse) => void,
+  ): ClientUnaryCall;
+  setDefaultModel(
+    request: SetDefaultModelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SetDefaultModelResponse) => void,
+  ): ClientUnaryCall;
+  setDefaultModel(
+    request: SetDefaultModelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SetDefaultModelResponse) => void,
+  ): ClientUnaryCall;
+  resolveModel(
+    request: ResolveModelRequest,
+    callback: (error: ServiceError | null, response: ResolveModelResponse) => void,
+  ): ClientUnaryCall;
+  resolveModel(
+    request: ResolveModelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ResolveModelResponse) => void,
+  ): ClientUnaryCall;
+  resolveModel(
+    request: ResolveModelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ResolveModelResponse) => void,
+  ): ClientUnaryCall;
+  reportModelTest(
+    request: ReportModelTestRequest,
+    callback: (error: ServiceError | null, response: ReportModelTestResponse) => void,
+  ): ClientUnaryCall;
+  reportModelTest(
+    request: ReportModelTestRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ReportModelTestResponse) => void,
+  ): ClientUnaryCall;
+  reportModelTest(
+    request: ReportModelTestRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ReportModelTestResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const ModelServiceClient = makeGenericClientConstructor(
+  ModelServiceService,
+  "forma.v1.ModelService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): ModelServiceClient;
+  service: typeof ModelServiceService;
+  serviceName: string;
+};
+
 function bytesFromBase64(b64: string): Uint8Array {
   if ((globalThis as any).Buffer) {
     return Uint8Array.from(globalThis.Buffer.from(b64, "base64"));
@@ -3925,6 +7492,10 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function isObject(value: any): boolean {
+  return typeof value === "object" && value !== null;
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

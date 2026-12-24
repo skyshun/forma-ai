@@ -126,14 +126,22 @@ func SetEnabled(ctx context.Context, db *pgxpool.Pool, raw string, enabled bool)
 	return nil
 }
 
+// Authenticate verifies a signed service token and loads the caller's live roles and policies.
+func (s *Server) Authenticate(ctx context.Context, service, raw string) (Principal, error) {
+	return s.principal(ctx, service, raw)
+}
+
 func (s *Server) principal(ctx context.Context, service, raw string) (Principal, error) {
 	c, err := s.cfg.verify(raw, service)
 	if err != nil {
 		return Principal{}, err
 	}
 	p := Principal{UserID: c.Subject, WorkspaceID: c.Workspace, Service: service, Scope: c.Scope, version: c.Version, expires: c.ExpiresAt.Time}
+	if service == ai && c.Scope == "export" {
+		p.Export = &ExportBinding{Resource: c.Resource, ActionID: c.ActionID, Revision: c.Revision, Filter: c.Filter}
+	}
 	// One statement observes account status and grants in the same PG snapshot.
-	rows, err := s.db.Query(ctx, `SELECT coalesce(r.code,''),coalesce(r.permissions,ARRAY[]::text[])
+	rows, err := s.db.Query(ctx, `SELECT coalesce(r.id::text,''),coalesce(r.code,''),coalesce(r.permissions,ARRAY[]::text[])
  FROM forma_sys.sys_users u
  LEFT JOIN forma_sys.sys_user_roles m ON (u.workspace_id,u.id)=(m.workspace_id,m.user_id)
  LEFT JOIN forma_sys.sys_roles r ON (m.workspace_id,m.role_id)=(r.workspace_id,r.id)
@@ -143,19 +151,32 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 	}
 	defer rows.Close()
 	found := false
+	var roleIDs []string
 	for rows.Next() {
-		var role string
+		var roleID, role string
 		var grants []string
-		if err := rows.Scan(&role, &grants); err != nil {
+		if err := rows.Scan(&roleID, &role, &grants); err != nil {
 			return Principal{}, unavailable
 		}
 		found = true
+		if roleID != "" {
+			roleIDs = append(roleIDs, roleID)
+		}
 		if role != "" {
 			p.Roles = append(p.Roles, role)
-		}
-		for _, grant := range grants {
-			if validGrant(grant) {
-				p.Permissions = append(p.Permissions, grant)
+			valid := make([]string, 0, len(grants))
+			for _, grant := range grants {
+				if validGrant(grant) {
+					valid = append(valid, grant)
+					p.Permissions = append(p.Permissions, grant)
+				}
+			}
+			p.RoleGrants = append(p.RoleGrants, RoleGrant{ID: roleID, Code: role, Permissions: valid})
+		} else {
+			for _, grant := range grants {
+				if validGrant(grant) {
+					p.Permissions = append(p.Permissions, grant)
+				}
 			}
 		}
 	}
@@ -167,5 +188,11 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 	}
 	slices.Sort(p.Permissions)
 	p.Permissions = slices.Compact(p.Permissions)
+	fields, rowPolicies, err := loadPolicies(ctx, s.db, workspace, roleIDs, false)
+	if err != nil {
+		return Principal{}, unavailable
+	}
+	p.FieldPolicies = fields
+	p.RowPolicies = rowPolicies
 	return p, nil
 }

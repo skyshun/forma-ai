@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'" />
+  <title>客户状态看板（沙箱插件）</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f8fafc; color: #0f172a; }
+    .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .col { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+    .col h2 { margin: 0 0 8px; font-size: 13px; color: #475569; display: flex; justify-content: space-between; }
+    .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: #f8fafc; cursor: pointer; }
+    .card strong { display: block; font-size: 14px; }
+    .card span { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div id="root" class="board" aria-live="polite"></div>
+  <script>
+    (function () {
+      let channelId = '';
+      const root = document.getElementById('root');
+
+      function render(records) {
+        while (root.firstChild) root.removeChild(root.firstChild);
+        const groups = new Map();
+        for (const row of records || []) {
+          const st = String(row.status || 'unknown');
+          if (!groups.has(st)) groups.set(st, []);
+          groups.get(st).push(row);
+        }
+        if (groups.size === 0) {
+          const empty = document.createElement('p');
+          empty.textContent = '暂无客户记录';
+          root.appendChild(empty);
+          return;
+        }
+        for (const [status, items] of groups.entries()) {
+          const col = document.createElement('section');
+          col.className = 'col';
+          const h2 = document.createElement('h2');
+          h2.textContent = status + ' (' + items.length + ')';
+          col.appendChild(h2);
+          for (const item of items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'card';
+            const title = document.createElement('strong');
+            title.textContent = String(item.full_name || item.id || '');
+            const sub = document.createElement('span');
+            sub.textContent = String(item.company || '未填写公司') + (item.phone ? ' · ' + String(item.phone) : '');
+            btn.appendChild(title);
+            btn.appendChild(sub);
+            btn.addEventListener('click', () => {
+              if (!channelId || !item.id) return;
+              window.parent.postMessage({
+                channelId,
+                type: 'forma:plugin:select_record',
+                payload: { recordId: String(item.id) },
+              }, '*');
+            });
+            col.appendChild(btn);
+          }
+          root.appendChild(col);
+        }
+        window.parent.postMessage({
+          channelId,
+          type: 'forma:plugin:resize',
+          payload: { height: Math.max(200, document.body.scrollHeight + 16) },
+        }, '*');
+      }
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'forma:host:init' && typeof msg.channelId === 'string') {
+          channelId = msg.channelId;
+          render(msg.payload && msg.payload.records);
+          window.parent.postMessage({ channelId, type: 'forma:plugin:ready' }, '*');
+        } else if (msg.type === 'forma:host:data' && msg.channelId === channelId) {
+          render(msg.payload && msg.payload.records);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

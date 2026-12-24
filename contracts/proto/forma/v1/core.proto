@@ -16,7 +16,12 @@ service AuthService {
 }
 
 message IssueDelegationRequest {
-  string scope = 1; // catalog or propose
+  string scope = 1; // catalog, route, propose, generate, query, export or model_test
+  // Required only when scope == "export"; must remain empty for other scopes.
+  string resource = 2;
+  string action_id = 3;
+  int32 expected_revision = 4;
+  string filter_hash = 5; // lowercase hex SHA-256 of canonical sort and filters
 }
 
 message IssueDelegationResponse {
@@ -91,6 +96,52 @@ message GetResourceSchemasResponse {
   bytes data_schema_json = 3;
   bytes view_schema_json = 4;
   bytes action_schema_json = 5;
+}
+
+// AI service with route delegation. generate and query can only read their owner's session.
+service AiSessionService {
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc AppendTurn(AppendTurnRequest) returns (AppendTurnResponse);
+  rpc CloseSession(CloseSessionRequest) returns (CloseSessionResponse);
+}
+
+message AiSession {
+  string session_id = 1;
+  string status = 2; // open or closed
+  string expires_at = 3; // UTC RFC 3339
+  int64 last_seq = 4;
+  string last_resource = 5; // Only if still readable by the owner
+  bool can_propose = 6;
+  string last_intent = 7;
+  bool can_generate = 8; // Only true under the dedicated generate delegation.
+  bool can_query = 9; // Only true under the dedicated query delegation.
+}
+
+message CreateSessionRequest {}
+message CreateSessionResponse {
+  AiSession session = 1;
+}
+message GetSessionRequest {
+  string session_id = 1;
+}
+message GetSessionResponse {
+  AiSession session = 1;
+}
+message AppendTurnRequest {
+  string session_id = 1;
+  int64 expected_seq = 2;
+  string intent = 3; // query, change, clarify or refuse
+  string resource = 4; // Empty for new resources and non-actionable turns
+}
+message AppendTurnResponse {
+  AiSession session = 1;
+}
+message CloseSessionRequest {
+  string session_id = 1;
+}
+message CloseSessionResponse {
+  AiSession session = 1;
 }
 
 // =============================================================================
@@ -243,3 +294,142 @@ message DeleteRecordRequest {
 message DeleteRecordResponse {
   bool deleted = 1;
 }
+
+// =============================================================================
+// QueryService: Guardrailed Read-Only Single-Table Analytics (ChatBI)
+// =============================================================================
+service QueryService {
+  rpc ExecuteReadQuery(ExecuteReadQueryRequest) returns (ExecuteReadQueryResponse);
+}
+
+message ExecuteReadQueryRequest {
+  string resource = 1;
+  int32 expected_revision = 2;
+  string session_id = 3;
+  int64 expected_seq = 4;
+  // Strict JSON single-table query plan validated and compiled by Core.
+  bytes plan_json = 5;
+}
+
+message QueryColumn {
+  string key = 1;
+  string label = 2;
+  string type = 3;
+}
+
+message ExecuteReadQueryResponse {
+  string resource = 1;
+  int32 revision = 2;
+  repeated QueryColumn columns = 3;
+  // JSON array of row objects keyed by QueryColumn.key (max 500 rows).
+  bytes rows_json = 4;
+  int32 row_count = 5;
+  bool truncated = 6;
+}
+
+// =============================================================================
+// ExportService: Bounded Synchronous Export Row Stream (ADR-008 / ADR-010)
+// =============================================================================
+service ExportService {
+  rpc StreamExport(StreamExportRequest) returns (stream StreamExportResponse);
+}
+
+message StreamExportRequest {
+  string resource = 1;
+  string action_id = 2;
+  int32 expected_revision = 3;
+  string sort_field = 4;
+  string sort_dir = 5;
+  // JSON array of {field, operator, value}, matching ListRecords view filters.
+  bytes filters_json = 6;
+}
+
+message ExportColumn {
+  string key = 1;
+  string label = 2;
+  string type = 3;
+  map<string, string> enum_labels = 4;
+}
+
+message ExportHeader {
+  string resource = 1;
+  string display_name = 2;
+  string action_id = 3;
+  int32 revision = 4;
+  int32 max_rows = 5;
+  int32 total_rows = 6;
+  repeated ExportColumn columns = 7;
+}
+
+message StreamExportResponse {
+  oneof payload {
+    ExportHeader header = 1;
+    // JSON array of row objects keyed by ExportColumn.key (batch up to 250 rows).
+    bytes rows_json = 2;
+  }
+}
+
+// Management is restricted to human administrators. Only the authenticated AI
+// service can resolve a credential, with a route, generate, query or model_test delegation.
+service ModelService {
+  rpc ListModels(ListModelsRequest) returns (ListModelsResponse);
+  rpc SaveModel(SaveModelRequest) returns (SaveModelResponse);
+  rpc DeleteModel(DeleteModelRequest) returns (DeleteModelResponse);
+  rpc SetDefaultModel(SetDefaultModelRequest) returns (SetDefaultModelResponse);
+  rpc ResolveModel(ResolveModelRequest) returns (ResolveModelResponse);
+  rpc ReportModelTest(ReportModelTestRequest) returns (ReportModelTestResponse);
+}
+
+message ModelConfig {
+  string id = 1;
+  string name = 2;
+  string base_url = 3;
+  string model_id = 4;
+  string key_mask = 5;
+  int32 timeout_seconds = 6;
+  int32 max_retries = 7;
+  bool enabled = 8;
+  bool is_default = 9;
+  int32 version = 10;
+}
+
+message ListModelsRequest {}
+message ListModelsResponse {
+  repeated ModelConfig models = 1;
+}
+message SaveModelRequest {
+  string id = 1; // Empty creates a new configuration.
+  string name = 2;
+  string base_url = 3;
+  string model_id = 4;
+  string api_key = 5; // Empty preserves the key only for the same endpoint.
+  int32 timeout_seconds = 6;
+  int32 max_retries = 7;
+  bool enabled = 8;
+  int32 version = 9;
+}
+message SaveModelResponse {
+  ModelConfig model = 1;
+}
+message DeleteModelRequest {
+  string id = 1;
+  int32 version = 2;
+}
+message DeleteModelResponse {}
+message SetDefaultModelRequest {
+  string id = 1; // Empty explicitly clears the default.
+}
+message SetDefaultModelResponse {}
+message ResolveModelRequest {
+  string id = 1; // Empty for route, required for model_test.
+}
+message ResolveModelResponse {
+  ModelConfig model = 1;
+  string api_key = 2; // Internal only. Never return to the BFF or log this message.
+}
+message ReportModelTestRequest {
+  string id = 1;
+  int32 version = 2;
+  bool success = 3;
+}
+message ReportModelTestResponse {}

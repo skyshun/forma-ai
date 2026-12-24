@@ -12,6 +12,7 @@ docker compose --env-file .env -f deploy/docker-compose.yml --profile full up --
 ```
 
 - `JWT_ED25519_SEED` 仅给 Core。`CORE_BFF_KEY` 仅给 Core 与 BFF。`CORE_AI_KEY` 仅给 Core 与 AI，原生运行时留空可禁用委托。三者均为不同的 32 字节随机值，采用 64 字符十六进制表示。
+- `CORE_MODEL_KEY` 是独立的 32 字节加密主密钥，仅传给 Core。请与数据库分开备份，丢失后无法解密原 API Key。参见[模型配置](./model-settings.md)。
 - `JWT_ISSUER` 默认 forma-core，`JWT_ACCESS_TTL_SECONDS` 默认 900，允许 1 到 3600。签名密钥变化会使之前的所有令牌失效。当前没有刷新令牌。
 - 本地 gRPC 使用明文传输，原生服务默认监听 127.0.0.1，Compose 只在内部网络提供 50051。不要发布到公网。跨主机部署前需使用 TLS 保护通道并管理凭据生命周期。服务密钥不能下发到浏览器或模型。
 
@@ -45,16 +46,21 @@ docker @compose exec -T -e $account core-engine /core-engine enable-user
 | Login | 仅 BFF，输入 email 和 password。返回 Ed25519 签名的 access_token 与 UTC expires_at。无效密码、未知或禁用账户统一拒绝 |
 | VerifyToken | 仅 BFF，在请求体传 access_token，不同时传 Authorization。返回当前用户、空间、角色和授权码。无效会话返回 UNAUTHENTICATED |
 | CheckPermission | 仅 BFF，带 `authorization: Bearer <access_token>`，用户和空间从会话确认。可省略 user_id、workspace_id，冲突则拒绝。权限不足返回 allowed=false |
-| IssueDelegation | 仅 BFF 的人工会话。scope 为 catalog 或 propose，后者需要建模权限。返回绑定 ai 受众的短时令牌，最长 60 秒且不超过原会话有效期 |
-| ListResources、GetResourceSchemas | BFF 人工会话或 AI 的 catalog 委托，携带对应 Bearer 令牌。仅能读取已授权的资源和字段。空库目录为空，已授权但不存在的资源返回 NOT_FOUND，见[读取流程](../protocols/schema-spec.md#registry-读取流程) |
-| CreateProposal、CreateRollbackProposal | 提交需要建模权限。AI 的 propose 委托仅能提交普通提案，不能发起回退或获取 SQL |
+| IssueDelegation | 仅 BFF 的人工会话。scope 为 catalog、route、propose、generate、query、export 或 model_test。propose 和 generate 需要建模权限，export 需具备资源导出权限并绑定资源、动作、版本与筛选摘要，model_test 需要管理员身份。返回绑定 ai 受众的短时令牌，最长 60 秒且不超过原会话有效期 |
+| ListModels、SaveModel、DeleteModel、SetDefaultModel | 仅 BFF 人工会话且当前角色含 admin，返回的配置只含密钥掩码 |
+| ResolveModel、ReportModelTest | 仅 AI 服务。route、generate 和 query 可解析当前启用的默认项。model_test 仅供管理员指定配置并报告测试结果。凭据仅在 Core 到 AI 的内部响应中传递 |
+| ListResources、GetResourceSchemas | BFF 人工会话或 AI 的 catalog、route、generate、query 委托，携带对应 Bearer 令牌。仅能读取已授权的资源和字段。空库目录为空，已授权但不存在的资源返回 NOT_FOUND，见[读取流程](../protocols/schema-spec.md#registry-读取流程) |
+| CreateSession、GetSession、AppendTurn、CloseSession | AI 的 route 委托可读写会话，generate 和 query 只可调用 GetSession。限本人和当前空间，过期或越过归属返回 NOT_FOUND。请求追加时重新检查序号、状态和权限，见[路由验收](../../examples/demos/ai-routing/) |
+| CreateProposal、CreateRollbackProposal | 提交需要建模权限。AI 的 propose 和 generate 委托仅能提交普通提案，不能发起回退或获取 SQL。generate 还需通过[生成会话复核](./generation.md) |
 | GetProposal、ApproveAndApplyProposal、RejectProposal | 仅 BFF 人工会话。建模者可读本人提案，审批人可查看本空间的提案并显式批准或驳回。见[提案执行流程](../protocols/schema-spec.md#提案执行流程) |
 | ListRecords、CreateRecord、UpdateRecord、DeleteRecord | 仅 BFF 人工会话。分别检查表的 read、create、update、delete 权限。敏感字段另验读写权限，筛选与排序要求可读。见[动态记录接口](../protocols/schema-spec.md#动态记录接口) |
+| ExecuteReadQuery | 仅 AI 的 query 委托。复核本人会话、最新 query 轮次、资源版本与字段读权限后，在只读连接池以只读事务执行编译后的单表参数化查询，上限 5 秒、500 行，见[只读问答指南](./chatbi.md) |
+| StreamExport | 仅 AI 的 export 委托。校验资源、动作 ID、版本与规范筛选摘要一致并复核逐列导出权限后，在 `forma_readonly` 只读连接池以 `REPEATABLE READ` 事务执行有界行数检查并分批流式返回，上限 5000 行禁止截断，见[同步导出指南](./sync-export.md) |
 
 ## 4. 授权和审计
 
 - 签名令牌不携带可长期复用的角色快照。每次鉴权重新查询当前用户及工作区授权。撤销角色在下一次请求生效。禁用、重新启用或更新密码摘要都会递增 auth_version，旧会话与委托不会恢复。
-- `app:<resource>:read/create/update/delete/export` 对应具体操作，角色可持有 `app:*:<verb>`。导出同时要求 read 和 export。`sys:schema:propose` 允许提交，`sys:schema:approve` 允许人工批准或驳回。AI 只能用 catalog 读取授权目录，或用 propose 提交提案，不能审批、驳回、直接读写业务行、回退或签发委托。
+- `app:<resource>:read/create/update/delete/export` 对应具体操作，角色可持有 `app:*:<verb>`。导出同时要求 read 和 export。`sys:schema:propose` 允许提交，`sys:schema:approve` 允许人工批准或驳回。AI 用 catalog 读取授权目录，route 额外允许管理本人的 AI 会话，生成提案需要单独的 generate 委托，只读统计需要单独的 query 委托。AI 不能审批、驳回、直接读写业务行、回退或签发委托。
 - 业务处理器须从 `gateway.FromContext` 获取主体。使用受信任元数据中的 permissionKey 调用 `AllowsField`。读取、排序、筛选、聚合与导出要求 `field:<permissionKey>:read`，新增和编辑要求对应 write。未标记字段仍需具备表权限。不要使用客户端提交的字段标记进行授权。
 - 认证过程记录请求 ID、操作、用户或匿名标识、服务与结果码。账户写操作记录目标用户 ID。审计不记录密码、令牌或请求正文。运行账户不能修改或删除审计。提交、驳回和应用的成功审计随事务提交，包含提案 ID、摘要和版本。记录写入与成功审计一起提交，目标为记录 ID，审计不含字段值与过滤条件。失败审计在回滚后单独写入。
 

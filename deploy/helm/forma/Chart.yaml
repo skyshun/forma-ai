@@ -1,0 +1,13 @@
+apiVersion: v2
+name: forma
+description: Forma AI-native metadata-driven admin platform (Core Engine, BFF, AI Orchestrator, Web)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - forma
+  - admin
+  - metadata
+  - ai
+maintainers:
+  - name: Forma Platform Team

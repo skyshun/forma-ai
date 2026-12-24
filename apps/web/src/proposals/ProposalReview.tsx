@@ -8,7 +8,8 @@ interface Props {
   api: Api;
   initial: ChangeProposalType;
   canApprove: boolean;
-  onBack: () => void;
+  backLabel?: string;
+  onBack?: () => void;
   onApplied: (resource: string) => void;
 }
 
@@ -72,7 +73,7 @@ function Plan({ proposal, expired }: { proposal: ChangeProposalType; expired: bo
   );
 }
 
-export function ProposalReview({ api, initial, canApprove, onBack, onApplied }: Props) {
+export function ProposalReview({ api, initial, canApprove, backLabel, onBack, onApplied }: Props) {
   const [proposal, setProposal] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
@@ -134,7 +135,9 @@ export function ProposalReview({ api, initial, canApprove, onBack, onApplied }: 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between gap-2">
-        <Button variant="ghost" disabled={busy} onClick={onBack}><ArrowLeft size={15} aria-hidden />返回提案入口</Button>
+        {onBack
+          ? <Button variant="ghost" disabled={busy} onClick={onBack}><ArrowLeft size={15} aria-hidden />{backLabel ?? '返回提案入口'}</Button>
+          : <span className="text-xs font-medium text-slate-500">可信提案审批卡（来自 Core）</span>}
         <Button variant="outline" disabled={busy} onClick={() => act('refresh')}><RefreshCw size={15} aria-hidden />刷新状态</Button>
       </div>
       <Plan proposal={proposal} expired={stale} />

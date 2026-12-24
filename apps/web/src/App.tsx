@@ -1,11 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Database, FileDiff, LogOut, RefreshCw, Table2 } from 'lucide-react';
+import { Database, FileDiff, LogOut, RefreshCw, SlidersHorizontal, Sparkles, Table2 } from 'lucide-react';
 import { Button } from '@forma-ai/ui';
 import { ApiError, createApi, loadWorkspace, type Api, type ResourceSchema, type ResourceSummary } from './api.js';
 import { parseResource } from './engine/index.js';
 import { Brand, Login } from './Login.js';
 
 const Preview = lazy(() => import('./Preview.js'));
+const Models = lazy(() => import('./models/Models.js'));
+const CopilotPanel = lazy(() => import('./copilot/CopilotPanel.js'));
 const ProposalPage = lazy(() => import('./proposals/ProposalPage.js').then(module => ({ default: module.ProposalPage })));
 const ResourcePage = lazy(() => import('./engine/ResourcePage.js').then(module => ({ default: module.ResourcePage })));
 
@@ -40,7 +42,16 @@ function Resource({ api, selected, permissions, refresh }: {
     return () => request.abort();
   }, [api, selected, permissions]);
   if (error) return <Failure text={error} retry={refresh} />;
-  return schema ? <ResourcePage schema={schema} onRefresh={refresh} api={api} /> : <Loading />;
+  return schema ? (
+    <ResourcePage
+      schema={schema}
+      onRefresh={refresh}
+      api={api}
+      canPropose={permissions.includes('sys:schema:propose')}
+      canApprove={permissions.includes('sys:schema:approve')}
+      onApplied={() => refresh()}
+    />
+  ) : <Loading />;
 }
 
 function Workbench({ workspace, preferred, refresh, signOut }: {
@@ -53,8 +64,15 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
   const [selected, setSelected] = useState(preferred);
   const [error, setError] = useState('');
   const canReview = session.permissions.some(value => value === 'sys:schema:propose' || value === 'sys:schema:approve');
-  const current = selected === '#proposals' && canReview ? undefined
+  const isAdmin = session.roles.includes('admin');
+  const showCopilot = selected === '#copilot';
+  const showModels = selected === '#models' && isAdmin;
+  const current = showCopilot || showModels || (selected === '#proposals' && canReview) ? undefined
     : resources.find(item => item.resource === selected) ?? resources[0];
+  const [copilotMounted, setCopilotMounted] = useState(showCopilot);
+  useEffect(() => {
+    if (showCopilot) setCopilotMounted(true);
+  }, [showCopilot]);
   const api = useMemo(() => createApi(session.csrfToken, () => signOut(true),
     () => setError('权限已变化，请重新加载工作区。')), [session.csrfToken, signOut]);
 
@@ -79,7 +97,7 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-600">{session.roles.includes('admin') ? '管理员' : '工作区成员'}</span>
+          <span className="text-sm text-slate-600">{isAdmin ? '管理员' : '工作区成员'}</span>
           <Button variant="ghost" size="sm" onClick={logout}><LogOut size={15} aria-hidden />退出</Button>
         </div>
       </header>
@@ -96,18 +114,31 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
             <Table2 size={17} className="shrink-0" aria-hidden /><span className="break-all">{item.displayName}</span>
           </button>)}
           {resources.length === 0 && <span className="hidden px-3 text-xs text-slate-500 lg:block">暂无授权资源</span>}
+          <div className="my-4 hidden border-t border-slate-100 lg:block" />
+          <button type="button" className={navStyle} aria-current={showCopilot ? 'page' : undefined}
+            onClick={() => setSelected('#copilot')}><Sparkles size={17} aria-hidden />AI 助手</button>
           {canReview && <>
-            <div className="my-4 hidden border-t border-slate-100 lg:block" />
-            <button type="button" className={navStyle} aria-current={!current ? 'page' : undefined}
+            <button type="button" className={navStyle} aria-current={!current && !showModels && !showCopilot ? 'page' : undefined}
               onClick={() => setSelected('#proposals')}><FileDiff size={17} aria-hidden />变更提案</button>
+          </>}
+          {isAdmin && <>
+            <div className="mt-4 mb-1 hidden border-t border-slate-100 pt-4 pl-3 text-xs font-medium text-slate-500 lg:block">系统管理</div>
+            <button type="button" className={navStyle} aria-current={showModels ? 'page' : undefined}
+              onClick={() => setSelected('#models')}><SlidersHorizontal size={17} aria-hidden />模型配置</button>
           </>}
         </nav>
         <main className="mx-auto w-full min-w-0 max-w-[1500px] p-4 sm:p-7 xl:p-9">
           <Suspense fallback={<Loading />}>
-            {current ? <Resource key={current.resource + ':' + current.revision} api={api} selected={current}
+            {copilotMounted && (
+              <div hidden={!showCopilot}>
+                <CopilotPanel api={api} permissions={session.permissions} onApplied={refresh} />
+              </div>
+            )}
+            {!showCopilot && (showModels ? <Models api={api} />
+              : current ? <Resource key={current.resource + ':' + current.revision} api={api} selected={current}
                 permissions={session.permissions} refresh={() => refresh(current.resource)} />
               : canReview ? <ProposalPage api={api} permissions={session.permissions} resources={resources} onApplied={refresh} />
-              : <p role="status" className="p-8 text-center text-slate-600">暂无可访问的资源，请联系管理员分配权限。</p>}
+              : <p role="status" className="p-8 text-center text-slate-600">暂无可访问的资源，请联系管理员分配权限。</p>)}
           </Suspense>
         </main>
       </div>

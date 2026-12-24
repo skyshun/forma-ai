@@ -16,10 +16,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/forma-ai/forma/services/core-engine/internal/aisession"
 	"github.com/forma-ai/forma/services/core-engine/internal/crud"
+	"github.com/forma-ai/forma/services/core-engine/internal/exportsvc"
 	"github.com/forma-ai/forma/services/core-engine/internal/gateway"
+	"github.com/forma-ai/forma/services/core-engine/internal/models"
 	"github.com/forma-ai/forma/services/core-engine/internal/platform"
 	"github.com/forma-ai/forma/services/core-engine/internal/proposal"
+	"github.com/forma-ai/forma/services/core-engine/internal/readquery"
 	"github.com/forma-ai/forma/services/core-engine/internal/registry"
 	"github.com/forma-ai/forma/services/core-engine/migrations"
 	"github.com/jackc/pgx/v5"
@@ -153,7 +157,13 @@ func run(ctx context.Context, args []string) error {
 	}
 	defer rpcLn.Close()
 	records := crud.New(deps.DB, catalog.Validator())
-	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records); err != nil {
+	queries := readquery.New(deps.DB, deps.ReadOnly, catalog.Validator())
+	exports := exportsvc.New(deps.DB, deps.ReadOnly, catalog.Validator())
+	sessions := aisession.New(deps.DB)
+	cleanupCtx, stopCleanup := context.WithCancel(ctx)
+	defer stopCleanup()
+	go sessions.RunCleanup(cleanupCtx)
+	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, models.New(deps.DB, os.Getenv)); err != nil {
 		return err
 	}
 	slog.Info("core stopped cleanly")

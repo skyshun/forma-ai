@@ -36,7 +36,7 @@ const schema: ResourceSchema = {
     { id: 'revise', label: '修改', scope: 'row', permission: 'app:books:update', handler: { kind: 'builtin_crud', operation: 'edit' } },
     { id: 'remove', label: '移除', scope: 'row', permission: 'app:books:delete', handler: { kind: 'builtin_crud', operation: 'delete' } },
     { id: 'inactive', label: '不可用', enabled: false, scope: 'row', permission: 'app:books:delete', handler: { kind: 'builtin_crud', operation: 'delete' } },
-    { id: 'download', label: '下载', scope: 'toolbar', permission: 'app:books:export', handler: { kind: 'builtin_export', format: 'xlsx' } },
+    { id: 'download', label: '下载', scope: 'toolbar', permission: 'app:books:export', handler: { kind: 'builtin_export', format: 'csv' } },
   ] }),
 };
 

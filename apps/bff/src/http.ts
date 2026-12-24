@@ -71,7 +71,9 @@ function checkKeys(text: string): string | undefined {
       if (keys.has(key)) invalid('body');
       keys.add(key);
       if (stack.length === 1) field = key;
-    } else if (stack.length === 1 && ['expectedRowVersion', 'baseRevision', 'targetRevision'].includes(field)
+    } else if (stack.length === 1 && [
+      'expectedRowVersion', 'expectedRevision', 'expectedSeq', 'baseRevision', 'targetRevision', 'version', 'timeoutSeconds', 'maxRetries',
+    ].includes(field)
         && !/^\d+$/.test(token)) {
       invalid(field);
     }

@@ -9,6 +9,14 @@ import (
 
 type auditKey struct{}
 
+// RequestID returns the validated or server-generated identifier used for audit.
+func RequestID(ctx context.Context) string {
+	if e, ok := ctx.Value(auditKey{}).(*event); ok {
+		return e.requestID
+	}
+	return ""
+}
+
 // MutationTarget also attaches a verified identifier to a subsequent failure audit.
 func MutationTarget(ctx context.Context, resource, id string) {
 	if e, ok := ctx.Value(auditKey{}).(*event); ok {
@@ -30,10 +38,10 @@ func AuditRecord(ctx context.Context, tx pgx.Tx, resource, id string) error {
 	return nil
 }
 
-// LockGrants refreshes the complete set of table and field grants after
-// waiting for the schema lock. Role changes then wait for this request.
+// LockGrants refreshes the complete set of table, field, and row grants after
+// waiting for the schema lock. Role and policy changes then wait for this request.
 func (p Principal) LockGrants(ctx context.Context, tx pgx.Tx) (Principal, error) {
-	rows, err := tx.Query(ctx, `SELECT r.permissions FROM forma_sys.sys_users u
+	rows, err := tx.Query(ctx, `SELECT r.id::text,r.code,r.permissions FROM forma_sys.sys_users u
 		JOIN forma_sys.sys_user_roles m ON (u.workspace_id,u.id)=(m.workspace_id,m.user_id)
 		JOIN forma_sys.sys_roles r ON (m.workspace_id,m.role_id)=(r.workspace_id,r.id)
 		WHERE u.workspace_id=$1 AND u.id=$2 AND u.status='active' AND u.auth_version=$3
@@ -42,13 +50,28 @@ func (p Principal) LockGrants(ctx context.Context, tx pgx.Tx) (Principal, error)
 		return Principal{}, err
 	}
 	defer rows.Close()
+	p.Roles = nil
 	p.Permissions = nil
+	p.RoleGrants = nil
+	p.FieldPolicies = nil
+	p.RowPolicies = nil
+	var roleIDs []string
 	for rows.Next() {
+		var roleID, role string
 		var grants []string
-		if err = rows.Scan(&grants); err != nil {
+		if err = rows.Scan(&roleID, &role, &grants); err != nil {
 			return Principal{}, err
 		}
-		p.Permissions = append(p.Permissions, grants...)
+		roleIDs = append(roleIDs, roleID)
+		p.Roles = append(p.Roles, role)
+		valid := make([]string, 0, len(grants))
+		for _, g := range grants {
+			if validGrant(g) {
+				valid = append(valid, g)
+				p.Permissions = append(p.Permissions, g)
+			}
+		}
+		p.RoleGrants = append(p.RoleGrants, RoleGrant{ID: roleID, Code: role, Permissions: valid})
 	}
 	if err = rows.Err(); err != nil {
 		return Principal{}, err
@@ -56,7 +79,33 @@ func (p Principal) LockGrants(ctx context.Context, tx pgx.Tx) (Principal, error)
 	if len(p.Permissions) == 0 || !time.Now().Before(p.expires) {
 		return Principal{}, denied
 	}
+	fields, rowPolicies, err := loadPolicies(ctx, tx, p.WorkspaceID, roleIDs, true)
+	if err != nil {
+		return Principal{}, err
+	}
+	p.FieldPolicies = fields
+	p.RowPolicies = rowPolicies
 	return p, nil
+}
+
+// AuditModel deliberately excludes all operator-supplied strings except the verified UUID.
+func AuditModel(ctx context.Context, tx pgx.Tx, id string, version int32, success bool) error {
+	e, ok := ctx.Value(auditKey{}).(*event)
+	if !ok {
+		return unauthenticated
+	}
+	MutationTarget(ctx, "ai_model", id)
+	result := "OK"
+	if !success {
+		result = "ConnectionFailed"
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO forma_sys.sys_audit_logs
+		(workspace_id,actor_id,action,resource,request_id,target_id,metadata)
+		VALUES ($1,$2,$3,$4,$5,nullif($6::text,''),jsonb_build_object('service',$7::text,
+			'result',$8::text,'version',$9::integer))`,
+		workspace, e.actor, e.action, e.resource, e.requestID, id, e.service, result, version)
+	e.transactional = err == nil
+	return err
 }
 
 // AuditMutation must be the last write in the transaction. Unary records any

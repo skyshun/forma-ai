@@ -12,10 +12,10 @@
 | `sys_schema_revisions` | 唯一 (W,R,revision)，三份 JSONB、`applied_sql TEXT[]`、`reversible`、`proposal_id UUID`、`applied_by` | M1 只追加。对非空 (W,proposal_id) 唯一，关联同空间同资源提案。增加 `restored_from_revision INT NULL`、`plan_hash TEXT`，可逆性由计划计算 |
 | `sys_change_proposals` | UUID 主键，(W,R,status,created_at) 索引，`base_revision`、`proposal_payload`、风险、预览 SQL、提交人、审批人、原因与时间 | M1 增加 `request_key TEXT`、`input_hash TEXT`、`plan_hash TEXT`、`expires_at TIMESTAMPTZ`、`result_revision INT NULL`。唯一 (W,proposer_id,request_key) 和 (W,R,id)。相同键不同内容返回冲突 |
 | `sys_users` | UUID 主键，唯一 (W,email)，密码摘要、状态 | 0002 已增加唯一 (W,id)，0003 新增 auth_version 和忽略大小写的工作区邮箱索引。账户状态或密码摘要变化后，旧 JWT 不可再用 |
-| `sys_roles` | UUID 主键，唯一 (W,code)，`permissions TEXT[]` | 0002 已增加唯一 (W,id)，权限码经白名单校验。M4 增加细粒度策略表 |
+| `sys_roles` | UUID 主键，唯一 (W,code)，`permissions TEXT[]` | 0002 已增加唯一 (W,id)，权限码经白名单校验。[0007](../../services/core-engine/migrations/0007_policies.sql) 已落盘字段、行与双人审批策略表 |
 | `sys_user_roles` | 主键 (user_id,role_id)，分别关联用户和角色，0002 已补 W | 0002 从两侧校验和回填 W，冲突中止。改用 (W,user_id,role_id) 主键及两个带 W 的复合外键，增加 (W,role_id) 索引 |
 | `sys_audit_logs` | BIGSERIAL 主键，(W,created_at) 索引，actor/action/resource/target/request_id/metadata | 0002 已增加 (W,request_id) 索引。成功审计同事务落库，拒绝与失败在回滚后独立记账。仅记录结果码、摘要、版本和关联 ID |
-| `sys_async_jobs` | UUID 主键，job_type、R、requested_by、params、artifact_path、错误及状态时间 | M4 增加 revision、幂等键、尝试次数、租约到期、文件到期、校验和。唯一 (W,requested_by,job_type,幂等键)，索引 (W,status,updated_at)。artifact_path 存私有对象键 |
+| `sys_async_jobs` | UUID 主键，job_type、R、requested_by、params、artifact_path、错误及状态时间 | [0009](../../services/core-engine/migrations/0009_async_export.sql) 已落盘 revision、幂等键、模板编号、尝试次数/上限、worker_id、租约到期、SHA-256 校验和、文件到期与导出行数；唯一 `(W,id)`、幂等部分唯一索引 `(W,requested_by,job_type,idempotency_key)`、索引 `(W,status,updated_at)` 与过期清理索引。`artifact_path` 存私有相对对象键，过期清理后置空并保留记录 |
 
 ## 2. 新表草案
 
@@ -23,11 +23,11 @@
 
 | 阶段与表 | 必要字段 | 约束、生命周期与访问方 |
 | --- | --- | --- |
-| M3 `sys_ai_sessions` | `owner_id UUID`、`title TEXT`、`status TEXT`、`expires_at TIMESTAMPTZ`、`updated_at TIMESTAMPTZ` | 关联同空间用户，索引 (W,owner_id,updated_at)。仅所有者可读，关闭后禁写，到期清理 |
-| M3 `sys_ai_messages` | `session_id UUID`、`seq BIGINT`、`role TEXT`、`content JSONB`、`request_id TEXT`、`proposal_id UUID NULL` | 唯一 (W,session_id,seq)，角色限 user/assistant/tool，关联会话与提案。存脱敏的最终消息或引用，禁止存令牌、完整查询行、推理过程。会话删除级联消息，审批和审计独立保留 |
-| M4 `sys_access_policies` | `role_id UUID`、R、`operation TEXT`、`field_name TEXT NULL`、`predicate JSONB`、`effect TEXT` | 索引 (W,role_id,R,operation)。拒绝优先，条件使用受限表达式，禁存任意 SQL。变更后失效权限缓存 |
-| M4 `sys_plugins` | `plugin_key TEXT`、`version TEXT`、`kind TEXT`、`manifest JSONB`、`digest TEXT`、`status TEXT`、`installed_by UUID` | 唯一 (W,plugin_key,version)，动作绑定精确版本。清单声明能力和配置契约，凭据只存引用，停用后禁止新增调用 |
-| M4 `sys_outbox` | `event_type TEXT`、`job_id UUID`、`attempt INT`、`available_at TIMESTAMPTZ`、`sent_at TIMESTAMPTZ NULL` | 关联任务，唯一 (W,job_id,attempt)，未投递事件按 available_at 建部分索引。与任务同事务写入，投递 Redis 后标记，可重复投递 |
+| [M3-1 会话](../../services/core-engine/migrations/0005_ai_sessions.sql) `sys_ai_sessions` | `owner_id UUID`、`title TEXT`、`status TEXT`、`expires_at TIMESTAMPTZ`、`updated_at TIMESTAMPTZ` | 关联同空间用户，索引 (W,owner_id,updated_at)。仅所有者可读，关闭后禁写。创建 24 小时后失效，Core 启动时及每分钟清理最多 500 个过期会话 |
+| M3-1 `sys_ai_messages` | `session_id UUID`、`seq BIGINT`、`role TEXT`、`content JSONB`、`request_id TEXT`、`proposal_id UUID NULL` | 以 (W,session_id,seq) 为主键，角色限 user/assistant/tool，关联会话与提案。用户消息只存请求引用，助手只存意图和授权资源。会话删除级联消息，审批和审计独立保留 |
+| [M4-2 策略](../../services/core-engine/migrations/0007_policies.sql) `sys_field_policies` / `sys_row_policies` / `sys_workspace_policies` | 字段表含 `(W,role_id,R,field_name)`、`can_read`、`can_write`、`mask_strategy`；行表含 `(W,role_id,R,field_name)`、`operator`（`eq`/`neq`/`in`）、`values_json`；空间表含 `require_two_person_approval` | 关联同空间角色，禁存任意 SQL，`forma_readonly` 与 `PUBLIC` 零权限。每次请求 `FOR SHARE` 实时加载，角色重分配原子递增 `sys_users.auth_version` 使旧授权立即失效 |
+| [M4-3 插件](../../services/core-engine/migrations/0008_plugins.sql) `sys_plugins` / `sys_webhook_endpoints` | `plugin_key TEXT`、`version TEXT`、`kind TEXT`、`manifest JSONB`、`digest TEXT`、`config JSONB`、`status TEXT`、`installed_by UUID`；出站端点表含 `(W,endpoint_ref)`、`target_url`、`secret_value` | 唯一 (W,plugin_key,version)，动作绑定精确版本。清单声明能力和配置契约，默认 `disabled`，凭据只存引用，停用后禁止新增调用并落审计 |
+| [M4-6 发件箱](../../services/core-engine/migrations/0009_async_export.sql) `sys_outbox` | `event_type TEXT`、`job_id UUID`、`attempt INT`、`available_at TIMESTAMPTZ`、`sent_at TIMESTAMPTZ NULL` | 关联同工作区任务 `(W,job_id)`，唯一 `(W,job_id,attempt)`，未投递事件按 `(W,available_at)` 建部分索引。与任务同事务写入，投递后标记 `sent_at`，可重复投递并由 `ClaimLease` 防重入 |
 
 AI 会话与任务状态由 Go 的受限 RPC 读写。Python Worker 按任务租约领取工作，回报结果时同时校验任务、执行者和尝试号。任务从 queued 到 running，再到 succeeded 或 failed。租约超时可有限重试，超限转 failed。轮询和下载复核所有权、当前权限和过期时间。过期文件清除后仅保留审计摘要。
 

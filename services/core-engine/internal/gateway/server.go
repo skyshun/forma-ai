@@ -47,6 +47,72 @@ func single(md metadata.MD, key string) string {
 	return values[0]
 }
 
+type authStream struct {
+	grpc.ServerStream
+	ctx context.Context
+}
+
+func (s authStream) Context() context.Context { return s.ctx }
+
+func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, next grpc.StreamHandler) error {
+	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
+		return next(srv, ss)
+	}
+	ctx, cancel := context.WithTimeout(ss.Context(), 30*time.Second)
+	defer cancel()
+	md, _ := metadata.FromIncomingContext(ctx)
+	service := single(md, "x-forma-service")
+	id := single(md, "x-request-id")
+	if !requestIDPattern.MatchString(id) {
+		id = rand.Text()
+	}
+	_ = ss.SetHeader(metadata.Pairs("x-request-id", id))
+	if !s.cfg.authenticatedService(service, single(md, "x-forma-service-key")) {
+		slog.Warn("service authentication rejected", "method", info.FullMethod, "request_id", id)
+		if s.db != nil {
+			e := event{actor: "anonymous", service: "unknown", action: info.FullMethod, resource: "core", requestID: id}
+			if err := e.failure(ctx, s.db, "Unauthenticated"); err != nil {
+				slog.Error("service rejection audit unavailable", "request_id", id)
+			}
+		}
+		return unauthenticated
+	}
+	e := event{actor: "anonymous", service: service, action: info.FullMethod, resource: "core", requestID: id}
+	raw, ok := strings.CutPrefix(single(md, "authorization"), "Bearer ")
+	if !ok {
+		if e.failure(ctx, s.db, "Unauthenticated") != nil {
+			return unavailable
+		}
+		return unauthenticated
+	}
+	p, err := s.principal(ctx, service, raw)
+	if err != nil {
+		if e.failure(ctx, s.db, status.Code(err).String()) != nil {
+			return unavailable
+		}
+		return err
+	}
+	e.actor = p.UserID
+	if p.Export != nil {
+		e.resource = p.Export.Resource
+		e.target = p.Export.ActionID
+	}
+	ctx = context.WithValue(ctx, auditKey{}, &e)
+	ctx = context.WithValue(ctx, principalKey{}, p)
+	err = next(srv, authStream{ss, ctx})
+	result := status.Code(err).String()
+	if err != nil {
+		if e.failure(ctx, s.db, result) != nil {
+			return unavailable
+		}
+		return err
+	}
+	if !e.transactional && e.record(ctx, s.db, result) != nil {
+		return unavailable
+	}
+	return nil
+}
+
 func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
 	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
 		return next(ctx, req)
@@ -74,8 +140,11 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 	if q, ok := req.(*pb.CheckPermissionRequest); ok && validGrant(q.PermissionCode) {
 		e.target = q.PermissionCode
 	}
-	if q, ok := req.(*pb.IssueDelegationRequest); ok && (q.Scope == "catalog" || q.Scope == "propose") {
+	if q, ok := req.(*pb.IssueDelegationRequest); ok && validDelegation(q.Scope) {
 		e.target = q.Scope
+		if q.Scope == "export" && actionIDPattern.MatchString(q.ActionId) {
+			e.target = "export:" + q.ActionId
+		}
 	}
 	if r, ok := req.(interface{ GetResource() string }); ok && validResource(r.GetResource()) {
 		e.resource = r.GetResource()
@@ -188,17 +257,23 @@ func (s *Server) CheckPermission(ctx context.Context, r *pb.CheckPermissionReque
 
 func (s *Server) IssueDelegation(ctx context.Context, r *pb.IssueDelegationRequest) (*pb.IssueDelegationResponse, error) {
 	p, ok := FromContext(ctx)
-	if !ok || p.Service != bff || p.Scope != "human" || s.cfg.services[ai] == "" {
-		return nil, denied
-	}
-	if r.Scope != "catalog" && !(r.Scope == "propose" && p.Allows("sys:schema:propose")) {
+	if !ok || !p.authorize(r) || s.cfg.services[ai] == "" {
 		return nil, denied
 	}
 	expiry := time.Now().UTC().Add(time.Minute).Truncate(time.Second)
 	if p.expires.Before(expiry) {
 		expiry = p.expires.UTC()
 	}
-	raw, err := s.cfg.issue(p.UserID, p.version, ai, r.Scope, expiry)
+	var bind *ExportBinding
+	if r.Scope == "export" {
+		bind = &ExportBinding{
+			Resource: r.Resource,
+			ActionID: r.ActionId,
+			Revision: r.ExpectedRevision,
+			Filter:   r.FilterHash,
+		}
+	}
+	raw, err := s.cfg.issueBound(p.UserID, p.version, ai, r.Scope, expiry, bind)
 	if err != nil {
 		return nil, unavailable
 	}

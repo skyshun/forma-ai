@@ -99,6 +99,8 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-forma-core}
       JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
       JWT_ED25519_SEED: ${JWT_ED25519_SEED:-}
+      CORE_MODEL_KEY: ${CORE_MODEL_KEY:-}
+      AI_MODEL_BASE_URLS: &model-urls ${AI_MODEL_BASE_URLS:-*}
       CORE_AI_KEY: ${CORE_AI_KEY:-}
       CORE_READONLY_DATABASE_URL: postgres://forma_readonly:${POSTGRES_READONLY_PASSWORD:-forma_ro_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
       CORE_DATABASE_URL: postgres://forma_core:${POSTGRES_CORE_PASSWORD:-forma_core_dev_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
@@ -126,9 +128,8 @@ services:
       CORE_AI_KEY: ${CORE_AI_KEY:-}
       AI_CORE_GRPC_ADDR: core-engine:50051
       REDIS_URL: redis://redis:6379/0
-      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-https://api.openai.com/v1}
-      LLM_API_KEY: ${LLM_API_KEY:-sk-replace-me}
-      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      AI_ROUTER_MODE: ${AI_ROUTER_MODE:-openai}
+      AI_MODEL_BASE_URLS: *model-urls
     depends_on:
       postgres:
         condition: service_healthy

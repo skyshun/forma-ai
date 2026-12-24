@@ -31,7 +31,7 @@
 1. 标识符符合 `^[a-z][a-z0-9_]{1,62}$`，禁止 `pg_`、`sys_` 和冲突的系统列名。固定 `app_data`，标识符按 PostgreSQL 规则引用，值参数化。主键存在且有效，字段、索引、动作 ID 各自唯一，索引引用有效字段。系统字段由 Core 生成或按固定模板核对。
 2. 目标快照的三层资源和版本一致。列、默认排序、筛选、表单、导出列均引用有效且有权字段。操作符、控件与字段类型匹配。停用字段时列出全部依赖，无法合法清理则拒绝。禁止自定义脚本、样式和未登记处理器。
 3. 权限从资源和实际操作推导。create、edit、delete、builtin_export 分别映射 `app:<resource>:create/update/delete/export` 的相应末段。声明值与推导值不一致即拒绝。读取需 read，导出同时需 read 和 export。隐藏按钮不改变后端权限。标有 permissionKey 的字段在策略未配置时默认拒绝读取、筛选、聚合和写入，样例管理员需显式授权。
-4. 新建仅接受单个 `create_resource`，嵌套 Data 与外层资源匹配。Go 按字段顺序推导默认表格、适用筛选、可写表单和基础动作。静态样例中的精调布局不要求由模型猜出。修改按序合并且整批原子校验。M1 支持 `add_field`、`deprecate_field`、`upsert_view_column`、`upsert_view_filter`、内置 CRUD 的 `mount_action` 和 `toggle_action`。M3 开放 XLSX。修改约束、表单重排与关系变更需先扩展协议和迁移策略。
+4. 新建仅接受单个 `create_resource`，嵌套 Data 与外层资源匹配。Go 按字段顺序推导默认表格、适用筛选、可写表单和基础动作。静态样例中的精调布局不要求由模型猜出。修改按序合并且整批原子校验。M1 支持 `add_field`、`deprecate_field`、`upsert_view_column`、`upsert_view_filter`、内置 CRUD 的 `mount_action` 和 `toggle_action`。M3 开放 XLSX。M4-1 扩展 `reorder_view_columns`（精确置换现有列并至少保留 1 个可见列）与 `upsert_form_field`（按字段类型白名单更新表单控件与布局，系统字段禁止可写）。修改约束与关系变更需先扩展协议和迁移策略。
 5. CRUD 第一版采用单表、id 主键、服务端管理的删除时间，默认排除已删除记录。唯一约束默认覆盖已删除记录，复用同一号码返回冲突。分页 1 起，最多 100 条，排序增加主键作为稳定次序。禁止写入系统列和未知字段。处理并发编辑时加入行版本条件，冲突后提示刷新。
 
 ### Registry 读取流程
@@ -40,7 +40,7 @@
 2. 网关验证服务、用户、受众和工作区，逐请求读取角色。目录按资源名排序，只返回有 `app:<resource>:read` 的摘要。详情使用认证主体的空间和请求的资源名查询。无权限返回 PERMISSION_DENIED。已授权的资源不存在时返回 NOT_FOUND。
 3. [详情缓存](../../services/core-engine/internal/registry/cache.go)以 `forma:registry:v1:<workspace>:<resource>:<revision>` 为键，保存三层原始 JSON，15 分钟过期。每次向 PostgreSQL 查询当前版本和内容摘要，匹配才使用缓存。Redis 超时、断线或内容不符时，从同一条 SQL 取回版本和三层快照。PG 不可用时拒绝读取，不以缓存替代授权或版本检查。Redis 仍参与整体就绪探测。
 4. [校验器](../../services/core-engine/internal/registry/schema.go)逐层检查结构及资源、版本一致性，补齐默认值并复核跨层引用和权限。内部错误定位到具体字段，例如 `view.columns[0].field`。已发布快照校验失败时 RPC 返回 FAILED_PRECONDITION，避免暴露受限字段及原始内容。
-5. [按请求裁剪](../../services/core-engine/internal/registry/project.go)移除停用或无权读取的字段和相关索引、排序、筛选、列、表单项。布局为空时保留只读 id。缺少必填字段写权限时隐藏新增，导出包含不可读列时隐藏该动作。AI 的 catalog 委托只读，动作列表为空。裁剪结果不入缓存，也不能用作提案合并的基准。
+5. [按请求裁剪](../../services/core-engine/internal/registry/project.go)移除停用或无权读取的字段和相关索引、排序、筛选、列、表单项。布局为空时保留只读 id。缺少必填字段写权限时隐藏新增，导出包含不可读列时隐藏该动作。AI 的 catalog 和 route 委托只读目录，动作列表为空。裁剪结果不入缓存，也不能用作提案合并的基准。
 
 ## 3. 提交、预览与审批
 
@@ -118,6 +118,6 @@ SSE 使用 fetch 读取 `text/event-stream`，事件含 requestId、seq、type�
 
 ## 5. 多语言同步
 
-- `pnpm run gen:json-schema` 由 Zod 导出 Draft 7。`pnpm run gen:proto` 按 [Buf 配置](../../contracts/proto/buf.gen.yaml) 生成 Go 和 TS 桩，Python 使用锁定的 grpcio-tools 生成。M1-3 已接入三层契约的嵌入与预编译，Pydantic 适配在 M3-1 实施。
+- `pnpm run gen:json-schema` 由 Zod 导出 Draft 7。`pnpm run gen:proto` 按 [Buf 配置](../../contracts/proto/buf.gen.yaml) 生成 Go 和 TS 桩，Python 使用锁定的 grpcio-tools 生成。[Pydantic 适配器](../../services/ai-orchestrator/app/contracts.py)复用共享契约校验三层目录与提案输入，核对资源和版本一致性。
 - `pnpm run check:contracts` 在临时目录生成并比较 JSON 和三端产物，不写工作区。CI 对已有 Proto 基线运行 buf breaking。字段扩展保持旧 tag，移除后保留编号和名称。
 - [共享用例](../../contracts/fixtures/proposals.json)已覆盖登录、提交、批准、驳回、回退与预览的接受或拒绝结果。Go 和 Python 在 Draft 7 外补充跨字段约束。M1-3 的[快照测试](../../services/core-engine/internal/registry/validate_test.go)以客户样例核对默认值、字段类型及错误路径，覆盖保留前缀、重复字段、无选项枚举、错误排序、跨层引用、未知控件与权限错配。

@@ -16,6 +16,8 @@
 
 ### 贯穿各阶段的规则
 
+- 今后新增或修改菜单、模块、按钮、插件和数据操作时，必须按 [M5 用户与权限管理开发进度表](./m5-user-permissions.md) 第 3 节声明 AI 使用方式、授权范围及拒绝行为，同步验收页面、接口和 AI。未声明的能力禁止 AI 调用。
+- **AI 不得直接或间接更改管理员权限，尤其是超级管理员权限。** 对话确认、业务提案审批、插件、回退和任务均不能代替有权真人在独立管理流程中的操作。账号和授权写入不向 AI 开放。
 - AI 和配置器仅能提交提案。Go 负责规范化、隔离预演、风险与差异计算。人通过可信界面明确批准后才允许应用。回退也走同一流程。
 - 即时查询只产生对话结果。需要长期保留的功能通过版本化 View 或 Action 配置发布。标准引擎拒绝任意源码、CSS、脚本和未启用处理器。
 - 身份、空间和权限由服务端复核。所有变更可追溯到用户、请求、审批结果和版本。默认拒绝未授权能力。技术说明归档 `docs/`，样例和演示归档 `examples/`。
@@ -61,23 +63,35 @@
 
 | 状态 | ID | 责任与交付 | 前置 | 完成标准 |
 | --- | --- | --- | --- | --- |
-| [ ] | M3-1 | Python / Go · 会话、目录与路由 | M1-3、M0-6 | Pydantic 契约适配、会话归属与清理、受限委托生效。冻结至少 20 条查询、变更、歧义及拒绝用例，记录模型、预期和逐条结果。歧义需澄清，越权执行为 0 |
-| [ ] | M3-2 | Python · 结构化生成 | M1-4、M3-1 | 新建仅生成 Data，修改仅 Patch。结构、跨层引用、Core 预演逐级校验。最多额外修复 3 次，耗尽后请求澄清，不保存无效提案 |
-| [ ] | M3-3 | Python / Go · 只读问答 | M1-5、M3-1 | 单表计划经 Go 校验编译，事务只读，查询上限 5 秒、500 行。语义错误最多额外纠正 2 次，权限错误立即终止。表格、指标和柱状图与固定数据对账 |
-| [ ] | M3-4 | Python / Go / BFF · 同步 XLSX | M1-5、M2-1 | 授权并固化动作，按当前筛选和允许列顺序写入中文表头，文本按字面量处理。建议上限 5000 行，超限提示缩小筛选，禁止静默截断。验证空集、边界值、取消与清理 |
-| [ ] | M3-5 | Web / BFF · Copilot | M2-3、M3-2、M3-3、M3-4 | SSE 显示文本、工具状态、问答卡和可信提案，复用 M2 审批页组件。断流可查结果，取消释放上游资源，重连不重复提交 |
-| [ ] | M3-6 | 产品 / 测试 · 完整 MVP 验收 | M2-4、M3-5 | 固定模型响应回归和真实模型试跑分开记录。通过[演示剧本](../examples/demos/customer-crm-walkthrough.md)，保存版本差异、问答对账、XLSX 校验、操作手册和失败记录 |
+| [x] | M3-1 | Python / Go · [会话、目录与路由](../examples/demos/ai-routing/) | M1-3、M0-6 | Pydantic 契约适配、会话归属与清理、受限委托生效。冻结至少 20 条查询、变更、歧义及拒绝用例。先用确定性 Stub 或规则做本地回归，真实模型评测通过 M3-1a 选择模型，分别记录预期和逐条结果。歧义需澄清，越权执行为 0 |
+| [x] | M3-1a | Web / BFF / Go / Python · [后台多模型配置与 OpenAI 兼容网关](./guides/model-settings.md) | M1-2、M2-3 | 管理员通过「系统管理 → 模型配置」保存至少两个模型，测试连接并切换默认模型。下一次请求使用新模型，无需修改配置文件或重启服务。重启后配置和选择仍保留 |
+| [x] | M3-2 | Python · [结构化生成](./guides/generation.md) | M1-4、M3-1 | 新建仅生成 Data，修改仅 Patch。结构、跨层引用、Core 预演逐级校验。最多额外修复 3 次，耗尽后请求澄清，不保存无效提案 |
+| [x] | M3-3 | Python / Go · [只读问答](./guides/chatbi.md) | M1-5、M3-1 | 单表计划经 Go 校验编译，事务只读，查询上限 5 秒、500 行。语义错误最多额外纠正 2 次，权限错误立即终止。表格、指标和柱状图与固定数据对账 |
+| [x] | M3-4 | Python / Go / BFF · [同步 XLSX](./guides/sync-export.md) | M1-5、M2-1 | 授权并固化动作，按当前筛选和允许列顺序写入中文表头，文本按字面量处理。建议上限 5000 行，超限提示缩小筛选，禁止静默截断。验证空集、边界值、取消与清理 |
+| [x] | M3-5 | Web / BFF · [Copilot](./guides/copilot.md) | M2-3、M3-2、M3-3、M3-4 | SSE 显示文本、工具状态、问答卡和可信提案，复用 M2 审批页组件。断流可查结果，取消释放上游资源，重连不重复提交 |
+| [x] | M3-6 | 产品 / 测试 · [完整 MVP 验收](../examples/demos/mvp-acceptance/) | M2-4、M3-1a、M3-5 | 固定模型响应回归和真实模型试跑分开记录。通过[演示剧本](../examples/demos/customer-crm-walkthrough.md)，保存版本差异、问答对账、XLSX 校验、操作手册和失败记录 |
+
+#### M3-1a 后台模型配置与验收
+
+- **管理入口**。管理员可新增、编辑、启停和删除多条配置。每条包含显示名称、OpenAI 兼容接口地址（Base URL）、模型 ID、API Key、超时和重试次数。同一接口可配置多个模型 ID，也可接入不同服务商。
+- **调用方式**。工作区可指定一个已启用的默认模型，供意图路由、结构化生成和只读问答共用。Python 网关通过授权的服务端接口读取生效配置。停用或删除默认模型前须改选或明确清空默认项。未配置或调用失败时提示 AI 不可用，普通 CRUD 继续运行，禁止自动切到 Stub。
+- **权限与密钥**。服务端校验管理员权限并审计配置变更和连接测试。API Key 加密保存，主密钥与数据库分开管理。后台仅显示掩码并允许替换，响应、日志和审计记录不得泄露明文。测试连接和正式调用使用相同的出站地址限制。
+- **验收证据**。依次选用模型 A 和 B，核对网关实际请求的接口地址和模型 ID。验证非管理员无法读取或修改配置、无效密钥报错已脱敏。真实评测复用 M3-1 的同一组用例，记录配置 ID、模型 ID、版本和逐条结果。没有可用凭据时标记真实评测未运行。
 
 ### M4 · 扩展、权限与生产准备
 
 | 状态 | ID | 责任与交付 | 前置 | 完成标准 |
 | --- | --- | --- | --- | --- |
-| [ ] | M4-1 | Web · 可视化配置器 | M2-4 | 扩展受限 Patch，支持列顺序、显隐与控件映射，保存经预览审批并可回退 |
-| [ ] | M4-2 | Go · 字段、行策略与双人审批 | M3-6 | 字段读写、脱敏及行过滤覆盖 CRUD、问答、导出、插件。双人模式拒绝自批，角色变化后旧授权失效 |
-| [ ] | M4-3 | SDK / Go · 后端插件 | M4-2 | 版本清单、配置校验、Webhook 出站限制、隔离 Worker、超时、停用与审计生效。归档可运行样例 |
-| [ ] | M4-4 | Web · 自定义视图沙箱 | M4-3 | 独立源 iframe、CSP 与受限消息通道通过隔离测试。宿主凭据不可见，插件故障不阻断标准页 |
-| [ ] | M4-5 | 平台 · 发布验收 | M4-1 至 M4-4、M4-6 | Helm 模板和测试部署通过。演练迁移、回退、备份恢复、密钥轮换、告警与降级。归档生产部署和插件开发指南 |
-| [ ] | M4-6 | Python / Go · 异步导出 | M3-4、M4-2 | 按资源限制切换异步任务。验证队列重复投递、进程中断、重试上限、权限撤销、文件过期与清理。复杂格式用模板白名单 |
+| [x] | M4-1 | Web · [可视化配置器](./guides/visual-configurator.md) | M2-4 | 扩展受限 Patch，支持列顺序、显隐与控件映射，保存经预览审批并可回退 |
+| [x] | M4-2 | Go · [字段、行策略与双人审批](./guides/policies-and-approval.md) | M3-6 | 字段读写、脱敏及行过滤覆盖 CRUD、问答、导出、插件。双人模式拒绝自批，角色变化后旧授权失效 |
+| [x] | M4-3 | SDK / Go · [后端插件](./guides/backend-plugins.md) | M4-2 | 版本清单、配置校验、Webhook 出站限制、隔离 Worker、超时、停用与审计生效。归档可运行样例 |
+| [x] | M4-4 | Web · [自定义视图沙箱](./guides/view-sandbox.md) | M4-3 | 独立源 iframe、CSP 与受限消息通道通过隔离测试。宿主凭据不可见，插件故障不阻断标准页 |
+| [x] | M4-5 | 平台 · [发布验收](./guides/production-deployment.md) | M4-1 至 M4-4、M4-6 | Helm 模板和测试部署通过。演练迁移、回退、备份恢复、密钥轮换、告警与降级。归档生产部署和插件开发指南 |
+| [x] | M4-6 | Python / Go · [异步导出](./guides/async-export.md) | M3-4、M4-2 | 按资源限制切换异步任务。验证队列重复投递、进程中断、重试上限、权限撤销、文件过期与清理。复杂格式用模板白名单 |
+
+### M5 · 后台用户与权限管理
+
+执行 [M5 开发进度表](./m5-user-permissions.md)，从 M5-01 开始。任务状态、前置依赖、验收用例及执行证据统一在该表维护。
 
 ## 3. 放行与风险控制
 
@@ -117,4 +131,28 @@
 | 2026-12-22 M2-3 联调 | 无头 Chrome、Web 生产构建、BFF、Docker Compose 独立 Go Core、PostgreSQL 16 和 Redis，按[工作区指南](./guides/web-workspace.md)验证客户流程 | 两轮空库跑通登录、文件导入、审批建表、记录新增和编辑、刷新会话、驳回、v2 停用公司字段、回退发布 v3、原值恢复、删除和退出。验证 390 像素视口。真实只读账号和第二资源留给 M2-4 |
 | 2026-12-22 M2-4 | 基线 `dfc8170`，含本地 M2-1 至 M2-3 改动。Windows、Node 24.19.0、pnpm 10.17.0，执行 `pnpm install --offline --frozen-lockfile`、工作区 `build`、`typecheck`、`test`、`validate:examples` 和 `node scripts/check-compose.mjs` | 构建、类型检查、Compose 和两套样例通过。Web 15/15、UI 10/10、BFF 7/7、Schema 34/34、契约文件检查 1/1，SDK 占位测试不计入。[双资源回归](../apps/web/test/dual-resource.test.tsx)验证切换后筛选与表单隔离，权限收窄后清除旧数据和动作 |
 | 2026-12-22 M2-4 联调 | 执行 [`pnpm run test:dual`](../examples/demos/dual-resource/) ，无头 Chrome、Docker Compose、Nginx、BFF、Go Core、PostgreSQL 16 和 Redis。AI 服务未启动 | 两资源从 Data 导入、审批到 CRUD 均通过。订单 View 和 Action 与静态样例一致，金额、日期、状态筛选及排序通过。重复单号返回 409，负金额返回 422。切换真实只读账号后，客户手机号与两个资源的写动作不可见。6 次直接写入均返回 403 并通过请求 ID 匹配到拒绝审计，记录和行版本未变 |
-| 后续 | M0-3、M3-1 | 远端 CI 和竞态检测待运行。下一项为会话、目录与路由，验证受限委托与会话归属 |
+| 2026-12-23 M3-1 | 基线 `0ad103c`，Windows、Python 3.12.16。执行 `node scripts/contracts.mjs --check`、BFF 类型检查、Compose 配置检查、uv 锁文件检查、Ruff 和 pytest | 三端生成一致，Python 103/103 通过。Pydantic 复用共享契约。HTTP Stub 验证 OpenAI 兼容地址与模型切换、无效响应和不可用时禁止自动降级 |
+| 2026-12-23 M3-1 联调 | 两轮运行 `pnpm run test:routing`，隔离 Docker Compose、Go Core、PostgreSQL 16、Redis 和本地 FastAPI TestClient | Go 全包通过，会话归属、并发、撤权、过期和清理通过。Python 联调 31/31，[冻结用例与逐条结果](../examples/demos/ai-routing/) 30/30。第二轮核对数据库摘要和拒绝审计，7 条歧义均澄清，10 条拒绝均命中，4 次越权 RPC 均被拒，越权执行 0 |
+| 2026-12-23 M3-1a | 基线 `0ad103c` 加 M3 工作区改动，Windows、Docker Compose、Python 3.12、PostgreSQL 16、Redis 和无头 Chrome。执行契约一致性、Compose 检查、类型检查、Ruff、pytest 和 `pnpm run test:models` | Go 全包、Web 18/18、BFF 11/11、Python 106/106、路由联调 31/31 通过。[浏览器联调](../scripts/model-browser.mjs)保存两个配置、测试连接、替换密钥、切换默认、重启 Core、清空、启停和删除。只读用户读写和测试均被拒绝，错误脱敏、日志及审计检查通过 |
+| 2026-12-23 M3-1a 切换证据 | 本地模拟接口 `http://127.0.0.1:18765`，逐次核对路径和请求体的模型 ID | 选择 a 后请求 `/a/v1/chat/completions`，切换 b 后立即请求 `/b/v1/chat/completions`，Core 重启后仍为 b。b 配置 ID `3dbcc2fa-150c-4643-a716-a6cd0820800a`，版本 2。首次复验因重启后临时 gRPC 端口变化失败，脚本改为每次读取当前端口后全程通过。清空默认后返回 503，无额外出站请求 |
+| 2026-12-23 M3-1a 旧卷升级 | 本地原有 Compose 项目首次启动复用旧迁移容器，Core 不健康，检查发现缺少会话与模型表。显式构建并重建迁移及应用容器，保留 PostgreSQL 和 Redis | 迁移退出码 0，确认 `sys_ai_sessions` 和 `sys_models` 均存在，Core 健康，Web 首页与 Python 健康接口均返回 200。已更新[本地升级排查](./guides/local-debug.md) |
+| 2026-12-23 M3-1a 真实路由 | `pnpm run eval:routing`，默认 Gemini 配置版本 4，测试账号和样例表，禁用自动重试 | [逐条结果](../examples/demos/ai-routing/gemini-20261223.md)首次尝试 27/30，Q07、C01、C03 遇到 503，分批补测后 30/30。13 条由模型判定，17 条由本地规则澄清或拒绝。成功响应上报 4252 tokens |
+| 2026-12-23 M3-2 | 基线 `0ad103c` 加工作区改动。三端契约一致、BFF 类型检查、Ruff、Python 169/169、Go 全包和 `pnpm run test:generation` 通过 | 首轮并行测试库因时间戳重名，另有鉴权用例超时。换用随机库名、降低并行度后全包通过。固定响应依次触发结构、跨层、Core 拒绝，第 4 次成功。修复耗尽后澄清。核对重复提交、撤权、过期序号和无效提案不落库 |
+| 2026-12-23 M3-2 真实生成 | `pnpm run eval:generation`，与路由实测相同的 Gemini 配置，独立 Docker 项目和预演库 | [两条生成结果](./guides/generation.md)首次均通过。新建供应商 Data 和新增客户渠道字段 Patch 分别耗时 2719 和 3531 毫秒，上报 597 和 711 tokens。仅在隔离库保存两份 pending 提案，未审批，未改变业务表和发布版本 |
+| 2026-12-23 M3-2 回归与部署 | `pnpm run test:models` 及本地开发环境 Core、Python 镜像更新 | Go 全包、路由联调 31/31、浏览器模型切换与权限回归通过。Core 健康，Web 和 AI 健康检查返回 200。OpenAPI 已包含 generate，已选 Gemini 配置仍为第 4 版 |
+| 2026-12-23 M3-3 | 基线 `0ad103c` 加工作区改动，Windows、Node 22.23.5、Go 1.24.5、Python 3.12。执行 `node scripts/contracts.mjs --check`、`pnpm run build`、`typecheck`、`test`、`validate:examples`、`node scripts/check-compose.mjs`、Ruff 与 Python 常规单测 | 三端契约一致，工作区构建、类型检查、单测（含 Web 18/18）、样例与 Compose 校验通过。Ruff 0 错误，Python 常规测试 188/188 通过。`QueryService` 与 `query` 委托边界、计划编译、权限优先于语义检查及展示卡单测通过 |
+| 2026-12-23 M3-3 联调 | 执行 `pnpm run test:chatbi` 与 `pnpm run test:routing`，隔离 Docker Compose、Go Core、PostgreSQL 16（含 `forma_readonly`）、Redis 和 FastAPI TestClient | Go 全包集成测试通过（含 `internal/readquery` 验证 `forma_readonly` 只读与隔离、500 行截断、超时、撤权与审计）。[ChatBI 联调](./guides/chatbi.md)对账通过：柱状图（2 次语义修复后第 3 次成功，排除软删除行，枚举中文标签正确）、指标卡（已付款订单 2 笔、总额 `2000.75`）、表格明细；3 次语义耗尽返 `clarify`；只读账号访问未授权 `phone` 首轮即返 403 且 0 次重试并命中审计；零提案和版本变更。M3-1 路由回归 31/31 通过。真实模型 `eval:chatbi` 尚未运行 |
+| 2026-12-23 M3-4 | 基线 `0ad103c` 加工作区改动，Windows、Node 22.23.5、Go 1.24.5、Python 3.12。执行 `node scripts/contracts.mjs --check`、`pnpm run build`、`typecheck`、`test`、`validate:examples`、`node scripts/check-compose.mjs`、Ruff 与 Python 常规单测 | 三端契约一致，构建与类型检查通过。Web 19/19、BFF 12/12、UI 10/10、Schema 34/34、契约文件检查 1/1，Ruff 0 错误，Python 常规测试 194/194 通过（0 警告）。覆盖导出委托绑定、公式样式字面量单元格、0/5000/5001 边界、中途取消与临时文件清理及 Web 工具栏导出按钮 |
+| 2026-12-23 M3-4 联调 | 执行 `pnpm run test:export`，隔离 Docker Compose 启动 `postgres`、`redis`、`core-engine`、`ai-orchestrator` 与 `bff`，运行 Go 全包集成测试与 [export_smoke.py](../services/ai-orchestrator/tests/export_smoke.py) | Go 全包集成测试通过（含 `internal/exportsvc` 验证只读事务、委托篡改拒绝、逐列权限拒绝、5000/5001 边界与中途取消）。BFF → Python → Go Core 端到端通过：审批固化 `export_excel` / `export_orders`、按筛选导出（排除软删除行，5 列中文表头顺序匹配，`=SUM(A1:A2)` 保持 `inlineStr` 无 `<f>` 公式节点）、0 行仅表头、5000 行完整同步文件、5001 行返 `422 EXPORT_LIMIT_EXCEEDED`、无权/缺敏感列权限返 403 且审计落库、容器临时目录 0 文件残留 |
+| 2026-12-23 M3-5 | 基线 `0ad103c` 加工作区改动，Windows、Node 22.23.5、pnpm 10.17.0。执行工作区 `build`、`typecheck`、`test` 与 Ruff | 全包构建与类型检查通过。Web 21/21（含 [copilot.test.tsx](../apps/web/test/copilot.test.tsx)）、BFF 13/13（含 Copilot SSE、可信提案读取、同键回放幂等、409 冲突、断流查询与取消中止上游）、UI 10/10、Schema 34/34、Ruff 0 错误。Web 生产构建 `CopilotPanel` 独立分包 gzip 5.91 kB，`ProposalReview` 共享分包 gzip 2.88 kB |
+| 2026-12-23 M3-5 联调 | 执行 `pnpm run test:copilot`，隔离 Docker Compose 启动全部 6 个服务（`postgres`、`preview-postgres`、`redis`、`core-engine`、`ai-orchestrator`、`bff`、`web` Nginx）+ 无头 Chrome | Go 全包集成测试通过。[浏览器 E2E](../scripts/copilot-browser.mjs) 全程通过：经 Nginx + BFF SSE 展示只读统计柱状图（`已成交`、`潜在客户`，零提案）；对话生成挂载导出按钮提案并在复用 `ProposalReview` 中人工确认升至 v2，切回客户页可见“导出 Excel”按钮；同 `Idempotency-Key` 重连回放 0 次额外模型调用且 `GET /turns/:key` 可查回完整结果；只读账号可查询、变更被拒且零提案 |
+| 2026-12-23 M3-6 固定回归 | 执行 `pnpm run test:mvp`（[`scripts/mvp-walkthrough.mjs`](../scripts/mvp-walkthrough.mjs)），隔离 Docker Compose 启动全部 6 服务 + 迁移 + 无头 Chrome，使用确定性本地模型 Stub | 全程 1 分 14 秒一次通过。Go 全部 12 个测试包（并发建表、3 秒锁超时、DDL 失败回滚、`readquery`、`exportsvc` 等）通过；[7 步客户管理剧本](../examples/demos/customer-crm-walkthrough.md)与全部故障用例通过：v0 预演不建表→驳回→重提批准 v1（重复确认幂等）→CRUD/编辑/软删/409 冲突→ChatBI 只读柱状图对账（`active:1, lead:1`）→对话挂载 `export_excel`（0 DDL）+ SSE 断流按 ID 查回并批准升 v2→重登筛选导出 5 列中文表头 XLSX 仅含甲（只读用户按钮隐藏、直连导出 403、查询手机号被拒）→0/5000/5001 导出边界与 `=SUM(A1:A2)`/`+1+1` 字面量字符串（0 临时文件残留）→回退 v1 发布 v3 且旧 v2 提案返 409 并命中审计→停用 Redis 刷新仍读取 v3。详见 [MVP 验收报告与操作手册](../examples/demos/mvp-acceptance/) |
+| 2026-12-23 M3-6 真实试跑 | 执行 `pnpm run eval:mvp`，隔离 Docker Compose 复用默认官方模型 `gemini-4-hydrogen`（ID `b337a88d-7f61-497e-8579-db0c9cf1f2b4`，版本 4） | 4 个批次如实归档于 [MVP 验收报告](../examples/demos/mvp-acceptance/)：步骤 1（建表提案）、步骤 2（驳回、重提批准 v1、幂等重放）、步骤 3（CRUD/409）、步骤 4（UI 只读统计柱状图 `活跃:1, 潜在客户:1`）均经真实模型验证通过；发现步骤 1 原始提示词未明示字段权限时模型未自动给 `phone` 写入 `permissionKey`；后续步骤 5–7 因上游 Gemini 兼容接口连续返回 HTTP 503 停止重试，待上游稳定后可重跑 `pnpm run eval:mvp` 补齐 |
+| 2026-12-24 M4-1 | 基线 `0ad103c` 加工作区改动，Windows、Node 22.23.5、pnpm 10.17.0、Go 1.24.5、Python 3.12。执行工作区 `build`、`typecheck`、`test`、`check:contracts`、`validate:examples`、Go 契约/注册表/提案单测与 Python Ruff/单测 | 扩展 `reorder_view_columns` 与 `upsert_form_field` 受限 Patch，三端契约与 JSON Schema 同步通过。Schema 39/39、Web 24/24（含 [configurator.test.tsx](../apps/web/test/configurator.test.tsx)）、BFF 13/13、UI 10/10、Python 84/84（Ruff 0 错误）、Go 契约/注册表/提案单测全部通过。Web 生产构建 `ViewConfigurator` 独立懒加载分包 gzip 5.24 kB |
+| 2026-12-24 M4-1 联调 | 执行 `pnpm run test:configurator`（[`scripts/configurator-browser.mjs`](../scripts/configurator-browser.mjs)），隔离 Docker Compose 无模型启动 `postgres`、`preview-postgres`、`redis`、`core-engine`、`bff`、`web` Nginx + 无头 Chrome | 1 分 0 秒全程通过：Go `internal/contracts`、`internal/registry`、`internal/proposal` 实库集成测试通过；浏览器中从「配置视图」上移 `所属公司` 至首列、隐藏 `创建时间`、将 `所属公司` 表单控件切换为 `textarea`（跨 2 列），经可信审批卡（0 SQL、视图含 `调整顺序` 差异）人工确认升至 v2 并实时生效；从配置器直接回退至 v1 发布 v3，列序、可见性与 `<input>` 控件完整恢复且业务数据保留；切换只读账号隐藏入口且直连 `POST /api/proposals` 返 403 |
+| 2026-12-24 M4-2 | 基线 `0ad103c` 加工作区改动，Go 1.24.5、PostgreSQL 16、Redis 7.4。执行 `go vet -mod=readonly ./...`、`go test -mod=readonly -count=1 ./...` 与 `pnpm run test:policies`（[`scripts/policy-integration.mjs`](../scripts/policy-integration.mjs)） | [0007_policies.sql](../services/core-engine/migrations/0007_policies.sql) 与 [gateway 统一策略引擎](../services/core-engine/internal/gateway/fine_policy.go) 全量通过 Go 全部 12 个测试包实库集成测试（53 秒）。[fine_policy_test.go](../services/core-engine/internal/gateway/fine_policy_test.go)、[policy_integration_test.go](../services/core-engine/internal/crud/policy_integration_test.go) 与 [two_person_test.go](../services/core-engine/internal/proposal/two_person_test.go) 验证：字段读写与 SQL 层确定性脱敏（`phone` 脱敏为 `139****0001`，禁止筛选/排序/分组防 Oracle 泄露）、参数化行过滤横跨 Registry、CRUD（含写入前校验与更新防越界逃逸）、ChatBI、同步导出及插件授权边界 `AuthorizePluginData`；双人模式拒绝提案人自批（返 `PermissionDenied` 且落审计不建表）、第二审批人批准升 v1；`SetUserRoles` 原子更新角色并递增 `auth_version`，使旧人类 JWT 与全部旧问答/导出委托令牌立即返 `Unauthenticated` |
+| 2026-12-24 M4-3 | 基线 `0ad103c` 加工作区改动，Node 22.23.5、Go 1.24.5、PostgreSQL 16、Redis 7.4。执行 `@forma-ai/plugin-sdk` 构建/类型检查/测试、`go vet ./...` 与 `pnpm run test:policies` | [`@forma-ai/plugin-sdk`](../packages/plugin-sdk/) 4/4 通过（取代原占位测试）。[0008_plugins.sql](../services/core-engine/migrations/0008_plugins.sql) 与 [internal/plugins](../services/core-engine/internal/plugins/) 通过 Go 全部 13 个包实库集成验收（43 秒）：覆盖精确 semver 清单校验、配置契约与 `secretRef` 拒绝明文凭据、新装默认 `disabled`、停用拒绝、隔离 Node 子进程运行 [customer-sync 样例](../examples/plugins/customer-sync/)（清空宿主敏感环境变量、按 M4-2 脱敏与行过滤读取 2 条记录）、250 ms 硬超时强杀返 `DeadlineExceeded`、Webhook 出站 SSRF/私网/元数据 IP/重定向拦截与 HMAC-SHA256 签名投递，以及 9 条对应 `sys_audit_logs` 审计核对 |
+| 2026-12-24 M4-4 | 基线 `0ad103c` 加工作区改动，Node 22.23.5、pnpm 10.17.0、桌面版无头 Chrome。执行全工作区 `build`、`typecheck`、`test` 与 `pnpm run test:sandbox`（[`scripts/sandbox-browser.mjs`](../scripts/sandbox-browser.mjs)） | [`@forma-ai/plugin-sdk`](../packages/plugin-sdk/) 5/5、Web 27/27（含 [sandbox.test.tsx](../apps/web/test/sandbox.test.tsx)）全部通过；`PluginViewSandbox` 独立懒加载分包 gzip 3.86 kB。真实 Chrome 隔离 E2E 验证：[customer-kanban 样例](../examples/plugins/customer-kanban/)在 `sandbox="allow-scripts"` 不透明源下正常渲染脱敏客户卡片并回传合法 `select_record`；恶意探针访问宿主 `window.parent.document.cookie`、`document.cookie`、`localStorage` 与 `fetch(host + '/api/secret')` 全部被隔离/CSP `connect-src 'none'` 阻断（0 泄露请求），伪造 `channelId` 与 `forma:plugin:get_token` 消息均被拦截；崩溃插件触发自动隔离提示且标准数据表不受影响 |
+| 2026-12-24 M4-6 | 基线 `0ad103c` 加工作区改动，Go 1.24.5、Python 3.12、PostgreSQL 16、Redis 7.4。执行 `go vet -mod=readonly ./...`、`pnpm run test:policies`（全 14 个 Go 包实库集成）、Python `ruff check app tests` 与 `pytest -q` | [0009_async_export.sql](../services/core-engine/migrations/0009_async_export.sql)、[internal/asyncjobs](../services/core-engine/internal/asyncjobs/) 与 [templates.py](../services/ai-orchestrator/app/data_worker/templates.py) / [async_export.py](../services/ai-orchestrator/app/data_worker/async_export.py) 全部通过验收：Go 全部 14 个测试包（含 `migrations` 0009 与 `internal/asyncjobs` 完整实库用例）40 秒通过，Python Ruff 0 错误、全量 `pytest` 208/208 通过。覆盖超阈值（`>5000`）与复杂模板切换、`sys_async_jobs`+`sys_outbox` 同事务入队与幂等去重、队列重复投递拦截（`ErrAlreadyLeased`/`ErrAlreadyTerminal`）、Worker 中断租约超时接管与过期执行者栅栏（`ErrLeaseLost`）、显式/崩溃重试上限转 `failed`、排队中与完成后下载前双重撤权（含 M4-2 字段策略撤权）、文件过期拒绝与物理文件清理、3 套白名单模板零公式（0 `<f>` 节点）及 SHA-256 完整性校验 |
+| 2026-12-24 M4-5 | 基线 `0ad103c` 加工作区改动，Node 22.23.5、pnpm 10.17.0、Go 1.24.5、Python 3.12（PyYAML 6.0.5）、Docker 28.3.2。执行 `pnpm run check:contracts`、`build`、`typecheck`、`test`、`node scripts/check-compose.mjs`、`pnpm run check:helm` 与 `pnpm run test:release`（[`scripts/release-acceptance.mjs`](../scripts/release-acceptance.mjs)） | [Helm Chart](../deploy/helm/forma/)（`migrate` pre-install/pre-upgrade Hook、4 服务 Deployment/Service、Ingress SSE 关闭缓冲、PDB、NetworkPolicy 与 5 条 PrometheusRule 告警）通过 `check-helm.mjs`（本机无 `helm` 二进制，由 Go 真实 `text/template` 引擎渲染 + PyYAML 6.0.5 严格解析全部 18 份 K8s 清单并验证最小凭据边界与非 root/seccomp 安全基线；装有 `helm` 时自动切 `helm lint/template --strict`）。全工作区契约/构建/类型检查/单测（Web 27/27、BFF 13/13、UI 10/10、Schema 39/39、SDK 5/5）与 Compose 边界检查全部通过。`pnpm run test:release` 在 58.8 秒内一次通过 6 项实库运维演练：① 全栈部署与 9 份迁移幂等重跑；② `customers` v1→v2 停用 `company`→回退发布 v3 并保留原值；③ `pg_dump -Fc` 全量备份→破坏性 `DROP SCHEMA`→`pg_restore` 完整恢复（实测发现 `--no-owner` 会破坏 `app_data` 归属 `forma_core` 的权限边界，已修正并记入 SOP）；④ `JWT_ED25519_SEED`/`CORE_BFF_KEY`/`CORE_AI_KEY` 轮换使旧会话立即 401、重登恢复；⑤ PG 停机触发 `/readyz` 503 告警探针与重启恢复；⑥ Redis 停机降级直读 PG（CRUD 200）及 AI 停机返回 502/503 + SSE error 而 CRUD 写入 201 不中断。已归档[生产部署指南](./guides/production-deployment.md)与[插件开发指南](./guides/plugin-development.md) |
+| 后续 | M0-3（可选） | M1 至 M4 全部实施里程碑（含 M4-1 至 M4-6）均已完成并归档自动化验收。待在具备对应环境时补充：本机/CI 原生 `helm lint`/`template`、GitHub Actions 远端 CI、Go `-race` 竞态检测与 M3-6 真实模型步骤 5–7 补测 |

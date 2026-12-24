@@ -36,7 +36,7 @@ const listQuery = z.object({
   filters: z.string().default('[]'),
 }).strict().refine((q) => !q.sortDir || q.sortField, { path: ['sortDir'] });
 
-function encodeFilters(raw: string): Uint8Array {
+export function encodeFilters(raw: string): Uint8Array {
   let value: unknown;
   try {
     value = JSON.parse(raw);

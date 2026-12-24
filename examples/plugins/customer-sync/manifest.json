@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "pluginKey": "customer-sync",
+  "version": "1.0.0",
+  "kind": "worker",
+  "displayName": "客户状态汇总同步",
+  "description": "在隔离低权限 Worker 进程中读取当前用户有权访问且已脱敏的客户记录，按状态汇总并输出同步摘要。",
+  "entryPoint": "worker.mjs",
+  "capabilities": ["read_records"],
+  "timeoutMs": 3000,
+  "maxMemoryMb": 128,
+  "configSchema": {
+    "tagPrefix": {
+      "type": "string",
+      "required": true,
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "apiTokenRef": {
+      "type": "string",
+      "required": true,
+      "secretRef": true
+    },
+    "simulateDelayMs": {
+      "type": "number",
+      "required": false,
+      "min": 0,
+      "max": 10000
+    }
+  }
+}

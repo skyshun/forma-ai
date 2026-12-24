@@ -1,6 +1,12 @@
-"""Structural validation plus the proposal refinements not encoded in Draft 7."""
+"""Pydantic adapters over the shared Draft 7 contracts and proposal refinements."""
 
-from jsonschema import Draft7Validator, FormatChecker
+import json
+from functools import cache
+from pathlib import Path
+from typing import ClassVar, Self
+
+from jsonschema import Draft7Validator, FormatChecker, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 def check_names(value):
@@ -11,7 +17,9 @@ def check_names(value):
         return
     if value.get("type") == "enum" and not value.get("validation", {}).get("enumOptions"):
         raise ValueError("enumOptions required")
-    names = [item["name"] for item in value.get("fields", []) if "name" in item]
+    names = [
+        item["name"] for item in value.get("fields", []) if isinstance(item, dict) and "name" in item
+    ]
     if len(names) != len(set(names)):
         raise ValueError("duplicate field")
     for key, item in value.items():
@@ -33,6 +41,10 @@ def check_names(value):
 
 def validate(name, schema, payload):
     Draft7Validator(schema, format_checker=FormatChecker()).validate(payload)
+    _refine(name, payload)
+
+
+def _refine(name, payload):
     check_names(payload)
     if name == "rollback-proposal-input" and payload["targetRevision"] >= payload["baseRevision"]:
         raise ValueError("targetRevision must precede baseRevision")
@@ -50,6 +62,12 @@ def validate(name, schema, payload):
                 or data["resource"] != payload["resource"]
             ):
                 raise ValueError("invalid creation baseline")
+        if op["op"] == "reorder_view_columns":
+            order = op["fields"]
+            if len(order) != len(set(order)):
+                raise ValueError("duplicate column in reorder_view_columns")
+            if any(name.startswith(("sys_", "pg_")) for name in order):
+                raise ValueError("reserved identifier")
         if op["op"] == "mount_action":
             action = op["action"]
             handler = action["handler"]
@@ -66,3 +84,92 @@ def validate(name, schema, payload):
                 or action["permission"] != f"app:{payload['resource']}:{verb}"
             ):
                 raise ValueError("invalid action permission")
+
+
+@cache
+def _validator(name: str) -> Draft7Validator:
+    # Docker copies the contracts next to app/. Source checkouts use the repository root.
+    service = Path(__file__).resolve().parents[1]
+    root = service if (service / "contracts").is_dir() else service.parents[1]
+    path = root / "contracts" / "json-schema" / f"{name}.json"
+    return Draft7Validator(json.loads(path.read_bytes()), format_checker=FormatChecker())
+
+
+class _Contract(BaseModel):
+    # The shared schema rejects unknown keys. Keep validated, untyped properties intact.
+    model_config = ConfigDict(strict=True, extra="allow", hide_input_in_errors=True)
+    contract: ClassVar[str]
+    resource: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_contract(cls, value):
+        try:
+            _validator(cls.contract).validate(value)
+            _refine(cls.contract, value)
+        except ValidationError:
+            raise ValueError(f"invalid {cls.contract}") from None
+        return value
+
+
+class DataField(BaseModel):
+    model_config = ConfigDict(strict=True, extra="allow")
+    name: str
+    label: str
+    type: str
+    permission_key: str | None = Field(default=None, alias="permissionKey")
+    system_managed: bool = Field(default=False, alias="systemManaged")
+
+
+class DataSchema(_Contract):
+    contract = "data-schema"
+    revision: int
+    display_name: str = Field(alias="displayName")
+    fields: list[DataField]
+
+
+class ViewSchema(_Contract):
+    contract = "view-schema"
+    revision: int
+    columns: list[dict]
+
+
+class ActionSchema(_Contract):
+    contract = "action-schema"
+    revision: int
+    actions: list[dict]
+
+
+class CreateProposalInput(_Contract):
+    contract = "create-proposal-input"
+    base_revision: int = Field(alias="baseRevision")
+    summary: str
+    operations: list[dict]
+
+
+class ResourceSchemas(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
+    resource: str
+    revision: int = Field(gt=0)
+    data: DataSchema
+    view: ViewSchema
+    action: ActionSchema
+
+    @model_validator(mode="after")
+    def check_snapshot(self) -> Self:
+        for layer in (self.data, self.view, self.action):
+            if layer.resource != self.resource or layer.revision != self.revision:
+                raise ValueError("inconsistent registry snapshot")
+        return self
+
+
+def validate_resource(
+    resource: str, revision: int, data: bytes, view: bytes, action: bytes
+) -> ResourceSchemas:
+    return ResourceSchemas(
+        resource=resource,
+        revision=revision,
+        data=DataSchema.model_validate_json(data),
+        view=ViewSchema.model_validate_json(view),
+        action=ActionSchema.model_validate_json(action),
+    )

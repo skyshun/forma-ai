@@ -3,10 +3,10 @@ package testdb
 
 import (
 	"context"
-	"fmt"
+	"crypto/rand"
 	"os"
+	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -29,7 +29,8 @@ func New(t *testing.T) *pgx.Conn {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("forma_migration_test_%d", time.Now().UnixNano())
+	// Separate go test processes can observe the same clock tick on Windows.
+	name := "forma_migration_test_" + strings.ToLower(rand.Text())
 	exec(t, admin, "CREATE DATABASE "+name)
 	t.Cleanup(func() {
 		defer admin.Close(context.Background())
@@ -47,6 +48,8 @@ func New(t *testing.T) *pgx.Conn {
 	exec(t, db, `CREATE SCHEMA forma_sys; CREATE SCHEMA app_data AUTHORIZATION forma_core;
  GRANT USAGE ON SCHEMA forma_sys TO forma_core;
  ALTER DEFAULT PRIVILEGES IN SCHEMA forma_sys GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO forma_core;
- ALTER DEFAULT PRIVILEGES IN SCHEMA forma_sys GRANT USAGE, SELECT ON SEQUENCES TO forma_core`)
+ ALTER DEFAULT PRIVILEGES IN SCHEMA forma_sys GRANT USAGE, SELECT ON SEQUENCES TO forma_core;
+ GRANT USAGE ON SCHEMA app_data TO forma_readonly;
+ ALTER DEFAULT PRIVILEGES FOR ROLE forma_core IN SCHEMA app_data GRANT SELECT ON TABLES TO forma_readonly`)
 	return db
 }

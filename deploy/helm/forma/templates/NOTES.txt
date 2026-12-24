@@ -1,0 +1,16 @@
+Forma {{ .Chart.AppVersion }} has been deployed to namespace {{ .Release.Namespace }}.
+
+1. Verify pre-upgrade migration completed cleanly:
+   kubectl -n {{ .Release.Namespace }} get jobs -l app.kubernetes.io/component=migrate
+
+2. Verify core-engine, bff, ai-orchestrator, and web pods are Ready:
+   kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+3. Verify readiness probes:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "forma.fullname" . }}-core-engine 8080:{{ .Values.coreEngine.service.httpPort }}
+   curl -sf http://127.0.0.1:8080/readyz
+
+4. Security checklist:
+   - Ensure {{ .Values.secrets.existingSecret }} is managed via Vault / External Secrets.
+   - Only core-engine receives JWT_ED25519_SEED, CORE_MODEL_KEY, and database credentials.
+   - BFF and AI Orchestrator receive only their scoped service keys and zero database credentials.

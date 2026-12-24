@@ -68,6 +68,16 @@ func (v *Validator) Validate(payload object) error {
 					return fmt.Errorf("operations[%d]: invalid create", i)
 				}
 			}
+			if op["op"] == "reorder_view_columns" {
+				seen := map[string]bool{}
+				for _, rawField := range op["fields"].([]any) {
+					name := rawField.(string)
+					if seen[name] || strings.HasPrefix(name, "sys_") || strings.HasPrefix(name, "pg_") {
+						return fmt.Errorf("operations[%d]: invalid column order", i)
+					}
+					seen[name] = true
+				}
+			}
 			if op["op"] == "mount_action" {
 				action := op["action"].(object)
 				h := action["handler"].(object)

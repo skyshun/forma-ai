@@ -1,0 +1,64 @@
+{{- if .Values.monitoring.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "forma.fullname" . }}-alerts
+  labels:
+    {{- include "forma.labels" . | nindent 4 }}
+    {{- with .Values.monitoring.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: forma.availability
+      rules:
+        - alert: FormaCoreNotReady
+          expr: kube_pod_status_ready{condition="true",pod=~"{{ include "forma.fullname" . }}-core-engine-.*"} == 0
+          for: {{ .Values.monitoring.prometheusRule.coreReadyFor }}
+          labels:
+            severity: critical
+            service: core-engine
+          annotations:
+            summary: "Forma core-engine readiness probe (/readyz) is failing"
+            description: "core-engine Pod {{ `{{ $labels.pod }}` }} failed /readyz (PostgreSQL or Redis dependency unhealthy). Verify DB/Redis connectivity and failover."
+        - alert: FormaBffUnavailable
+          expr: sum(kube_deployment_status_replicas_available{deployment="{{ include "forma.fullname" . }}-bff"}) < 1
+          for: 1m
+          labels:
+            severity: critical
+            service: bff
+          annotations:
+            summary: "Forma BFF has zero available replicas"
+            description: "No healthy BFF Pods are available to serve REST/SSE traffic."
+        - alert: FormaAiOrchestratorDegraded
+          expr: sum(kube_deployment_status_replicas_available{deployment="{{ include "forma.fullname" . }}-ai-orchestrator"}) < 1
+          for: 2m
+          labels:
+            severity: warning
+            service: ai-orchestrator
+          annotations:
+            summary: "Forma AI Orchestrator unavailable (CRUD unaffected)"
+            description: "AI chat, generation, and export worker are degraded. Standard CRUD continues operating directly via BFF -> core-engine."
+        - alert: FormaMigrationJobFailed
+          expr: kube_job_status_failed{job_name=~"{{ include "forma.fullname" . }}-migrate-.*"} > 0
+          for: 0m
+          labels:
+            severity: critical
+            service: migrate
+          annotations:
+            summary: "Forma pre-upgrade migration job failed"
+            description: "Check job logs before retrying upgrade; core-engine startup is halted until migrations are current."
+        - alert: FormaHighHttp5xxRate
+          expr: |
+            sum(rate(nginx_ingress_controller_requests{status=~"5..",ingress="{{ include "forma.fullname" . }}"}[5m]))
+            /
+            clamp_min(sum(rate(nginx_ingress_controller_requests{ingress="{{ include "forma.fullname" . }}"}[5m])), 1)
+            > {{ .Values.monitoring.prometheusRule.high5xxRatio }}
+          for: 5m
+          labels:
+            severity: warning
+            service: gateway
+          annotations:
+            summary: "Forma Ingress 5xx error ratio exceeded threshold"
+            description: "5xx ratio exceeded {{ .Values.monitoring.prometheusRule.high5xxRatio }} over 5m."
+{{- end }}
