@@ -1,0 +1,261 @@
+{
+  "$ref": "#/definitions/AdminUserMutationInput",
+  "definitions": {
+    "AdminUserMutationInput": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "create"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "maxLength": 254
+                },
+                "displayName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "password": {
+                  "type": "string",
+                  "minLength": 12,
+                  "maxLength": 72
+                },
+                "roleCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{1,48}$"
+                  },
+                  "maxItems": 20,
+                  "default": []
+                }
+              },
+              "required": [
+                "email",
+                "displayName",
+                "password"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "update_profile"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "displayName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "expectedVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "displayName",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "set_status"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "disabled"
+                  ]
+                },
+                "expectedVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reauthToken": {
+                  "type": "string",
+                  "minLength": 16,
+                  "maxLength": 256
+                }
+              },
+              "required": [
+                "status",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "reset_password"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "newPassword": {
+                  "type": "string",
+                  "minLength": 12,
+                  "maxLength": 72
+                },
+                "expectedVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reauthToken": {
+                  "type": "string",
+                  "minLength": 16,
+                  "maxLength": 256
+                }
+              },
+              "required": [
+                "newPassword",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "assign_roles"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "roleCodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{1,48}$"
+                  },
+                  "maxItems": 20
+                },
+                "expectedVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "roleCodes",
+                "expectedVersion"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "change_privileged_role"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "roleCode": {
+                  "type": "string",
+                  "enum": [
+                    "super_admin",
+                    "admin"
+                  ]
+                },
+                "operation": {
+                  "type": "string",
+                  "enum": [
+                    "grant",
+                    "revoke"
+                  ]
+                },
+                "expectedVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reauthToken": {
+                  "type": "string",
+                  "minLength": 16,
+                  "maxLength": 256
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 256
+                }
+              },
+              "required": [
+                "roleCode",
+                "operation",
+                "expectedVersion",
+                "reauthToken",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "payload"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

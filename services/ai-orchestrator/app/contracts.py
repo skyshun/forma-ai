@@ -147,6 +147,73 @@ class CreateProposalInput(_Contract):
     operations: list[dict]
 
 
+_ADMIN_PERM_PREFIXES = (
+    "sys:super_admin:",
+    "sys:user:",
+    "sys:role:",
+    "sys:policy:",
+    "sys:audit:",
+    "sys:model:",
+)
+
+
+class _JsonSchemaContract(BaseModel):
+    model_config = ConfigDict(strict=True, extra="allow", hide_input_in_errors=True)
+    contract: ClassVar[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_contract(cls, value):
+        try:
+            _validator(cls.contract).validate(value)
+        except ValidationError:
+            raise ValueError(f"invalid {cls.contract}") from None
+        return value
+
+
+class AiCapabilityDeclaration(_JsonSchemaContract):
+    contract = "ai-capability-declaration"
+    capability_id: str = Field(alias="capabilityId")
+    category: str
+    resource: str
+    ai_mode: str = Field(alias="aiMode")
+    required_permissions: list[str] = Field(alias="requiredPermissions")
+    delegation_scope: str = Field(alias="delegationScope")
+
+    @model_validator(mode="after")
+    def _enforce_ai_admin_boundary(self) -> Self:
+        touches_admin = self.category == "system_admin" or any(
+            p.startswith(_ADMIN_PERM_PREFIXES) for p in self.required_permissions
+        )
+        if touches_admin:
+            if self.ai_mode not in ("forbidden", "guide_only"):
+                raise ValueError("system admin capabilities must be forbidden or guide_only for AI")
+            if self.delegation_scope != "":
+                raise ValueError("system admin capabilities cannot declare an AI delegationScope")
+        if self.ai_mode in ("forbidden", "guide_only"):
+            if self.delegation_scope != "":
+                raise ValueError("forbidden/guide_only capabilities must leave delegationScope empty")
+        elif not self.delegation_scope:
+            raise ValueError("executable AI capabilities must declare delegationScope")
+        if self.ai_mode == "read_query":
+            if (
+                not self.resource
+                or f"app:{self.resource}:read" not in self.required_permissions
+                or f"app:{self.resource}:ai_query" not in self.required_permissions
+            ):
+                raise ValueError("read_query requires both app:<resource>:read and app:<resource>:ai_query")
+            if self.delegation_scope != "query":
+                raise ValueError("read_query requires query delegationScope")
+        return self
+
+
+class MigrationPreflightReport(_JsonSchemaContract):
+    contract = "migration-preflight-report"
+    status: str
+    mode: str
+    legacy_admins: list[dict] = Field(alias="legacyAdmins")
+
+
 class ResourceSchemas(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
     resource: str

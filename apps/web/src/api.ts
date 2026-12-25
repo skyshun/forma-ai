@@ -45,11 +45,13 @@ export interface ExportDownload {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
   key?: string;
   responseType?: 'json' | 'blob' | 'stream';
+  suppressUnauthorized?: boolean;
+  suppressForbidden?: boolean;
 }
 export type Api = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
@@ -68,7 +70,10 @@ function parseFilename(header: string | null, fallback: string): string {
 }
 
 export function createApi(csrfToken = '', onExpired?: () => void, onForbidden?: () => void): Api {
-  return async <T>(path: string, { method = 'GET', body, signal, key, responseType = 'json' }: RequestOptions = {}) => {
+  return async <T>(
+    path: string,
+    { method = 'GET', body, signal, key, responseType = 'json', suppressUnauthorized = false, suppressForbidden = false }: RequestOptions = {},
+  ) => {
     if (!path.startsWith('/api/')) throw new Error('接口路径无效');
     const headers = new Headers({
       Accept: responseType === 'blob'
@@ -102,8 +107,8 @@ export function createApi(csrfToken = '', onExpired?: () => void, onForbidden?: 
     }
     const result = await response.json().catch(() => null);
     if (!response.ok) {
-      if (response.status === 401) onExpired?.();
-      if (response.status === 403) onForbidden?.();
+      if (response.status === 401 && !suppressUnauthorized) onExpired?.();
+      if (response.status === 403 && !suppressForbidden) onForbidden?.();
       const message = typeof result?.message === 'string' ? result.message : '请求失败，请稍后重试。';
       const requestId = response.headers.get('X-Request-Id') ?? '';
       throw new ApiError(response.status, message, result?.code, requestId, result?.fieldPath);

@@ -426,6 +426,679 @@ export interface ReportModelTestRequest {
 export interface ReportModelTestResponse {
 }
 
+export interface AdminUser {
+  id: string;
+  workspaceId: string;
+  email: string;
+  displayName: string;
+  /** active or disabled */
+  status: string;
+  roles: string[];
+  authVersion: string;
+  version: number;
+  /** true for super_admin or privileged administrators */
+  isProtected: boolean;
+  createdAt: string;
+}
+
+export interface ListUsersRequest {
+  query: string;
+  roleCode: string;
+  status: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ListUsersResponse {
+  users: AdminUser[];
+  total: string;
+}
+
+export interface CreateUserRequest {
+  email: string;
+  displayName: string;
+  /** Never echoed or audited. */
+  password: string;
+  /** Non-reserved roles only. */
+  roleCodes: string[];
+}
+
+export interface CreateUserResponse {
+  user: AdminUser | undefined;
+}
+
+/** Strictly profile fields only; roles, status, permissions, and password are forbidden here. */
+export interface UpdateUserProfileRequest {
+  userId: string;
+  displayName: string;
+  expectedVersion: number;
+}
+
+export interface UpdateUserProfileResponse {
+  user: AdminUser | undefined;
+}
+
+export interface SetUserStatusRequest {
+  userId: string;
+  /** active or disabled */
+  status: string;
+  expectedVersion: number;
+  /** Required when target is a protected administrator. */
+  reauthToken: string;
+}
+
+export interface SetUserStatusResponse {
+  user: AdminUser | undefined;
+}
+
+export interface ResetUserPasswordRequest {
+  userId: string;
+  /** Never echoed or audited. */
+  newPassword: string;
+  expectedVersion: number;
+  /** Required when target is a protected administrator. */
+  reauthToken: string;
+}
+
+export interface ResetUserPasswordResponse {
+  user: AdminUser | undefined;
+}
+
+/** Assigns non-reserved roles only; cannot grant or revoke super_admin or modify self. */
+export interface AssignUserRolesRequest {
+  userId: string;
+  roleCodes: string[];
+  expectedVersion: number;
+}
+
+export interface AssignUserRolesResponse {
+  user: AdminUser | undefined;
+}
+
+/** Dedicated super_admin-only endpoint for granting/revoking platform administrator roles. */
+export interface ChangePrivilegedRoleRequest {
+  targetUserId: string;
+  /** e.g. super_admin or admin */
+  roleCode: string;
+  /** grant or revoke */
+  operation: string;
+  expectedVersion: number;
+  /** One-time token bound to actor, target, operation, and version. */
+  reauthToken: string;
+  reason: string;
+}
+
+export interface ChangePrivilegedRoleResponse {
+  user: AdminUser | undefined;
+}
+
+export interface VerifyReauthRequest {
+  /** Current operator password; never logged or audited. */
+  password: string;
+  /** e.g. change_privileged_role, disable_protected_user, reset_protected_password */
+  action: string;
+  targetUserId: string;
+  expectedVersion: number;
+}
+
+export interface VerifyReauthResponse {
+  reauthToken: string;
+  expiresAt: string;
+}
+
+export interface AdminRole {
+  id: string;
+  workspaceId: string;
+  code: string;
+  name: string;
+  permissions: string[];
+  isReserved: boolean;
+  isProtected: boolean;
+  memberCount: number;
+  version: number;
+}
+
+export interface ListRolesRequest {
+}
+
+export interface ListRolesResponse {
+  roles: AdminRole[];
+}
+
+export interface CreateRoleRequest {
+  code: string;
+  name: string;
+  /** Wildcards and sys:super_admin:manage are rejected. */
+  permissions: string[];
+}
+
+export interface CreateRoleResponse {
+  role: AdminRole | undefined;
+}
+
+export interface UpdateRoleRequest {
+  roleId: string;
+  name: string;
+  permissions: string[];
+  expectedVersion: number;
+}
+
+export interface UpdateRoleResponse {
+  role: AdminRole | undefined;
+}
+
+export interface DeleteRoleRequest {
+  roleId: string;
+  expectedVersion: number;
+}
+
+export interface DeleteRoleResponse {
+}
+
+export interface PermissionItem {
+  code: string;
+  label: string;
+  /** system_admin, schema, resource, field */
+  category: string;
+  resource: string;
+  reservedOnly: boolean;
+  delegatable: boolean;
+}
+
+export interface AiCapability {
+  capabilityId: string;
+  label: string;
+  /** system_admin or business */
+  category: string;
+  resource: string;
+  actionId: string;
+  revision: number;
+  businessSummary: string;
+  /** forbidden, guide_only, read_query, controlled_export, business_proposal */
+  aiMode: string;
+  requiredPermissions: string[];
+  /** Empty for forbidden and guide_only. */
+  delegationScope: string;
+  dataScopeSummary: string;
+  denialMessage: string;
+}
+
+export interface GetPermissionCatalogRequest {
+}
+
+export interface GetPermissionCatalogResponse {
+  permissions: PermissionItem[];
+  aiCapabilities: AiCapability[];
+}
+
+export interface AuditLogEntry {
+  id: string;
+  workspaceId: string;
+  actorId: string;
+  action: string;
+  resource: string;
+  targetId: string;
+  requestId: string;
+  metadataJson: Uint8Array;
+  createdAt: string;
+  actorEmail: string;
+  actorDisplayName: string;
+  actorRoles: string[];
+}
+
+export interface ListAuditLogsRequest {
+  actorId: string;
+  action: string;
+  resource: string;
+  result: string;
+  requestId: string;
+  /** Optional UTC RFC 3339 */
+  fromTime: string;
+  /** Optional UTC RFC 3339 */
+  toTime: string;
+  page: number;
+  pageSize: number;
+  /** Optional role code filter (actor role or affected role) */
+  roleCode: string;
+}
+
+export interface ListAuditLogsResponse {
+  items: AuditLogEntry[];
+  total: string;
+}
+
+export interface ResourceFieldMeta {
+  name: string;
+  label: string;
+  /** text, longtext, integer, decimal, boolean, date, datetime, enum, json */
+  type: string;
+  permissionKey: string;
+  systemManaged: boolean;
+  deprecated: boolean;
+  enumValues: string[];
+}
+
+export interface PolicyResourceCatalog {
+  resource: string;
+  displayName: string;
+  revision: number;
+  fields: ResourceFieldMeta[];
+}
+
+export interface RoleFieldPolicy {
+  resource: string;
+  fieldName: string;
+  canRead: boolean;
+  canWrite: boolean;
+  /** none, phone, email, last4, full */
+  maskStrategy: string;
+}
+
+export interface RoleRowPolicy {
+  resource: string;
+  fieldName: string;
+  /** eq, neq, in */
+  operator: string;
+  /** JSON array of scalar values or allowed variables ($current_user_id, $current_workspace_id) */
+  valuesJson: string;
+}
+
+export interface GetRolePoliciesRequest {
+  roleId: string;
+  /** Optional filter for a single published resource. */
+  resource: string;
+}
+
+export interface GetRolePoliciesResponse {
+  role: AdminRole | undefined;
+  resources: PolicyResourceCatalog[];
+  fieldPolicies: RoleFieldPolicy[];
+  rowPolicies: RoleRowPolicy[];
+  supportedOperators: string[];
+  supportedMaskStrategies: string[];
+  supportedVariables: string[];
+}
+
+export interface ReplaceRolePoliciesRequest {
+  roleId: string;
+  resource: string;
+  fieldPolicies: RoleFieldPolicy[];
+  rowPolicies: RoleRowPolicy[];
+  expectedVersion: number;
+}
+
+export interface ReplaceRolePoliciesResponse {
+  role: AdminRole | undefined;
+  fieldPolicies: RoleFieldPolicy[];
+  rowPolicies: RoleRowPolicy[];
+}
+
+export interface PreviewEffectivePermissionsRequest {
+  userId: string;
+  /** Optional filter for a single published resource. */
+  resource: string;
+}
+
+export interface EffectiveRoleSummary {
+  id: string;
+  code: string;
+  name: string;
+  isReserved: boolean;
+  isProtected: boolean;
+  permissions: string[];
+  wildcardPermissions: string[];
+}
+
+export interface EffectivePermissionSource {
+  code: string;
+  label: string;
+  /** system_admin, schema, resource, field */
+  category: string;
+  resource: string;
+  sourceRoleCodes: string[];
+  viaWildcard: boolean;
+  wildcardRoleCodes: string[];
+}
+
+export interface FieldPolicySource {
+  roleCode: string;
+  canRead: boolean;
+  canWrite: boolean;
+  maskStrategy: string;
+}
+
+export interface EffectiveFieldAccess {
+  fieldName: string;
+  label: string;
+  type: string;
+  permissionKey: string;
+  systemManaged: boolean;
+  canRead: boolean;
+  canWrite: boolean;
+  canFilterSortAggregate: boolean;
+  /** none, phone, email, last4, full */
+  effectiveMaskStrategy: string;
+  /** default_plaintext, masked, unmasked_by_merge, denied_by_sensitive_grant, hidden_by_field_policy, denied_by_resource */
+  maskResolution: string;
+  explanation: string;
+  roleSources: FieldPolicySource[];
+}
+
+export interface EffectiveRowRule {
+  fieldName: string;
+  operator: string;
+  valuesJson: string;
+  resolvedValuesJson: string;
+}
+
+export interface EffectiveRowGroup {
+  roleCode: string;
+  /** granting or restriction */
+  kind: string;
+  rules: EffectiveRowRule[];
+}
+
+export interface EffectiveRowScope {
+  /** unrestricted, restricted, denied, fail_closed */
+  mode: string;
+  summary: string;
+  unrestrictedByRoles: string[];
+  grantingGroups: EffectiveRowGroup[];
+  restrictionGroups: EffectiveRowGroup[];
+}
+
+export interface EffectiveResourceAccess {
+  resource: string;
+  displayName: string;
+  revision: number;
+  canRead: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  canExport: boolean;
+  canAiQuery: boolean;
+  fields: EffectiveFieldAccess[];
+  rowScope: EffectiveRowScope | undefined;
+}
+
+export interface EffectiveAiCapability {
+  capabilityId: string;
+  label: string;
+  /** system_admin or business */
+  category: string;
+  resource: string;
+  actionId: string;
+  aiMode: string;
+  delegationScope: string;
+  allowed: boolean;
+  requiredPermissions: string[];
+  missingPermissions: string[];
+  sourceRoleCodes: string[];
+  dataScopeSummary: string;
+  reason: string;
+}
+
+export interface PreviewEffectivePermissionsResponse {
+  user: AdminUser | undefined;
+  accountActive: boolean;
+  /** Always false: preview never issues tokens for target user. */
+  issuedTargetToken: boolean;
+  /** Always false: preview never queries business data tables. */
+  queriedBusinessRows: boolean;
+  roles: EffectiveRoleSummary[];
+  permissions: EffectivePermissionSource[];
+  resources: EffectiveResourceAccess[];
+  aiCapabilities: EffectiveAiCapability[];
+}
+
+export interface CopilotThread {
+  threadId: string;
+  title: string;
+  /** auto or manual */
+  titleSource: string;
+  /** active, archived, deleted */
+  status: string;
+  pinned: boolean;
+  pinnedAt: string;
+  archivedAt: string;
+  expiresAt: string;
+  lastActiveAt: string;
+  lastResource: string;
+  currentSessionId: string;
+  version: number;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+  redacted: boolean;
+}
+
+export interface CopilotTurn {
+  turnId: string;
+  threadId: string;
+  seq: string;
+  turnKey: string;
+  requestId: string;
+  sessionId: string;
+  /** running, done, cancelled, error */
+  status: string;
+  /** query, change, clarify, refuse or empty */
+  intent: string;
+  resource: string;
+  resourceRevision: number;
+  userContent: string;
+  assistantContent: string;
+  querySpecJson: Uint8Array;
+  proposalId: string;
+  errorCode: string;
+  errorMessage: string;
+  sensitivityFlagsJson: Uint8Array;
+  eventsJson: Uint8Array;
+  redacted: boolean;
+  redactionMessage: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string;
+}
+
+export interface CopilotContextMessage {
+  /** user or assistant */
+  role: string;
+  content: string;
+  intent: string;
+  resource: string;
+  seq: string;
+}
+
+export interface ListCopilotThreadsRequest {
+  /** active (default) or archived */
+  status: string;
+  cursor: string;
+  limit: number;
+  /** optional search keyword (P1) */
+  query: string;
+}
+
+export interface ListCopilotThreadsResponse {
+  threads: CopilotThread[];
+  nextCursor: string;
+}
+
+export interface GetCopilotThreadRequest {
+  threadId: string;
+}
+
+export interface GetCopilotThreadResponse {
+  thread: CopilotThread | undefined;
+}
+
+export interface CreateCopilotThreadRequest {
+  title: string;
+  currentSessionId: string;
+}
+
+export interface CreateCopilotThreadResponse {
+  thread: CopilotThread | undefined;
+}
+
+export interface UpdateCopilotThreadRequest {
+  threadId: string;
+  expectedVersion: number;
+  title?: string | undefined;
+  pinned?:
+    | boolean
+    | undefined;
+  /** active or archived */
+  status?: string | undefined;
+}
+
+export interface UpdateCopilotThreadResponse {
+  thread: CopilotThread | undefined;
+}
+
+export interface DeleteCopilotThreadRequest {
+  threadId: string;
+}
+
+export interface DeleteCopilotThreadResponse {
+  deleted: boolean;
+  closedSessionId: string;
+}
+
+export interface ClearCopilotThreadsRequest {
+  /** optional filter: active, archived, or empty for all */
+  status: string;
+}
+
+export interface ClearCopilotThreadsResponse {
+  deletedCount: number;
+}
+
+export interface ListCopilotTurnsRequest {
+  threadId: string;
+  beforeSeq: string;
+  limit: number;
+}
+
+export interface ListCopilotTurnsResponse {
+  thread: CopilotThread | undefined;
+  turns: CopilotTurn[];
+  hasMore: boolean;
+  oldestSeq: string;
+}
+
+export interface BeginCopilotTurnRequest {
+  /** Empty creates a new persistent thread atomically with first turn. */
+  threadId: string;
+  turnKey: string;
+  /** 64-char hex SHA-256 of normalized request payload */
+  fingerprint: string;
+  userContent: string;
+  sessionId: string;
+  initialTitle: string;
+}
+
+export interface BeginCopilotTurnResponse {
+  thread: CopilotThread | undefined;
+  turn:
+    | CopilotTurn
+    | undefined;
+  /** True when replaying an existing turn with identical key & fingerprint. */
+  deduplicated: boolean;
+}
+
+export interface CompleteCopilotTurnRequest {
+  threadId: string;
+  turnKey: string;
+  /** done, cancelled, error */
+  status: string;
+  intent: string;
+  resource: string;
+  resourceRevision: number;
+  assistantContent: string;
+  querySpecJson: Uint8Array;
+  proposalId: string;
+  errorCode: string;
+  errorMessage: string;
+  sensitivityFlagsJson: Uint8Array;
+  eventsJson: Uint8Array;
+  autoTitle: string;
+}
+
+export interface CompleteCopilotTurnResponse {
+  thread: CopilotThread | undefined;
+  turn: CopilotTurn | undefined;
+}
+
+export interface GetCopilotTurnRequest {
+  threadId: string;
+  turnKey: string;
+}
+
+export interface GetCopilotTurnResponse {
+  thread: CopilotThread | undefined;
+  turn: CopilotTurn | undefined;
+}
+
+export interface BindCopilotSessionRequest {
+  threadId: string;
+  sessionId: string;
+}
+
+export interface BindCopilotSessionResponse {
+  thread: CopilotThread | undefined;
+}
+
+export interface GetCopilotContextRequest {
+  threadId: string;
+  /** Default and cap = 12 in P0. */
+  maxMessages: number;
+}
+
+export interface GetCopilotContextResponse {
+  thread: CopilotThread | undefined;
+  messages: CopilotContextMessage[];
+  truncated: boolean;
+  summaryText: string;
+  summarySourceSeqs: string[];
+  contextChars: number;
+  summaryRebuilt: boolean;
+}
+
+export interface RunCopilotCleanupRequest {
+  batchLimit: number;
+}
+
+export interface RunCopilotCleanupResponse {
+  expiredSessionsDeleted: number;
+  expiredThreadsMarked: number;
+  tombstonesPurged: number;
+}
+
+export interface CopilotRetentionPolicy {
+  normalRetentionDays: number;
+  archiveRetentionDays: number;
+  enterpriseMaxDays: number;
+  executionSessionTtlHours: number;
+  updatedAt: string;
+}
+
+export interface GetCopilotRetentionPolicyRequest {
+}
+
+export interface GetCopilotRetentionPolicyResponse {
+  policy: CopilotRetentionPolicy | undefined;
+}
+
+export interface UpdateCopilotRetentionPolicyRequest {
+  normalRetentionDays: number;
+  archiveRetentionDays: number;
+  enterpriseMaxDays: number;
+}
+
+export interface UpdateCopilotRetentionPolicyResponse {
+  policy: CopilotRetentionPolicy | undefined;
+}
+
 function createBaseIssueDelegationRequest(): IssueDelegationRequest {
   return { scope: "", resource: "", actionId: "", expectedRevision: 0, filterHash: "" };
 }
@@ -6567,6 +7240,10638 @@ export const ReportModelTestResponse: MessageFns<ReportModelTestResponse> = {
   },
 };
 
+function createBaseAdminUser(): AdminUser {
+  return {
+    id: "",
+    workspaceId: "",
+    email: "",
+    displayName: "",
+    status: "",
+    roles: [],
+    authVersion: "0",
+    version: 0,
+    isProtected: false,
+    createdAt: "",
+  };
+}
+
+export const AdminUser: MessageFns<AdminUser> = {
+  encode(message: AdminUser, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.workspaceId !== "") {
+      writer.uint32(18).string(message.workspaceId);
+    }
+    if (message.email !== "") {
+      writer.uint32(26).string(message.email);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(34).string(message.displayName);
+    }
+    if (message.status !== "") {
+      writer.uint32(42).string(message.status);
+    }
+    for (const v of message.roles) {
+      writer.uint32(50).string(v!);
+    }
+    if (message.authVersion !== "0") {
+      writer.uint32(56).int64(message.authVersion);
+    }
+    if (message.version !== 0) {
+      writer.uint32(64).int32(message.version);
+    }
+    if (message.isProtected !== false) {
+      writer.uint32(72).bool(message.isProtected);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(82).string(message.createdAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AdminUser {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAdminUser();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.workspaceId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.email = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.roles.push(reader.string());
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.authVersion = reader.int64().toString();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.isProtected = reader.bool();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.createdAt = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AdminUser {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      workspaceId: isSet(object.workspaceId)
+        ? globalThis.String(object.workspaceId)
+        : isSet(object.workspace_id)
+        ? globalThis.String(object.workspace_id)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      roles: globalThis.Array.isArray(object?.roles)
+        ? object.roles.map((e: any) => globalThis.String(e))
+        : [],
+      authVersion: isSet(object.authVersion)
+        ? globalThis.String(object.authVersion)
+        : isSet(object.auth_version)
+        ? globalThis.String(object.auth_version)
+        : "0",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+      isProtected: isSet(object.isProtected)
+        ? globalThis.Boolean(object.isProtected)
+        : isSet(object.is_protected)
+        ? globalThis.Boolean(object.is_protected)
+        : false,
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+    };
+  },
+
+  toJSON(message: AdminUser): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.workspaceId !== "") {
+      obj.workspaceId = message.workspaceId;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles;
+    }
+    if (message.authVersion !== "0") {
+      obj.authVersion = message.authVersion;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    if (message.isProtected !== false) {
+      obj.isProtected = message.isProtected;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AdminUser>, I>>(base?: I): AdminUser {
+    return AdminUser.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AdminUser>, I>>(object: I): AdminUser {
+    const message = createBaseAdminUser();
+    message.id = object.id ?? "";
+    message.workspaceId = object.workspaceId ?? "";
+    message.email = object.email ?? "";
+    message.displayName = object.displayName ?? "";
+    message.status = object.status ?? "";
+    message.roles = object.roles?.map((e) => e) || [];
+    message.authVersion = object.authVersion ?? "0";
+    message.version = object.version ?? 0;
+    message.isProtected = object.isProtected ?? false;
+    message.createdAt = object.createdAt ?? "";
+    return message;
+  },
+};
+
+function createBaseListUsersRequest(): ListUsersRequest {
+  return { query: "", roleCode: "", status: "", page: 0, pageSize: 0 };
+}
+
+export const ListUsersRequest: MessageFns<ListUsersRequest> = {
+  encode(message: ListUsersRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.query !== "") {
+      writer.uint32(10).string(message.query);
+    }
+    if (message.roleCode !== "") {
+      writer.uint32(18).string(message.roleCode);
+    }
+    if (message.status !== "") {
+      writer.uint32(26).string(message.status);
+    }
+    if (message.page !== 0) {
+      writer.uint32(32).int32(message.page);
+    }
+    if (message.pageSize !== 0) {
+      writer.uint32(40).int32(message.pageSize);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListUsersRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListUsersRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.query = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.roleCode = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.page = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.pageSize = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListUsersRequest {
+    return {
+      query: isSet(object.query) ? globalThis.String(object.query) : "",
+      roleCode: isSet(object.roleCode)
+        ? globalThis.String(object.roleCode)
+        : isSet(object.role_code)
+        ? globalThis.String(object.role_code)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      page: isSet(object.page) ? globalThis.Number(object.page) : 0,
+      pageSize: isSet(object.pageSize)
+        ? globalThis.Number(object.pageSize)
+        : isSet(object.page_size)
+        ? globalThis.Number(object.page_size)
+        : 0,
+    };
+  },
+
+  toJSON(message: ListUsersRequest): unknown {
+    const obj: any = {};
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    if (message.roleCode !== "") {
+      obj.roleCode = message.roleCode;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.page !== 0) {
+      obj.page = Math.round(message.page);
+    }
+    if (message.pageSize !== 0) {
+      obj.pageSize = Math.round(message.pageSize);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListUsersRequest>, I>>(base?: I): ListUsersRequest {
+    return ListUsersRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListUsersRequest>, I>>(object: I): ListUsersRequest {
+    const message = createBaseListUsersRequest();
+    message.query = object.query ?? "";
+    message.roleCode = object.roleCode ?? "";
+    message.status = object.status ?? "";
+    message.page = object.page ?? 0;
+    message.pageSize = object.pageSize ?? 0;
+    return message;
+  },
+};
+
+function createBaseListUsersResponse(): ListUsersResponse {
+  return { users: [], total: "0" };
+}
+
+export const ListUsersResponse: MessageFns<ListUsersResponse> = {
+  encode(message: ListUsersResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.users) {
+      AdminUser.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.total !== "0") {
+      writer.uint32(16).int64(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListUsersResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListUsersResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.users.push(AdminUser.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.total = reader.int64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListUsersResponse {
+    return {
+      users: globalThis.Array.isArray(object?.users) ? object.users.map((e: any) => AdminUser.fromJSON(e)) : [],
+      total: isSet(object.total) ? globalThis.String(object.total) : "0",
+    };
+  },
+
+  toJSON(message: ListUsersResponse): unknown {
+    const obj: any = {};
+    if (message.users?.length) {
+      obj.users = message.users.map((e) => AdminUser.toJSON(e));
+    }
+    if (message.total !== "0") {
+      obj.total = message.total;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListUsersResponse>, I>>(base?: I): ListUsersResponse {
+    return ListUsersResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListUsersResponse>, I>>(object: I): ListUsersResponse {
+    const message = createBaseListUsersResponse();
+    message.users = object.users?.map((e) => AdminUser.fromPartial(e)) || [];
+    message.total = object.total ?? "0";
+    return message;
+  },
+};
+
+function createBaseCreateUserRequest(): CreateUserRequest {
+  return { email: "", displayName: "", password: "", roleCodes: [] };
+}
+
+export const CreateUserRequest: MessageFns<CreateUserRequest> = {
+  encode(message: CreateUserRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.email !== "") {
+      writer.uint32(10).string(message.email);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(18).string(message.displayName);
+    }
+    if (message.password !== "") {
+      writer.uint32(26).string(message.password);
+    }
+    for (const v of message.roleCodes) {
+      writer.uint32(34).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateUserRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateUserRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.email = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.password = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.roleCodes.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateUserRequest {
+    return {
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      password: isSet(object.password) ? globalThis.String(object.password) : "",
+      roleCodes: globalThis.Array.isArray(object?.roleCodes)
+        ? object.roleCodes.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.role_codes)
+        ? object.role_codes.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: CreateUserRequest): unknown {
+    const obj: any = {};
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.password !== "") {
+      obj.password = message.password;
+    }
+    if (message.roleCodes?.length) {
+      obj.roleCodes = message.roleCodes;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateUserRequest>, I>>(base?: I): CreateUserRequest {
+    return CreateUserRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateUserRequest>, I>>(object: I): CreateUserRequest {
+    const message = createBaseCreateUserRequest();
+    message.email = object.email ?? "";
+    message.displayName = object.displayName ?? "";
+    message.password = object.password ?? "";
+    message.roleCodes = object.roleCodes?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseCreateUserResponse(): CreateUserResponse {
+  return { user: undefined };
+}
+
+export const CreateUserResponse: MessageFns<CreateUserResponse> = {
+  encode(message: CreateUserResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateUserResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateUserResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateUserResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: CreateUserResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateUserResponse>, I>>(base?: I): CreateUserResponse {
+    return CreateUserResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateUserResponse>, I>>(object: I): CreateUserResponse {
+    const message = createBaseCreateUserResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateUserProfileRequest(): UpdateUserProfileRequest {
+  return { userId: "", displayName: "", expectedVersion: 0 };
+}
+
+export const UpdateUserProfileRequest: MessageFns<UpdateUserProfileRequest> = {
+  encode(message: UpdateUserProfileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(18).string(message.displayName);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(24).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateUserProfileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateUserProfileRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.userId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateUserProfileRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: UpdateUserProfileRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateUserProfileRequest>, I>>(base?: I): UpdateUserProfileRequest {
+    return UpdateUserProfileRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateUserProfileRequest>, I>>(object: I): UpdateUserProfileRequest {
+    const message = createBaseUpdateUserProfileRequest();
+    message.userId = object.userId ?? "";
+    message.displayName = object.displayName ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateUserProfileResponse(): UpdateUserProfileResponse {
+  return { user: undefined };
+}
+
+export const UpdateUserProfileResponse: MessageFns<UpdateUserProfileResponse> = {
+  encode(message: UpdateUserProfileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateUserProfileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateUserProfileResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateUserProfileResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: UpdateUserProfileResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateUserProfileResponse>, I>>(base?: I): UpdateUserProfileResponse {
+    return UpdateUserProfileResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateUserProfileResponse>, I>>(object: I): UpdateUserProfileResponse {
+    const message = createBaseUpdateUserProfileResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseSetUserStatusRequest(): SetUserStatusRequest {
+  return { userId: "", status: "", expectedVersion: 0, reauthToken: "" };
+}
+
+export const SetUserStatusRequest: MessageFns<SetUserStatusRequest> = {
+  encode(message: SetUserStatusRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(24).int32(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      writer.uint32(34).string(message.reauthToken);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetUserStatusRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetUserStatusRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.userId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.reauthToken = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SetUserStatusRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+      reauthToken: isSet(object.reauthToken)
+        ? globalThis.String(object.reauthToken)
+        : isSet(object.reauth_token)
+        ? globalThis.String(object.reauth_token)
+        : "",
+    };
+  },
+
+  toJSON(message: SetUserStatusRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      obj.reauthToken = message.reauthToken;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetUserStatusRequest>, I>>(base?: I): SetUserStatusRequest {
+    return SetUserStatusRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetUserStatusRequest>, I>>(object: I): SetUserStatusRequest {
+    const message = createBaseSetUserStatusRequest();
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    message.reauthToken = object.reauthToken ?? "";
+    return message;
+  },
+};
+
+function createBaseSetUserStatusResponse(): SetUserStatusResponse {
+  return { user: undefined };
+}
+
+export const SetUserStatusResponse: MessageFns<SetUserStatusResponse> = {
+  encode(message: SetUserStatusResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetUserStatusResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSetUserStatusResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SetUserStatusResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: SetUserStatusResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetUserStatusResponse>, I>>(base?: I): SetUserStatusResponse {
+    return SetUserStatusResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetUserStatusResponse>, I>>(object: I): SetUserStatusResponse {
+    const message = createBaseSetUserStatusResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseResetUserPasswordRequest(): ResetUserPasswordRequest {
+  return { userId: "", newPassword: "", expectedVersion: 0, reauthToken: "" };
+}
+
+export const ResetUserPasswordRequest: MessageFns<ResetUserPasswordRequest> = {
+  encode(message: ResetUserPasswordRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.newPassword !== "") {
+      writer.uint32(18).string(message.newPassword);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(24).int32(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      writer.uint32(34).string(message.reauthToken);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResetUserPasswordRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseResetUserPasswordRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.userId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.newPassword = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.reauthToken = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ResetUserPasswordRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      newPassword: isSet(object.newPassword)
+        ? globalThis.String(object.newPassword)
+        : isSet(object.new_password)
+        ? globalThis.String(object.new_password)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+      reauthToken: isSet(object.reauthToken)
+        ? globalThis.String(object.reauthToken)
+        : isSet(object.reauth_token)
+        ? globalThis.String(object.reauth_token)
+        : "",
+    };
+  },
+
+  toJSON(message: ResetUserPasswordRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.newPassword !== "") {
+      obj.newPassword = message.newPassword;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      obj.reauthToken = message.reauthToken;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResetUserPasswordRequest>, I>>(base?: I): ResetUserPasswordRequest {
+    return ResetUserPasswordRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResetUserPasswordRequest>, I>>(object: I): ResetUserPasswordRequest {
+    const message = createBaseResetUserPasswordRequest();
+    message.userId = object.userId ?? "";
+    message.newPassword = object.newPassword ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    message.reauthToken = object.reauthToken ?? "";
+    return message;
+  },
+};
+
+function createBaseResetUserPasswordResponse(): ResetUserPasswordResponse {
+  return { user: undefined };
+}
+
+export const ResetUserPasswordResponse: MessageFns<ResetUserPasswordResponse> = {
+  encode(message: ResetUserPasswordResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResetUserPasswordResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseResetUserPasswordResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ResetUserPasswordResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: ResetUserPasswordResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResetUserPasswordResponse>, I>>(base?: I): ResetUserPasswordResponse {
+    return ResetUserPasswordResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResetUserPasswordResponse>, I>>(object: I): ResetUserPasswordResponse {
+    const message = createBaseResetUserPasswordResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseAssignUserRolesRequest(): AssignUserRolesRequest {
+  return { userId: "", roleCodes: [], expectedVersion: 0 };
+}
+
+export const AssignUserRolesRequest: MessageFns<AssignUserRolesRequest> = {
+  encode(message: AssignUserRolesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    for (const v of message.roleCodes) {
+      writer.uint32(18).string(v!);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(24).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AssignUserRolesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAssignUserRolesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.userId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.roleCodes.push(reader.string());
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AssignUserRolesRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      roleCodes: globalThis.Array.isArray(object?.roleCodes)
+        ? object.roleCodes.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.role_codes)
+        ? object.role_codes.map((e: any) => globalThis.String(e))
+        : [],
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: AssignUserRolesRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.roleCodes?.length) {
+      obj.roleCodes = message.roleCodes;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AssignUserRolesRequest>, I>>(base?: I): AssignUserRolesRequest {
+    return AssignUserRolesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AssignUserRolesRequest>, I>>(object: I): AssignUserRolesRequest {
+    const message = createBaseAssignUserRolesRequest();
+    message.userId = object.userId ?? "";
+    message.roleCodes = object.roleCodes?.map((e) => e) || [];
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseAssignUserRolesResponse(): AssignUserRolesResponse {
+  return { user: undefined };
+}
+
+export const AssignUserRolesResponse: MessageFns<AssignUserRolesResponse> = {
+  encode(message: AssignUserRolesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AssignUserRolesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAssignUserRolesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AssignUserRolesResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: AssignUserRolesResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AssignUserRolesResponse>, I>>(base?: I): AssignUserRolesResponse {
+    return AssignUserRolesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AssignUserRolesResponse>, I>>(object: I): AssignUserRolesResponse {
+    const message = createBaseAssignUserRolesResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseChangePrivilegedRoleRequest(): ChangePrivilegedRoleRequest {
+  return { targetUserId: "", roleCode: "", operation: "", expectedVersion: 0, reauthToken: "", reason: "" };
+}
+
+export const ChangePrivilegedRoleRequest: MessageFns<ChangePrivilegedRoleRequest> = {
+  encode(message: ChangePrivilegedRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.targetUserId !== "") {
+      writer.uint32(10).string(message.targetUserId);
+    }
+    if (message.roleCode !== "") {
+      writer.uint32(18).string(message.roleCode);
+    }
+    if (message.operation !== "") {
+      writer.uint32(26).string(message.operation);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(32).int32(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      writer.uint32(42).string(message.reauthToken);
+    }
+    if (message.reason !== "") {
+      writer.uint32(50).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangePrivilegedRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseChangePrivilegedRoleRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.targetUserId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.roleCode = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.operation = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.reauthToken = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.reason = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ChangePrivilegedRoleRequest {
+    return {
+      targetUserId: isSet(object.targetUserId)
+        ? globalThis.String(object.targetUserId)
+        : isSet(object.target_user_id)
+        ? globalThis.String(object.target_user_id)
+        : "",
+      roleCode: isSet(object.roleCode)
+        ? globalThis.String(object.roleCode)
+        : isSet(object.role_code)
+        ? globalThis.String(object.role_code)
+        : "",
+      operation: isSet(object.operation) ? globalThis.String(object.operation) : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+      reauthToken: isSet(object.reauthToken)
+        ? globalThis.String(object.reauthToken)
+        : isSet(object.reauth_token)
+        ? globalThis.String(object.reauth_token)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: ChangePrivilegedRoleRequest): unknown {
+    const obj: any = {};
+    if (message.targetUserId !== "") {
+      obj.targetUserId = message.targetUserId;
+    }
+    if (message.roleCode !== "") {
+      obj.roleCode = message.roleCode;
+    }
+    if (message.operation !== "") {
+      obj.operation = message.operation;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    if (message.reauthToken !== "") {
+      obj.reauthToken = message.reauthToken;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChangePrivilegedRoleRequest>, I>>(base?: I): ChangePrivilegedRoleRequest {
+    return ChangePrivilegedRoleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChangePrivilegedRoleRequest>, I>>(object: I): ChangePrivilegedRoleRequest {
+    const message = createBaseChangePrivilegedRoleRequest();
+    message.targetUserId = object.targetUserId ?? "";
+    message.roleCode = object.roleCode ?? "";
+    message.operation = object.operation ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    message.reauthToken = object.reauthToken ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBaseChangePrivilegedRoleResponse(): ChangePrivilegedRoleResponse {
+  return { user: undefined };
+}
+
+export const ChangePrivilegedRoleResponse: MessageFns<ChangePrivilegedRoleResponse> = {
+  encode(message: ChangePrivilegedRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChangePrivilegedRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseChangePrivilegedRoleResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ChangePrivilegedRoleResponse {
+    return { user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined };
+  },
+
+  toJSON(message: ChangePrivilegedRoleResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChangePrivilegedRoleResponse>, I>>(base?: I): ChangePrivilegedRoleResponse {
+    return ChangePrivilegedRoleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChangePrivilegedRoleResponse>, I>>(object: I): ChangePrivilegedRoleResponse {
+    const message = createBaseChangePrivilegedRoleResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    return message;
+  },
+};
+
+function createBaseVerifyReauthRequest(): VerifyReauthRequest {
+  return { password: "", action: "", targetUserId: "", expectedVersion: 0 };
+}
+
+export const VerifyReauthRequest: MessageFns<VerifyReauthRequest> = {
+  encode(message: VerifyReauthRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.password !== "") {
+      writer.uint32(10).string(message.password);
+    }
+    if (message.action !== "") {
+      writer.uint32(18).string(message.action);
+    }
+    if (message.targetUserId !== "") {
+      writer.uint32(26).string(message.targetUserId);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(32).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): VerifyReauthRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseVerifyReauthRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.password = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.action = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.targetUserId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): VerifyReauthRequest {
+    return {
+      password: isSet(object.password) ? globalThis.String(object.password) : "",
+      action: isSet(object.action) ? globalThis.String(object.action) : "",
+      targetUserId: isSet(object.targetUserId)
+        ? globalThis.String(object.targetUserId)
+        : isSet(object.target_user_id)
+        ? globalThis.String(object.target_user_id)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: VerifyReauthRequest): unknown {
+    const obj: any = {};
+    if (message.password !== "") {
+      obj.password = message.password;
+    }
+    if (message.action !== "") {
+      obj.action = message.action;
+    }
+    if (message.targetUserId !== "") {
+      obj.targetUserId = message.targetUserId;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VerifyReauthRequest>, I>>(base?: I): VerifyReauthRequest {
+    return VerifyReauthRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VerifyReauthRequest>, I>>(object: I): VerifyReauthRequest {
+    const message = createBaseVerifyReauthRequest();
+    message.password = object.password ?? "";
+    message.action = object.action ?? "";
+    message.targetUserId = object.targetUserId ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseVerifyReauthResponse(): VerifyReauthResponse {
+  return { reauthToken: "", expiresAt: "" };
+}
+
+export const VerifyReauthResponse: MessageFns<VerifyReauthResponse> = {
+  encode(message: VerifyReauthResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reauthToken !== "") {
+      writer.uint32(10).string(message.reauthToken);
+    }
+    if (message.expiresAt !== "") {
+      writer.uint32(18).string(message.expiresAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): VerifyReauthResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseVerifyReauthResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.reauthToken = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.expiresAt = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): VerifyReauthResponse {
+    return {
+      reauthToken: isSet(object.reauthToken)
+        ? globalThis.String(object.reauthToken)
+        : isSet(object.reauth_token)
+        ? globalThis.String(object.reauth_token)
+        : "",
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+    };
+  },
+
+  toJSON(message: VerifyReauthResponse): unknown {
+    const obj: any = {};
+    if (message.reauthToken !== "") {
+      obj.reauthToken = message.reauthToken;
+    }
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VerifyReauthResponse>, I>>(base?: I): VerifyReauthResponse {
+    return VerifyReauthResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VerifyReauthResponse>, I>>(object: I): VerifyReauthResponse {
+    const message = createBaseVerifyReauthResponse();
+    message.reauthToken = object.reauthToken ?? "";
+    message.expiresAt = object.expiresAt ?? "";
+    return message;
+  },
+};
+
+function createBaseAdminRole(): AdminRole {
+  return {
+    id: "",
+    workspaceId: "",
+    code: "",
+    name: "",
+    permissions: [],
+    isReserved: false,
+    isProtected: false,
+    memberCount: 0,
+    version: 0,
+  };
+}
+
+export const AdminRole: MessageFns<AdminRole> = {
+  encode(message: AdminRole, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.workspaceId !== "") {
+      writer.uint32(18).string(message.workspaceId);
+    }
+    if (message.code !== "") {
+      writer.uint32(26).string(message.code);
+    }
+    if (message.name !== "") {
+      writer.uint32(34).string(message.name);
+    }
+    for (const v of message.permissions) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.isReserved !== false) {
+      writer.uint32(48).bool(message.isReserved);
+    }
+    if (message.isProtected !== false) {
+      writer.uint32(56).bool(message.isProtected);
+    }
+    if (message.memberCount !== 0) {
+      writer.uint32(64).int32(message.memberCount);
+    }
+    if (message.version !== 0) {
+      writer.uint32(72).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AdminRole {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAdminRole();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.workspaceId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.code = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.permissions.push(reader.string());
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.isReserved = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.isProtected = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.memberCount = reader.int32();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AdminRole {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      workspaceId: isSet(object.workspaceId)
+        ? globalThis.String(object.workspaceId)
+        : isSet(object.workspace_id)
+        ? globalThis.String(object.workspace_id)
+        : "",
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => globalThis.String(e))
+        : [],
+      isReserved: isSet(object.isReserved)
+        ? globalThis.Boolean(object.isReserved)
+        : isSet(object.is_reserved)
+        ? globalThis.Boolean(object.is_reserved)
+        : false,
+      isProtected: isSet(object.isProtected)
+        ? globalThis.Boolean(object.isProtected)
+        : isSet(object.is_protected)
+        ? globalThis.Boolean(object.is_protected)
+        : false,
+      memberCount: isSet(object.memberCount)
+        ? globalThis.Number(object.memberCount)
+        : isSet(object.member_count)
+        ? globalThis.Number(object.member_count)
+        : 0,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: AdminRole): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.workspaceId !== "") {
+      obj.workspaceId = message.workspaceId;
+    }
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions;
+    }
+    if (message.isReserved !== false) {
+      obj.isReserved = message.isReserved;
+    }
+    if (message.isProtected !== false) {
+      obj.isProtected = message.isProtected;
+    }
+    if (message.memberCount !== 0) {
+      obj.memberCount = Math.round(message.memberCount);
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AdminRole>, I>>(base?: I): AdminRole {
+    return AdminRole.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AdminRole>, I>>(object: I): AdminRole {
+    const message = createBaseAdminRole();
+    message.id = object.id ?? "";
+    message.workspaceId = object.workspaceId ?? "";
+    message.code = object.code ?? "";
+    message.name = object.name ?? "";
+    message.permissions = object.permissions?.map((e) => e) || [];
+    message.isReserved = object.isReserved ?? false;
+    message.isProtected = object.isProtected ?? false;
+    message.memberCount = object.memberCount ?? 0;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseListRolesRequest(): ListRolesRequest {
+  return {};
+}
+
+export const ListRolesRequest: MessageFns<ListRolesRequest> = {
+  encode(_: ListRolesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRolesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListRolesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): ListRolesRequest {
+    return {};
+  },
+
+  toJSON(_: ListRolesRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRolesRequest>, I>>(base?: I): ListRolesRequest {
+    return ListRolesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRolesRequest>, I>>(_: I): ListRolesRequest {
+    const message = createBaseListRolesRequest();
+    return message;
+  },
+};
+
+function createBaseListRolesResponse(): ListRolesResponse {
+  return { roles: [] };
+}
+
+export const ListRolesResponse: MessageFns<ListRolesResponse> = {
+  encode(message: ListRolesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.roles) {
+      AdminRole.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRolesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListRolesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roles.push(AdminRole.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListRolesResponse {
+    return {
+      roles: globalThis.Array.isArray(object?.roles) ? object.roles.map((e: any) => AdminRole.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: ListRolesResponse): unknown {
+    const obj: any = {};
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => AdminRole.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRolesResponse>, I>>(base?: I): ListRolesResponse {
+    return ListRolesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRolesResponse>, I>>(object: I): ListRolesResponse {
+    const message = createBaseListRolesResponse();
+    message.roles = object.roles?.map((e) => AdminRole.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCreateRoleRequest(): CreateRoleRequest {
+  return { code: "", name: "", permissions: [] };
+}
+
+export const CreateRoleRequest: MessageFns<CreateRoleRequest> = {
+  encode(message: CreateRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.code !== "") {
+      writer.uint32(10).string(message.code);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    for (const v of message.permissions) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateRoleRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.code = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.permissions.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateRoleRequest {
+    return {
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: CreateRoleRequest): unknown {
+    const obj: any = {};
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateRoleRequest>, I>>(base?: I): CreateRoleRequest {
+    return CreateRoleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateRoleRequest>, I>>(object: I): CreateRoleRequest {
+    const message = createBaseCreateRoleRequest();
+    message.code = object.code ?? "";
+    message.name = object.name ?? "";
+    message.permissions = object.permissions?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseCreateRoleResponse(): CreateRoleResponse {
+  return { role: undefined };
+}
+
+export const CreateRoleResponse: MessageFns<CreateRoleResponse> = {
+  encode(message: CreateRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== undefined) {
+      AdminRole.encode(message.role, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateRoleResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.role = AdminRole.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateRoleResponse {
+    return { role: isSet(object.role) ? AdminRole.fromJSON(object.role) : undefined };
+  },
+
+  toJSON(message: CreateRoleResponse): unknown {
+    const obj: any = {};
+    if (message.role !== undefined) {
+      obj.role = AdminRole.toJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateRoleResponse>, I>>(base?: I): CreateRoleResponse {
+    return CreateRoleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateRoleResponse>, I>>(object: I): CreateRoleResponse {
+    const message = createBaseCreateRoleResponse();
+    message.role = (object.role !== undefined && object.role !== null) ? AdminRole.fromPartial(object.role) : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateRoleRequest(): UpdateRoleRequest {
+  return { roleId: "", name: "", permissions: [], expectedVersion: 0 };
+}
+
+export const UpdateRoleRequest: MessageFns<UpdateRoleRequest> = {
+  encode(message: UpdateRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleId !== "") {
+      writer.uint32(10).string(message.roleId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    for (const v of message.permissions) {
+      writer.uint32(26).string(v!);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(32).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateRoleRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.permissions.push(reader.string());
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateRoleRequest {
+    return {
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => globalThis.String(e))
+        : [],
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: UpdateRoleRequest): unknown {
+    const obj: any = {};
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateRoleRequest>, I>>(base?: I): UpdateRoleRequest {
+    return UpdateRoleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateRoleRequest>, I>>(object: I): UpdateRoleRequest {
+    const message = createBaseUpdateRoleRequest();
+    message.roleId = object.roleId ?? "";
+    message.name = object.name ?? "";
+    message.permissions = object.permissions?.map((e) => e) || [];
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateRoleResponse(): UpdateRoleResponse {
+  return { role: undefined };
+}
+
+export const UpdateRoleResponse: MessageFns<UpdateRoleResponse> = {
+  encode(message: UpdateRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== undefined) {
+      AdminRole.encode(message.role, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateRoleResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.role = AdminRole.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateRoleResponse {
+    return { role: isSet(object.role) ? AdminRole.fromJSON(object.role) : undefined };
+  },
+
+  toJSON(message: UpdateRoleResponse): unknown {
+    const obj: any = {};
+    if (message.role !== undefined) {
+      obj.role = AdminRole.toJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateRoleResponse>, I>>(base?: I): UpdateRoleResponse {
+    return UpdateRoleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateRoleResponse>, I>>(object: I): UpdateRoleResponse {
+    const message = createBaseUpdateRoleResponse();
+    message.role = (object.role !== undefined && object.role !== null) ? AdminRole.fromPartial(object.role) : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteRoleRequest(): DeleteRoleRequest {
+  return { roleId: "", expectedVersion: 0 };
+}
+
+export const DeleteRoleRequest: MessageFns<DeleteRoleRequest> = {
+  encode(message: DeleteRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleId !== "") {
+      writer.uint32(10).string(message.roleId);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(16).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteRoleRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): DeleteRoleRequest {
+    return {
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: DeleteRoleRequest): unknown {
+    const obj: any = {};
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteRoleRequest>, I>>(base?: I): DeleteRoleRequest {
+    return DeleteRoleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteRoleRequest>, I>>(object: I): DeleteRoleRequest {
+    const message = createBaseDeleteRoleRequest();
+    message.roleId = object.roleId ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseDeleteRoleResponse(): DeleteRoleResponse {
+  return {};
+}
+
+export const DeleteRoleResponse: MessageFns<DeleteRoleResponse> = {
+  encode(_: DeleteRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteRoleResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): DeleteRoleResponse {
+    return {};
+  },
+
+  toJSON(_: DeleteRoleResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteRoleResponse>, I>>(base?: I): DeleteRoleResponse {
+    return DeleteRoleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteRoleResponse>, I>>(_: I): DeleteRoleResponse {
+    const message = createBaseDeleteRoleResponse();
+    return message;
+  },
+};
+
+function createBasePermissionItem(): PermissionItem {
+  return { code: "", label: "", category: "", resource: "", reservedOnly: false, delegatable: false };
+}
+
+export const PermissionItem: MessageFns<PermissionItem> = {
+  encode(message: PermissionItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.code !== "") {
+      writer.uint32(10).string(message.code);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    if (message.reservedOnly !== false) {
+      writer.uint32(40).bool(message.reservedOnly);
+    }
+    if (message.delegatable !== false) {
+      writer.uint32(48).bool(message.delegatable);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PermissionItem {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBasePermissionItem();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.code = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.category = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.reservedOnly = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.delegatable = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): PermissionItem {
+    return {
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      reservedOnly: isSet(object.reservedOnly)
+        ? globalThis.Boolean(object.reservedOnly)
+        : isSet(object.reserved_only)
+        ? globalThis.Boolean(object.reserved_only)
+        : false,
+      delegatable: isSet(object.delegatable) ? globalThis.Boolean(object.delegatable) : false,
+    };
+  },
+
+  toJSON(message: PermissionItem): unknown {
+    const obj: any = {};
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.reservedOnly !== false) {
+      obj.reservedOnly = message.reservedOnly;
+    }
+    if (message.delegatable !== false) {
+      obj.delegatable = message.delegatable;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PermissionItem>, I>>(base?: I): PermissionItem {
+    return PermissionItem.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PermissionItem>, I>>(object: I): PermissionItem {
+    const message = createBasePermissionItem();
+    message.code = object.code ?? "";
+    message.label = object.label ?? "";
+    message.category = object.category ?? "";
+    message.resource = object.resource ?? "";
+    message.reservedOnly = object.reservedOnly ?? false;
+    message.delegatable = object.delegatable ?? false;
+    return message;
+  },
+};
+
+function createBaseAiCapability(): AiCapability {
+  return {
+    capabilityId: "",
+    label: "",
+    category: "",
+    resource: "",
+    actionId: "",
+    revision: 0,
+    businessSummary: "",
+    aiMode: "",
+    requiredPermissions: [],
+    delegationScope: "",
+    dataScopeSummary: "",
+    denialMessage: "",
+  };
+}
+
+export const AiCapability: MessageFns<AiCapability> = {
+  encode(message: AiCapability, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.capabilityId !== "") {
+      writer.uint32(10).string(message.capabilityId);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    if (message.actionId !== "") {
+      writer.uint32(42).string(message.actionId);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(48).int32(message.revision);
+    }
+    if (message.businessSummary !== "") {
+      writer.uint32(58).string(message.businessSummary);
+    }
+    if (message.aiMode !== "") {
+      writer.uint32(66).string(message.aiMode);
+    }
+    for (const v of message.requiredPermissions) {
+      writer.uint32(74).string(v!);
+    }
+    if (message.delegationScope !== "") {
+      writer.uint32(82).string(message.delegationScope);
+    }
+    if (message.dataScopeSummary !== "") {
+      writer.uint32(90).string(message.dataScopeSummary);
+    }
+    if (message.denialMessage !== "") {
+      writer.uint32(98).string(message.denialMessage);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AiCapability {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAiCapability();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.capabilityId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.category = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.actionId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.revision = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.businessSummary = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.aiMode = reader.string();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.requiredPermissions.push(reader.string());
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.delegationScope = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.dataScopeSummary = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.denialMessage = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AiCapability {
+    return {
+      capabilityId: isSet(object.capabilityId)
+        ? globalThis.String(object.capabilityId)
+        : isSet(object.capability_id)
+        ? globalThis.String(object.capability_id)
+        : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      actionId: isSet(object.actionId)
+        ? globalThis.String(object.actionId)
+        : isSet(object.action_id)
+        ? globalThis.String(object.action_id)
+        : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      businessSummary: isSet(object.businessSummary)
+        ? globalThis.String(object.businessSummary)
+        : isSet(object.business_summary)
+        ? globalThis.String(object.business_summary)
+        : "",
+      aiMode: isSet(object.aiMode)
+        ? globalThis.String(object.aiMode)
+        : isSet(object.ai_mode)
+        ? globalThis.String(object.ai_mode)
+        : "",
+      requiredPermissions: globalThis.Array.isArray(object?.requiredPermissions)
+        ? object.requiredPermissions.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.required_permissions)
+        ? object.required_permissions.map((e: any) => globalThis.String(e))
+        : [],
+      delegationScope: isSet(object.delegationScope)
+        ? globalThis.String(object.delegationScope)
+        : isSet(object.delegation_scope)
+        ? globalThis.String(object.delegation_scope)
+        : "",
+      dataScopeSummary: isSet(object.dataScopeSummary)
+        ? globalThis.String(object.dataScopeSummary)
+        : isSet(object.data_scope_summary)
+        ? globalThis.String(object.data_scope_summary)
+        : "",
+      denialMessage: isSet(object.denialMessage)
+        ? globalThis.String(object.denialMessage)
+        : isSet(object.denial_message)
+        ? globalThis.String(object.denial_message)
+        : "",
+    };
+  },
+
+  toJSON(message: AiCapability): unknown {
+    const obj: any = {};
+    if (message.capabilityId !== "") {
+      obj.capabilityId = message.capabilityId;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.actionId !== "") {
+      obj.actionId = message.actionId;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.businessSummary !== "") {
+      obj.businessSummary = message.businessSummary;
+    }
+    if (message.aiMode !== "") {
+      obj.aiMode = message.aiMode;
+    }
+    if (message.requiredPermissions?.length) {
+      obj.requiredPermissions = message.requiredPermissions;
+    }
+    if (message.delegationScope !== "") {
+      obj.delegationScope = message.delegationScope;
+    }
+    if (message.dataScopeSummary !== "") {
+      obj.dataScopeSummary = message.dataScopeSummary;
+    }
+    if (message.denialMessage !== "") {
+      obj.denialMessage = message.denialMessage;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AiCapability>, I>>(base?: I): AiCapability {
+    return AiCapability.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AiCapability>, I>>(object: I): AiCapability {
+    const message = createBaseAiCapability();
+    message.capabilityId = object.capabilityId ?? "";
+    message.label = object.label ?? "";
+    message.category = object.category ?? "";
+    message.resource = object.resource ?? "";
+    message.actionId = object.actionId ?? "";
+    message.revision = object.revision ?? 0;
+    message.businessSummary = object.businessSummary ?? "";
+    message.aiMode = object.aiMode ?? "";
+    message.requiredPermissions = object.requiredPermissions?.map((e) => e) || [];
+    message.delegationScope = object.delegationScope ?? "";
+    message.dataScopeSummary = object.dataScopeSummary ?? "";
+    message.denialMessage = object.denialMessage ?? "";
+    return message;
+  },
+};
+
+function createBaseGetPermissionCatalogRequest(): GetPermissionCatalogRequest {
+  return {};
+}
+
+export const GetPermissionCatalogRequest: MessageFns<GetPermissionCatalogRequest> = {
+  encode(_: GetPermissionCatalogRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPermissionCatalogRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetPermissionCatalogRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): GetPermissionCatalogRequest {
+    return {};
+  },
+
+  toJSON(_: GetPermissionCatalogRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPermissionCatalogRequest>, I>>(base?: I): GetPermissionCatalogRequest {
+    return GetPermissionCatalogRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPermissionCatalogRequest>, I>>(_: I): GetPermissionCatalogRequest {
+    const message = createBaseGetPermissionCatalogRequest();
+    return message;
+  },
+};
+
+function createBaseGetPermissionCatalogResponse(): GetPermissionCatalogResponse {
+  return { permissions: [], aiCapabilities: [] };
+}
+
+export const GetPermissionCatalogResponse: MessageFns<GetPermissionCatalogResponse> = {
+  encode(message: GetPermissionCatalogResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.permissions) {
+      PermissionItem.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.aiCapabilities) {
+      AiCapability.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPermissionCatalogResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetPermissionCatalogResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.permissions.push(PermissionItem.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.aiCapabilities.push(AiCapability.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetPermissionCatalogResponse {
+    return {
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => PermissionItem.fromJSON(e))
+        : [],
+      aiCapabilities: globalThis.Array.isArray(object?.aiCapabilities)
+        ? object.aiCapabilities.map((e: any) => AiCapability.fromJSON(e))
+        : globalThis.Array.isArray(object?.ai_capabilities)
+        ? object.ai_capabilities.map((e: any) => AiCapability.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetPermissionCatalogResponse): unknown {
+    const obj: any = {};
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions.map((e) => PermissionItem.toJSON(e));
+    }
+    if (message.aiCapabilities?.length) {
+      obj.aiCapabilities = message.aiCapabilities.map((e) => AiCapability.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPermissionCatalogResponse>, I>>(base?: I): GetPermissionCatalogResponse {
+    return GetPermissionCatalogResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPermissionCatalogResponse>, I>>(object: I): GetPermissionCatalogResponse {
+    const message = createBaseGetPermissionCatalogResponse();
+    message.permissions = object.permissions?.map((e) => PermissionItem.fromPartial(e)) || [];
+    message.aiCapabilities = object.aiCapabilities?.map((e) => AiCapability.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseAuditLogEntry(): AuditLogEntry {
+  return {
+    id: "0",
+    workspaceId: "",
+    actorId: "",
+    action: "",
+    resource: "",
+    targetId: "",
+    requestId: "",
+    metadataJson: new Uint8Array(0),
+    createdAt: "",
+    actorEmail: "",
+    actorDisplayName: "",
+    actorRoles: [],
+  };
+}
+
+export const AuditLogEntry: MessageFns<AuditLogEntry> = {
+  encode(message: AuditLogEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "0") {
+      writer.uint32(8).int64(message.id);
+    }
+    if (message.workspaceId !== "") {
+      writer.uint32(18).string(message.workspaceId);
+    }
+    if (message.actorId !== "") {
+      writer.uint32(26).string(message.actorId);
+    }
+    if (message.action !== "") {
+      writer.uint32(34).string(message.action);
+    }
+    if (message.resource !== "") {
+      writer.uint32(42).string(message.resource);
+    }
+    if (message.targetId !== "") {
+      writer.uint32(50).string(message.targetId);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(58).string(message.requestId);
+    }
+    if (message.metadataJson.length !== 0) {
+      writer.uint32(66).bytes(message.metadataJson);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(74).string(message.createdAt);
+    }
+    if (message.actorEmail !== "") {
+      writer.uint32(82).string(message.actorEmail);
+    }
+    if (message.actorDisplayName !== "") {
+      writer.uint32(90).string(message.actorDisplayName);
+    }
+    for (const v of message.actorRoles) {
+      writer.uint32(98).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): AuditLogEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseAuditLogEntry();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = reader.int64().toString();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.workspaceId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.actorId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.action = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.targetId = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.requestId = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.metadataJson = reader.bytes();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.createdAt = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.actorEmail = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.actorDisplayName = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.actorRoles.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): AuditLogEntry {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "0",
+      workspaceId: isSet(object.workspaceId)
+        ? globalThis.String(object.workspaceId)
+        : isSet(object.workspace_id)
+        ? globalThis.String(object.workspace_id)
+        : "",
+      actorId: isSet(object.actorId)
+        ? globalThis.String(object.actorId)
+        : isSet(object.actor_id)
+        ? globalThis.String(object.actor_id)
+        : "",
+      action: isSet(object.action) ? globalThis.String(object.action) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      targetId: isSet(object.targetId)
+        ? globalThis.String(object.targetId)
+        : isSet(object.target_id)
+        ? globalThis.String(object.target_id)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      metadataJson: isSet(object.metadataJson)
+        ? bytesFromBase64(object.metadataJson)
+        : isSet(object.metadata_json)
+        ? bytesFromBase64(object.metadata_json)
+        : new Uint8Array(0),
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      actorEmail: isSet(object.actorEmail)
+        ? globalThis.String(object.actorEmail)
+        : isSet(object.actor_email)
+        ? globalThis.String(object.actor_email)
+        : "",
+      actorDisplayName: isSet(object.actorDisplayName)
+        ? globalThis.String(object.actorDisplayName)
+        : isSet(object.actor_display_name)
+        ? globalThis.String(object.actor_display_name)
+        : "",
+      actorRoles: globalThis.Array.isArray(object?.actorRoles)
+        ? object.actorRoles.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.actor_roles)
+        ? object.actor_roles.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: AuditLogEntry): unknown {
+    const obj: any = {};
+    if (message.id !== "0") {
+      obj.id = message.id;
+    }
+    if (message.workspaceId !== "") {
+      obj.workspaceId = message.workspaceId;
+    }
+    if (message.actorId !== "") {
+      obj.actorId = message.actorId;
+    }
+    if (message.action !== "") {
+      obj.action = message.action;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.targetId !== "") {
+      obj.targetId = message.targetId;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.metadataJson.length !== 0) {
+      obj.metadataJson = base64FromBytes(message.metadataJson);
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.actorEmail !== "") {
+      obj.actorEmail = message.actorEmail;
+    }
+    if (message.actorDisplayName !== "") {
+      obj.actorDisplayName = message.actorDisplayName;
+    }
+    if (message.actorRoles?.length) {
+      obj.actorRoles = message.actorRoles;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<AuditLogEntry>, I>>(base?: I): AuditLogEntry {
+    return AuditLogEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<AuditLogEntry>, I>>(object: I): AuditLogEntry {
+    const message = createBaseAuditLogEntry();
+    message.id = object.id ?? "0";
+    message.workspaceId = object.workspaceId ?? "";
+    message.actorId = object.actorId ?? "";
+    message.action = object.action ?? "";
+    message.resource = object.resource ?? "";
+    message.targetId = object.targetId ?? "";
+    message.requestId = object.requestId ?? "";
+    message.metadataJson = object.metadataJson ?? new Uint8Array(0);
+    message.createdAt = object.createdAt ?? "";
+    message.actorEmail = object.actorEmail ?? "";
+    message.actorDisplayName = object.actorDisplayName ?? "";
+    message.actorRoles = object.actorRoles?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseListAuditLogsRequest(): ListAuditLogsRequest {
+  return {
+    actorId: "",
+    action: "",
+    resource: "",
+    result: "",
+    requestId: "",
+    fromTime: "",
+    toTime: "",
+    page: 0,
+    pageSize: 0,
+    roleCode: "",
+  };
+}
+
+export const ListAuditLogsRequest: MessageFns<ListAuditLogsRequest> = {
+  encode(message: ListAuditLogsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.actorId !== "") {
+      writer.uint32(10).string(message.actorId);
+    }
+    if (message.action !== "") {
+      writer.uint32(18).string(message.action);
+    }
+    if (message.resource !== "") {
+      writer.uint32(26).string(message.resource);
+    }
+    if (message.result !== "") {
+      writer.uint32(34).string(message.result);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(42).string(message.requestId);
+    }
+    if (message.fromTime !== "") {
+      writer.uint32(50).string(message.fromTime);
+    }
+    if (message.toTime !== "") {
+      writer.uint32(58).string(message.toTime);
+    }
+    if (message.page !== 0) {
+      writer.uint32(64).int32(message.page);
+    }
+    if (message.pageSize !== 0) {
+      writer.uint32(72).int32(message.pageSize);
+    }
+    if (message.roleCode !== "") {
+      writer.uint32(82).string(message.roleCode);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAuditLogsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListAuditLogsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.actorId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.action = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.result = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.requestId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.fromTime = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.toTime = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.page = reader.int32();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.pageSize = reader.int32();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.roleCode = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListAuditLogsRequest {
+    return {
+      actorId: isSet(object.actorId)
+        ? globalThis.String(object.actorId)
+        : isSet(object.actor_id)
+        ? globalThis.String(object.actor_id)
+        : "",
+      action: isSet(object.action) ? globalThis.String(object.action) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      result: isSet(object.result) ? globalThis.String(object.result) : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      fromTime: isSet(object.fromTime)
+        ? globalThis.String(object.fromTime)
+        : isSet(object.from_time)
+        ? globalThis.String(object.from_time)
+        : "",
+      toTime: isSet(object.toTime)
+        ? globalThis.String(object.toTime)
+        : isSet(object.to_time)
+        ? globalThis.String(object.to_time)
+        : "",
+      page: isSet(object.page) ? globalThis.Number(object.page) : 0,
+      pageSize: isSet(object.pageSize)
+        ? globalThis.Number(object.pageSize)
+        : isSet(object.page_size)
+        ? globalThis.Number(object.page_size)
+        : 0,
+      roleCode: isSet(object.roleCode)
+        ? globalThis.String(object.roleCode)
+        : isSet(object.role_code)
+        ? globalThis.String(object.role_code)
+        : "",
+    };
+  },
+
+  toJSON(message: ListAuditLogsRequest): unknown {
+    const obj: any = {};
+    if (message.actorId !== "") {
+      obj.actorId = message.actorId;
+    }
+    if (message.action !== "") {
+      obj.action = message.action;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.result !== "") {
+      obj.result = message.result;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.fromTime !== "") {
+      obj.fromTime = message.fromTime;
+    }
+    if (message.toTime !== "") {
+      obj.toTime = message.toTime;
+    }
+    if (message.page !== 0) {
+      obj.page = Math.round(message.page);
+    }
+    if (message.pageSize !== 0) {
+      obj.pageSize = Math.round(message.pageSize);
+    }
+    if (message.roleCode !== "") {
+      obj.roleCode = message.roleCode;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAuditLogsRequest>, I>>(base?: I): ListAuditLogsRequest {
+    return ListAuditLogsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAuditLogsRequest>, I>>(object: I): ListAuditLogsRequest {
+    const message = createBaseListAuditLogsRequest();
+    message.actorId = object.actorId ?? "";
+    message.action = object.action ?? "";
+    message.resource = object.resource ?? "";
+    message.result = object.result ?? "";
+    message.requestId = object.requestId ?? "";
+    message.fromTime = object.fromTime ?? "";
+    message.toTime = object.toTime ?? "";
+    message.page = object.page ?? 0;
+    message.pageSize = object.pageSize ?? 0;
+    message.roleCode = object.roleCode ?? "";
+    return message;
+  },
+};
+
+function createBaseListAuditLogsResponse(): ListAuditLogsResponse {
+  return { items: [], total: "0" };
+}
+
+export const ListAuditLogsResponse: MessageFns<ListAuditLogsResponse> = {
+  encode(message: ListAuditLogsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      AuditLogEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.total !== "0") {
+      writer.uint32(16).int64(message.total);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListAuditLogsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListAuditLogsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.items.push(AuditLogEntry.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.total = reader.int64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListAuditLogsResponse {
+    return {
+      items: globalThis.Array.isArray(object?.items) ? object.items.map((e: any) => AuditLogEntry.fromJSON(e)) : [],
+      total: isSet(object.total) ? globalThis.String(object.total) : "0",
+    };
+  },
+
+  toJSON(message: ListAuditLogsResponse): unknown {
+    const obj: any = {};
+    if (message.items?.length) {
+      obj.items = message.items.map((e) => AuditLogEntry.toJSON(e));
+    }
+    if (message.total !== "0") {
+      obj.total = message.total;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListAuditLogsResponse>, I>>(base?: I): ListAuditLogsResponse {
+    return ListAuditLogsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListAuditLogsResponse>, I>>(object: I): ListAuditLogsResponse {
+    const message = createBaseListAuditLogsResponse();
+    message.items = object.items?.map((e) => AuditLogEntry.fromPartial(e)) || [];
+    message.total = object.total ?? "0";
+    return message;
+  },
+};
+
+function createBaseResourceFieldMeta(): ResourceFieldMeta {
+  return { name: "", label: "", type: "", permissionKey: "", systemManaged: false, deprecated: false, enumValues: [] };
+}
+
+export const ResourceFieldMeta: MessageFns<ResourceFieldMeta> = {
+  encode(message: ResourceFieldMeta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.type !== "") {
+      writer.uint32(26).string(message.type);
+    }
+    if (message.permissionKey !== "") {
+      writer.uint32(34).string(message.permissionKey);
+    }
+    if (message.systemManaged !== false) {
+      writer.uint32(40).bool(message.systemManaged);
+    }
+    if (message.deprecated !== false) {
+      writer.uint32(48).bool(message.deprecated);
+    }
+    for (const v of message.enumValues) {
+      writer.uint32(58).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResourceFieldMeta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseResourceFieldMeta();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.type = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.permissionKey = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.systemManaged = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.deprecated = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.enumValues.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ResourceFieldMeta {
+    return {
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      type: isSet(object.type) ? globalThis.String(object.type) : "",
+      permissionKey: isSet(object.permissionKey)
+        ? globalThis.String(object.permissionKey)
+        : isSet(object.permission_key)
+        ? globalThis.String(object.permission_key)
+        : "",
+      systemManaged: isSet(object.systemManaged)
+        ? globalThis.Boolean(object.systemManaged)
+        : isSet(object.system_managed)
+        ? globalThis.Boolean(object.system_managed)
+        : false,
+      deprecated: isSet(object.deprecated) ? globalThis.Boolean(object.deprecated) : false,
+      enumValues: globalThis.Array.isArray(object?.enumValues)
+        ? object.enumValues.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.enum_values)
+        ? object.enum_values.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ResourceFieldMeta): unknown {
+    const obj: any = {};
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.type !== "") {
+      obj.type = message.type;
+    }
+    if (message.permissionKey !== "") {
+      obj.permissionKey = message.permissionKey;
+    }
+    if (message.systemManaged !== false) {
+      obj.systemManaged = message.systemManaged;
+    }
+    if (message.deprecated !== false) {
+      obj.deprecated = message.deprecated;
+    }
+    if (message.enumValues?.length) {
+      obj.enumValues = message.enumValues;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResourceFieldMeta>, I>>(base?: I): ResourceFieldMeta {
+    return ResourceFieldMeta.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResourceFieldMeta>, I>>(object: I): ResourceFieldMeta {
+    const message = createBaseResourceFieldMeta();
+    message.name = object.name ?? "";
+    message.label = object.label ?? "";
+    message.type = object.type ?? "";
+    message.permissionKey = object.permissionKey ?? "";
+    message.systemManaged = object.systemManaged ?? false;
+    message.deprecated = object.deprecated ?? false;
+    message.enumValues = object.enumValues?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBasePolicyResourceCatalog(): PolicyResourceCatalog {
+  return { resource: "", displayName: "", revision: 0, fields: [] };
+}
+
+export const PolicyResourceCatalog: MessageFns<PolicyResourceCatalog> = {
+  encode(message: PolicyResourceCatalog, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(18).string(message.displayName);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(24).int32(message.revision);
+    }
+    for (const v of message.fields) {
+      ResourceFieldMeta.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PolicyResourceCatalog {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBasePolicyResourceCatalog();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.revision = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.fields.push(ResourceFieldMeta.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): PolicyResourceCatalog {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      fields: globalThis.Array.isArray(object?.fields)
+        ? object.fields.map((e: any) => ResourceFieldMeta.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: PolicyResourceCatalog): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.fields?.length) {
+      obj.fields = message.fields.map((e) => ResourceFieldMeta.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PolicyResourceCatalog>, I>>(base?: I): PolicyResourceCatalog {
+    return PolicyResourceCatalog.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PolicyResourceCatalog>, I>>(object: I): PolicyResourceCatalog {
+    const message = createBasePolicyResourceCatalog();
+    message.resource = object.resource ?? "";
+    message.displayName = object.displayName ?? "";
+    message.revision = object.revision ?? 0;
+    message.fields = object.fields?.map((e) => ResourceFieldMeta.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseRoleFieldPolicy(): RoleFieldPolicy {
+  return { resource: "", fieldName: "", canRead: false, canWrite: false, maskStrategy: "" };
+}
+
+export const RoleFieldPolicy: MessageFns<RoleFieldPolicy> = {
+  encode(message: RoleFieldPolicy, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.fieldName !== "") {
+      writer.uint32(18).string(message.fieldName);
+    }
+    if (message.canRead !== false) {
+      writer.uint32(24).bool(message.canRead);
+    }
+    if (message.canWrite !== false) {
+      writer.uint32(32).bool(message.canWrite);
+    }
+    if (message.maskStrategy !== "") {
+      writer.uint32(42).string(message.maskStrategy);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoleFieldPolicy {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseRoleFieldPolicy();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.fieldName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.canRead = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.canWrite = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.maskStrategy = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): RoleFieldPolicy {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      fieldName: isSet(object.fieldName)
+        ? globalThis.String(object.fieldName)
+        : isSet(object.field_name)
+        ? globalThis.String(object.field_name)
+        : "",
+      canRead: isSet(object.canRead)
+        ? globalThis.Boolean(object.canRead)
+        : isSet(object.can_read)
+        ? globalThis.Boolean(object.can_read)
+        : false,
+      canWrite: isSet(object.canWrite)
+        ? globalThis.Boolean(object.canWrite)
+        : isSet(object.can_write)
+        ? globalThis.Boolean(object.can_write)
+        : false,
+      maskStrategy: isSet(object.maskStrategy)
+        ? globalThis.String(object.maskStrategy)
+        : isSet(object.mask_strategy)
+        ? globalThis.String(object.mask_strategy)
+        : "",
+    };
+  },
+
+  toJSON(message: RoleFieldPolicy): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.fieldName !== "") {
+      obj.fieldName = message.fieldName;
+    }
+    if (message.canRead !== false) {
+      obj.canRead = message.canRead;
+    }
+    if (message.canWrite !== false) {
+      obj.canWrite = message.canWrite;
+    }
+    if (message.maskStrategy !== "") {
+      obj.maskStrategy = message.maskStrategy;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RoleFieldPolicy>, I>>(base?: I): RoleFieldPolicy {
+    return RoleFieldPolicy.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RoleFieldPolicy>, I>>(object: I): RoleFieldPolicy {
+    const message = createBaseRoleFieldPolicy();
+    message.resource = object.resource ?? "";
+    message.fieldName = object.fieldName ?? "";
+    message.canRead = object.canRead ?? false;
+    message.canWrite = object.canWrite ?? false;
+    message.maskStrategy = object.maskStrategy ?? "";
+    return message;
+  },
+};
+
+function createBaseRoleRowPolicy(): RoleRowPolicy {
+  return { resource: "", fieldName: "", operator: "", valuesJson: "" };
+}
+
+export const RoleRowPolicy: MessageFns<RoleRowPolicy> = {
+  encode(message: RoleRowPolicy, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.fieldName !== "") {
+      writer.uint32(18).string(message.fieldName);
+    }
+    if (message.operator !== "") {
+      writer.uint32(26).string(message.operator);
+    }
+    if (message.valuesJson !== "") {
+      writer.uint32(34).string(message.valuesJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RoleRowPolicy {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseRoleRowPolicy();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.fieldName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.operator = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.valuesJson = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): RoleRowPolicy {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      fieldName: isSet(object.fieldName)
+        ? globalThis.String(object.fieldName)
+        : isSet(object.field_name)
+        ? globalThis.String(object.field_name)
+        : "",
+      operator: isSet(object.operator) ? globalThis.String(object.operator) : "",
+      valuesJson: isSet(object.valuesJson)
+        ? globalThis.String(object.valuesJson)
+        : isSet(object.values_json)
+        ? globalThis.String(object.values_json)
+        : "",
+    };
+  },
+
+  toJSON(message: RoleRowPolicy): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.fieldName !== "") {
+      obj.fieldName = message.fieldName;
+    }
+    if (message.operator !== "") {
+      obj.operator = message.operator;
+    }
+    if (message.valuesJson !== "") {
+      obj.valuesJson = message.valuesJson;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RoleRowPolicy>, I>>(base?: I): RoleRowPolicy {
+    return RoleRowPolicy.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RoleRowPolicy>, I>>(object: I): RoleRowPolicy {
+    const message = createBaseRoleRowPolicy();
+    message.resource = object.resource ?? "";
+    message.fieldName = object.fieldName ?? "";
+    message.operator = object.operator ?? "";
+    message.valuesJson = object.valuesJson ?? "";
+    return message;
+  },
+};
+
+function createBaseGetRolePoliciesRequest(): GetRolePoliciesRequest {
+  return { roleId: "", resource: "" };
+}
+
+export const GetRolePoliciesRequest: MessageFns<GetRolePoliciesRequest> = {
+  encode(message: GetRolePoliciesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleId !== "") {
+      writer.uint32(10).string(message.roleId);
+    }
+    if (message.resource !== "") {
+      writer.uint32(18).string(message.resource);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetRolePoliciesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetRolePoliciesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetRolePoliciesRequest {
+    return {
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+    };
+  },
+
+  toJSON(message: GetRolePoliciesRequest): unknown {
+    const obj: any = {};
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetRolePoliciesRequest>, I>>(base?: I): GetRolePoliciesRequest {
+    return GetRolePoliciesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetRolePoliciesRequest>, I>>(object: I): GetRolePoliciesRequest {
+    const message = createBaseGetRolePoliciesRequest();
+    message.roleId = object.roleId ?? "";
+    message.resource = object.resource ?? "";
+    return message;
+  },
+};
+
+function createBaseGetRolePoliciesResponse(): GetRolePoliciesResponse {
+  return {
+    role: undefined,
+    resources: [],
+    fieldPolicies: [],
+    rowPolicies: [],
+    supportedOperators: [],
+    supportedMaskStrategies: [],
+    supportedVariables: [],
+  };
+}
+
+export const GetRolePoliciesResponse: MessageFns<GetRolePoliciesResponse> = {
+  encode(message: GetRolePoliciesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== undefined) {
+      AdminRole.encode(message.role, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.resources) {
+      PolicyResourceCatalog.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.fieldPolicies) {
+      RoleFieldPolicy.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.rowPolicies) {
+      RoleRowPolicy.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.supportedOperators) {
+      writer.uint32(42).string(v!);
+    }
+    for (const v of message.supportedMaskStrategies) {
+      writer.uint32(50).string(v!);
+    }
+    for (const v of message.supportedVariables) {
+      writer.uint32(58).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetRolePoliciesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetRolePoliciesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.role = AdminRole.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.resources.push(PolicyResourceCatalog.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.fieldPolicies.push(RoleFieldPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.rowPolicies.push(RoleRowPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.supportedOperators.push(reader.string());
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.supportedMaskStrategies.push(reader.string());
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.supportedVariables.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetRolePoliciesResponse {
+    return {
+      role: isSet(object.role) ? AdminRole.fromJSON(object.role) : undefined,
+      resources: globalThis.Array.isArray(object?.resources)
+        ? object.resources.map((e: any) => PolicyResourceCatalog.fromJSON(e))
+        : [],
+      fieldPolicies: globalThis.Array.isArray(object?.fieldPolicies)
+        ? object.fieldPolicies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.field_policies)
+        ? object.field_policies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : [],
+      rowPolicies: globalThis.Array.isArray(object?.rowPolicies)
+        ? object.rowPolicies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.row_policies)
+        ? object.row_policies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : [],
+      supportedOperators: globalThis.Array.isArray(object?.supportedOperators)
+        ? object.supportedOperators.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.supported_operators)
+        ? object.supported_operators.map((e: any) => globalThis.String(e))
+        : [],
+      supportedMaskStrategies: globalThis.Array.isArray(object?.supportedMaskStrategies)
+        ? object.supportedMaskStrategies.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.supported_mask_strategies)
+        ? object.supported_mask_strategies.map((e: any) => globalThis.String(e))
+        : [],
+      supportedVariables: globalThis.Array.isArray(object?.supportedVariables)
+        ? object.supportedVariables.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.supported_variables)
+        ? object.supported_variables.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetRolePoliciesResponse): unknown {
+    const obj: any = {};
+    if (message.role !== undefined) {
+      obj.role = AdminRole.toJSON(message.role);
+    }
+    if (message.resources?.length) {
+      obj.resources = message.resources.map((e) => PolicyResourceCatalog.toJSON(e));
+    }
+    if (message.fieldPolicies?.length) {
+      obj.fieldPolicies = message.fieldPolicies.map((e) => RoleFieldPolicy.toJSON(e));
+    }
+    if (message.rowPolicies?.length) {
+      obj.rowPolicies = message.rowPolicies.map((e) => RoleRowPolicy.toJSON(e));
+    }
+    if (message.supportedOperators?.length) {
+      obj.supportedOperators = message.supportedOperators;
+    }
+    if (message.supportedMaskStrategies?.length) {
+      obj.supportedMaskStrategies = message.supportedMaskStrategies;
+    }
+    if (message.supportedVariables?.length) {
+      obj.supportedVariables = message.supportedVariables;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetRolePoliciesResponse>, I>>(base?: I): GetRolePoliciesResponse {
+    return GetRolePoliciesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetRolePoliciesResponse>, I>>(object: I): GetRolePoliciesResponse {
+    const message = createBaseGetRolePoliciesResponse();
+    message.role = (object.role !== undefined && object.role !== null) ? AdminRole.fromPartial(object.role) : undefined;
+    message.resources = object.resources?.map((e) => PolicyResourceCatalog.fromPartial(e)) || [];
+    message.fieldPolicies = object.fieldPolicies?.map((e) => RoleFieldPolicy.fromPartial(e)) || [];
+    message.rowPolicies = object.rowPolicies?.map((e) => RoleRowPolicy.fromPartial(e)) || [];
+    message.supportedOperators = object.supportedOperators?.map((e) => e) || [];
+    message.supportedMaskStrategies = object.supportedMaskStrategies?.map((e) => e) || [];
+    message.supportedVariables = object.supportedVariables?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseReplaceRolePoliciesRequest(): ReplaceRolePoliciesRequest {
+  return { roleId: "", resource: "", fieldPolicies: [], rowPolicies: [], expectedVersion: 0 };
+}
+
+export const ReplaceRolePoliciesRequest: MessageFns<ReplaceRolePoliciesRequest> = {
+  encode(message: ReplaceRolePoliciesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleId !== "") {
+      writer.uint32(10).string(message.roleId);
+    }
+    if (message.resource !== "") {
+      writer.uint32(18).string(message.resource);
+    }
+    for (const v of message.fieldPolicies) {
+      RoleFieldPolicy.encode(v!, writer.uint32(26).fork()).join();
+    }
+    for (const v of message.rowPolicies) {
+      RoleRowPolicy.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(40).int32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReplaceRolePoliciesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseReplaceRolePoliciesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.fieldPolicies.push(RoleFieldPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.rowPolicies.push(RoleRowPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ReplaceRolePoliciesRequest {
+    return {
+      roleId: isSet(object.roleId)
+        ? globalThis.String(object.roleId)
+        : isSet(object.role_id)
+        ? globalThis.String(object.role_id)
+        : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      fieldPolicies: globalThis.Array.isArray(object?.fieldPolicies)
+        ? object.fieldPolicies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.field_policies)
+        ? object.field_policies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : [],
+      rowPolicies: globalThis.Array.isArray(object?.rowPolicies)
+        ? object.rowPolicies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.row_policies)
+        ? object.row_policies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : [],
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+    };
+  },
+
+  toJSON(message: ReplaceRolePoliciesRequest): unknown {
+    const obj: any = {};
+    if (message.roleId !== "") {
+      obj.roleId = message.roleId;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.fieldPolicies?.length) {
+      obj.fieldPolicies = message.fieldPolicies.map((e) => RoleFieldPolicy.toJSON(e));
+    }
+    if (message.rowPolicies?.length) {
+      obj.rowPolicies = message.rowPolicies.map((e) => RoleRowPolicy.toJSON(e));
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ReplaceRolePoliciesRequest>, I>>(base?: I): ReplaceRolePoliciesRequest {
+    return ReplaceRolePoliciesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ReplaceRolePoliciesRequest>, I>>(object: I): ReplaceRolePoliciesRequest {
+    const message = createBaseReplaceRolePoliciesRequest();
+    message.roleId = object.roleId ?? "";
+    message.resource = object.resource ?? "";
+    message.fieldPolicies = object.fieldPolicies?.map((e) => RoleFieldPolicy.fromPartial(e)) || [];
+    message.rowPolicies = object.rowPolicies?.map((e) => RoleRowPolicy.fromPartial(e)) || [];
+    message.expectedVersion = object.expectedVersion ?? 0;
+    return message;
+  },
+};
+
+function createBaseReplaceRolePoliciesResponse(): ReplaceRolePoliciesResponse {
+  return { role: undefined, fieldPolicies: [], rowPolicies: [] };
+}
+
+export const ReplaceRolePoliciesResponse: MessageFns<ReplaceRolePoliciesResponse> = {
+  encode(message: ReplaceRolePoliciesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== undefined) {
+      AdminRole.encode(message.role, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.fieldPolicies) {
+      RoleFieldPolicy.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.rowPolicies) {
+      RoleRowPolicy.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ReplaceRolePoliciesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseReplaceRolePoliciesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.role = AdminRole.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.fieldPolicies.push(RoleFieldPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.rowPolicies.push(RoleRowPolicy.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ReplaceRolePoliciesResponse {
+    return {
+      role: isSet(object.role) ? AdminRole.fromJSON(object.role) : undefined,
+      fieldPolicies: globalThis.Array.isArray(object?.fieldPolicies)
+        ? object.fieldPolicies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.field_policies)
+        ? object.field_policies.map((e: any) => RoleFieldPolicy.fromJSON(e))
+        : [],
+      rowPolicies: globalThis.Array.isArray(object?.rowPolicies)
+        ? object.rowPolicies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : globalThis.Array.isArray(object?.row_policies)
+        ? object.row_policies.map((e: any) => RoleRowPolicy.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ReplaceRolePoliciesResponse): unknown {
+    const obj: any = {};
+    if (message.role !== undefined) {
+      obj.role = AdminRole.toJSON(message.role);
+    }
+    if (message.fieldPolicies?.length) {
+      obj.fieldPolicies = message.fieldPolicies.map((e) => RoleFieldPolicy.toJSON(e));
+    }
+    if (message.rowPolicies?.length) {
+      obj.rowPolicies = message.rowPolicies.map((e) => RoleRowPolicy.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ReplaceRolePoliciesResponse>, I>>(base?: I): ReplaceRolePoliciesResponse {
+    return ReplaceRolePoliciesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ReplaceRolePoliciesResponse>, I>>(object: I): ReplaceRolePoliciesResponse {
+    const message = createBaseReplaceRolePoliciesResponse();
+    message.role = (object.role !== undefined && object.role !== null) ? AdminRole.fromPartial(object.role) : undefined;
+    message.fieldPolicies = object.fieldPolicies?.map((e) => RoleFieldPolicy.fromPartial(e)) || [];
+    message.rowPolicies = object.rowPolicies?.map((e) => RoleRowPolicy.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBasePreviewEffectivePermissionsRequest(): PreviewEffectivePermissionsRequest {
+  return { userId: "", resource: "" };
+}
+
+export const PreviewEffectivePermissionsRequest: MessageFns<PreviewEffectivePermissionsRequest> = {
+  encode(message: PreviewEffectivePermissionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.resource !== "") {
+      writer.uint32(18).string(message.resource);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewEffectivePermissionsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBasePreviewEffectivePermissionsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.userId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): PreviewEffectivePermissionsRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+    };
+  },
+
+  toJSON(message: PreviewEffectivePermissionsRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PreviewEffectivePermissionsRequest>, I>>(
+    base?: I,
+  ): PreviewEffectivePermissionsRequest {
+    return PreviewEffectivePermissionsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PreviewEffectivePermissionsRequest>, I>>(
+    object: I,
+  ): PreviewEffectivePermissionsRequest {
+    const message = createBasePreviewEffectivePermissionsRequest();
+    message.userId = object.userId ?? "";
+    message.resource = object.resource ?? "";
+    return message;
+  },
+};
+
+function createBaseEffectiveRoleSummary(): EffectiveRoleSummary {
+  return {
+    id: "",
+    code: "",
+    name: "",
+    isReserved: false,
+    isProtected: false,
+    permissions: [],
+    wildcardPermissions: [],
+  };
+}
+
+export const EffectiveRoleSummary: MessageFns<EffectiveRoleSummary> = {
+  encode(message: EffectiveRoleSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.code !== "") {
+      writer.uint32(18).string(message.code);
+    }
+    if (message.name !== "") {
+      writer.uint32(26).string(message.name);
+    }
+    if (message.isReserved !== false) {
+      writer.uint32(32).bool(message.isReserved);
+    }
+    if (message.isProtected !== false) {
+      writer.uint32(40).bool(message.isProtected);
+    }
+    for (const v of message.permissions) {
+      writer.uint32(50).string(v!);
+    }
+    for (const v of message.wildcardPermissions) {
+      writer.uint32(58).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveRoleSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveRoleSummary();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.id = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.code = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.name = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.isReserved = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.isProtected = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.permissions.push(reader.string());
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.wildcardPermissions.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveRoleSummary {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      isReserved: isSet(object.isReserved)
+        ? globalThis.Boolean(object.isReserved)
+        : isSet(object.is_reserved)
+        ? globalThis.Boolean(object.is_reserved)
+        : false,
+      isProtected: isSet(object.isProtected)
+        ? globalThis.Boolean(object.isProtected)
+        : isSet(object.is_protected)
+        ? globalThis.Boolean(object.is_protected)
+        : false,
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => globalThis.String(e))
+        : [],
+      wildcardPermissions: globalThis.Array.isArray(object?.wildcardPermissions)
+        ? object.wildcardPermissions.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.wildcard_permissions)
+        ? object.wildcard_permissions.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EffectiveRoleSummary): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.isReserved !== false) {
+      obj.isReserved = message.isReserved;
+    }
+    if (message.isProtected !== false) {
+      obj.isProtected = message.isProtected;
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions;
+    }
+    if (message.wildcardPermissions?.length) {
+      obj.wildcardPermissions = message.wildcardPermissions;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveRoleSummary>, I>>(base?: I): EffectiveRoleSummary {
+    return EffectiveRoleSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveRoleSummary>, I>>(object: I): EffectiveRoleSummary {
+    const message = createBaseEffectiveRoleSummary();
+    message.id = object.id ?? "";
+    message.code = object.code ?? "";
+    message.name = object.name ?? "";
+    message.isReserved = object.isReserved ?? false;
+    message.isProtected = object.isProtected ?? false;
+    message.permissions = object.permissions?.map((e) => e) || [];
+    message.wildcardPermissions = object.wildcardPermissions?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseEffectivePermissionSource(): EffectivePermissionSource {
+  return {
+    code: "",
+    label: "",
+    category: "",
+    resource: "",
+    sourceRoleCodes: [],
+    viaWildcard: false,
+    wildcardRoleCodes: [],
+  };
+}
+
+export const EffectivePermissionSource: MessageFns<EffectivePermissionSource> = {
+  encode(message: EffectivePermissionSource, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.code !== "") {
+      writer.uint32(10).string(message.code);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    for (const v of message.sourceRoleCodes) {
+      writer.uint32(42).string(v!);
+    }
+    if (message.viaWildcard !== false) {
+      writer.uint32(48).bool(message.viaWildcard);
+    }
+    for (const v of message.wildcardRoleCodes) {
+      writer.uint32(58).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectivePermissionSource {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectivePermissionSource();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.code = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.category = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.sourceRoleCodes.push(reader.string());
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.viaWildcard = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.wildcardRoleCodes.push(reader.string());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectivePermissionSource {
+    return {
+      code: isSet(object.code) ? globalThis.String(object.code) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      sourceRoleCodes: globalThis.Array.isArray(object?.sourceRoleCodes)
+        ? object.sourceRoleCodes.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.source_role_codes)
+        ? object.source_role_codes.map((e: any) => globalThis.String(e))
+        : [],
+      viaWildcard: isSet(object.viaWildcard)
+        ? globalThis.Boolean(object.viaWildcard)
+        : isSet(object.via_wildcard)
+        ? globalThis.Boolean(object.via_wildcard)
+        : false,
+      wildcardRoleCodes: globalThis.Array.isArray(object?.wildcardRoleCodes)
+        ? object.wildcardRoleCodes.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.wildcard_role_codes)
+        ? object.wildcard_role_codes.map((e: any) => globalThis.String(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EffectivePermissionSource): unknown {
+    const obj: any = {};
+    if (message.code !== "") {
+      obj.code = message.code;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.sourceRoleCodes?.length) {
+      obj.sourceRoleCodes = message.sourceRoleCodes;
+    }
+    if (message.viaWildcard !== false) {
+      obj.viaWildcard = message.viaWildcard;
+    }
+    if (message.wildcardRoleCodes?.length) {
+      obj.wildcardRoleCodes = message.wildcardRoleCodes;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectivePermissionSource>, I>>(base?: I): EffectivePermissionSource {
+    return EffectivePermissionSource.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectivePermissionSource>, I>>(object: I): EffectivePermissionSource {
+    const message = createBaseEffectivePermissionSource();
+    message.code = object.code ?? "";
+    message.label = object.label ?? "";
+    message.category = object.category ?? "";
+    message.resource = object.resource ?? "";
+    message.sourceRoleCodes = object.sourceRoleCodes?.map((e) => e) || [];
+    message.viaWildcard = object.viaWildcard ?? false;
+    message.wildcardRoleCodes = object.wildcardRoleCodes?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseFieldPolicySource(): FieldPolicySource {
+  return { roleCode: "", canRead: false, canWrite: false, maskStrategy: "" };
+}
+
+export const FieldPolicySource: MessageFns<FieldPolicySource> = {
+  encode(message: FieldPolicySource, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleCode !== "") {
+      writer.uint32(10).string(message.roleCode);
+    }
+    if (message.canRead !== false) {
+      writer.uint32(16).bool(message.canRead);
+    }
+    if (message.canWrite !== false) {
+      writer.uint32(24).bool(message.canWrite);
+    }
+    if (message.maskStrategy !== "") {
+      writer.uint32(34).string(message.maskStrategy);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FieldPolicySource {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseFieldPolicySource();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleCode = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.canRead = reader.bool();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.canWrite = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.maskStrategy = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): FieldPolicySource {
+    return {
+      roleCode: isSet(object.roleCode)
+        ? globalThis.String(object.roleCode)
+        : isSet(object.role_code)
+        ? globalThis.String(object.role_code)
+        : "",
+      canRead: isSet(object.canRead)
+        ? globalThis.Boolean(object.canRead)
+        : isSet(object.can_read)
+        ? globalThis.Boolean(object.can_read)
+        : false,
+      canWrite: isSet(object.canWrite)
+        ? globalThis.Boolean(object.canWrite)
+        : isSet(object.can_write)
+        ? globalThis.Boolean(object.can_write)
+        : false,
+      maskStrategy: isSet(object.maskStrategy)
+        ? globalThis.String(object.maskStrategy)
+        : isSet(object.mask_strategy)
+        ? globalThis.String(object.mask_strategy)
+        : "",
+    };
+  },
+
+  toJSON(message: FieldPolicySource): unknown {
+    const obj: any = {};
+    if (message.roleCode !== "") {
+      obj.roleCode = message.roleCode;
+    }
+    if (message.canRead !== false) {
+      obj.canRead = message.canRead;
+    }
+    if (message.canWrite !== false) {
+      obj.canWrite = message.canWrite;
+    }
+    if (message.maskStrategy !== "") {
+      obj.maskStrategy = message.maskStrategy;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FieldPolicySource>, I>>(base?: I): FieldPolicySource {
+    return FieldPolicySource.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FieldPolicySource>, I>>(object: I): FieldPolicySource {
+    const message = createBaseFieldPolicySource();
+    message.roleCode = object.roleCode ?? "";
+    message.canRead = object.canRead ?? false;
+    message.canWrite = object.canWrite ?? false;
+    message.maskStrategy = object.maskStrategy ?? "";
+    return message;
+  },
+};
+
+function createBaseEffectiveFieldAccess(): EffectiveFieldAccess {
+  return {
+    fieldName: "",
+    label: "",
+    type: "",
+    permissionKey: "",
+    systemManaged: false,
+    canRead: false,
+    canWrite: false,
+    canFilterSortAggregate: false,
+    effectiveMaskStrategy: "",
+    maskResolution: "",
+    explanation: "",
+    roleSources: [],
+  };
+}
+
+export const EffectiveFieldAccess: MessageFns<EffectiveFieldAccess> = {
+  encode(message: EffectiveFieldAccess, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fieldName !== "") {
+      writer.uint32(10).string(message.fieldName);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.type !== "") {
+      writer.uint32(26).string(message.type);
+    }
+    if (message.permissionKey !== "") {
+      writer.uint32(34).string(message.permissionKey);
+    }
+    if (message.systemManaged !== false) {
+      writer.uint32(40).bool(message.systemManaged);
+    }
+    if (message.canRead !== false) {
+      writer.uint32(48).bool(message.canRead);
+    }
+    if (message.canWrite !== false) {
+      writer.uint32(56).bool(message.canWrite);
+    }
+    if (message.canFilterSortAggregate !== false) {
+      writer.uint32(64).bool(message.canFilterSortAggregate);
+    }
+    if (message.effectiveMaskStrategy !== "") {
+      writer.uint32(74).string(message.effectiveMaskStrategy);
+    }
+    if (message.maskResolution !== "") {
+      writer.uint32(82).string(message.maskResolution);
+    }
+    if (message.explanation !== "") {
+      writer.uint32(90).string(message.explanation);
+    }
+    for (const v of message.roleSources) {
+      FieldPolicySource.encode(v!, writer.uint32(98).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveFieldAccess {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveFieldAccess();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.fieldName = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.type = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.permissionKey = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.systemManaged = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.canRead = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.canWrite = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.canFilterSortAggregate = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.effectiveMaskStrategy = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.maskResolution = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.explanation = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.roleSources.push(FieldPolicySource.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveFieldAccess {
+    return {
+      fieldName: isSet(object.fieldName)
+        ? globalThis.String(object.fieldName)
+        : isSet(object.field_name)
+        ? globalThis.String(object.field_name)
+        : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      type: isSet(object.type) ? globalThis.String(object.type) : "",
+      permissionKey: isSet(object.permissionKey)
+        ? globalThis.String(object.permissionKey)
+        : isSet(object.permission_key)
+        ? globalThis.String(object.permission_key)
+        : "",
+      systemManaged: isSet(object.systemManaged)
+        ? globalThis.Boolean(object.systemManaged)
+        : isSet(object.system_managed)
+        ? globalThis.Boolean(object.system_managed)
+        : false,
+      canRead: isSet(object.canRead)
+        ? globalThis.Boolean(object.canRead)
+        : isSet(object.can_read)
+        ? globalThis.Boolean(object.can_read)
+        : false,
+      canWrite: isSet(object.canWrite)
+        ? globalThis.Boolean(object.canWrite)
+        : isSet(object.can_write)
+        ? globalThis.Boolean(object.can_write)
+        : false,
+      canFilterSortAggregate: isSet(object.canFilterSortAggregate)
+        ? globalThis.Boolean(object.canFilterSortAggregate)
+        : isSet(object.can_filter_sort_aggregate)
+        ? globalThis.Boolean(object.can_filter_sort_aggregate)
+        : false,
+      effectiveMaskStrategy: isSet(object.effectiveMaskStrategy)
+        ? globalThis.String(object.effectiveMaskStrategy)
+        : isSet(object.effective_mask_strategy)
+        ? globalThis.String(object.effective_mask_strategy)
+        : "",
+      maskResolution: isSet(object.maskResolution)
+        ? globalThis.String(object.maskResolution)
+        : isSet(object.mask_resolution)
+        ? globalThis.String(object.mask_resolution)
+        : "",
+      explanation: isSet(object.explanation) ? globalThis.String(object.explanation) : "",
+      roleSources: globalThis.Array.isArray(object?.roleSources)
+        ? object.roleSources.map((e: any) => FieldPolicySource.fromJSON(e))
+        : globalThis.Array.isArray(object?.role_sources)
+        ? object.role_sources.map((e: any) => FieldPolicySource.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EffectiveFieldAccess): unknown {
+    const obj: any = {};
+    if (message.fieldName !== "") {
+      obj.fieldName = message.fieldName;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.type !== "") {
+      obj.type = message.type;
+    }
+    if (message.permissionKey !== "") {
+      obj.permissionKey = message.permissionKey;
+    }
+    if (message.systemManaged !== false) {
+      obj.systemManaged = message.systemManaged;
+    }
+    if (message.canRead !== false) {
+      obj.canRead = message.canRead;
+    }
+    if (message.canWrite !== false) {
+      obj.canWrite = message.canWrite;
+    }
+    if (message.canFilterSortAggregate !== false) {
+      obj.canFilterSortAggregate = message.canFilterSortAggregate;
+    }
+    if (message.effectiveMaskStrategy !== "") {
+      obj.effectiveMaskStrategy = message.effectiveMaskStrategy;
+    }
+    if (message.maskResolution !== "") {
+      obj.maskResolution = message.maskResolution;
+    }
+    if (message.explanation !== "") {
+      obj.explanation = message.explanation;
+    }
+    if (message.roleSources?.length) {
+      obj.roleSources = message.roleSources.map((e) => FieldPolicySource.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveFieldAccess>, I>>(base?: I): EffectiveFieldAccess {
+    return EffectiveFieldAccess.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveFieldAccess>, I>>(object: I): EffectiveFieldAccess {
+    const message = createBaseEffectiveFieldAccess();
+    message.fieldName = object.fieldName ?? "";
+    message.label = object.label ?? "";
+    message.type = object.type ?? "";
+    message.permissionKey = object.permissionKey ?? "";
+    message.systemManaged = object.systemManaged ?? false;
+    message.canRead = object.canRead ?? false;
+    message.canWrite = object.canWrite ?? false;
+    message.canFilterSortAggregate = object.canFilterSortAggregate ?? false;
+    message.effectiveMaskStrategy = object.effectiveMaskStrategy ?? "";
+    message.maskResolution = object.maskResolution ?? "";
+    message.explanation = object.explanation ?? "";
+    message.roleSources = object.roleSources?.map((e) => FieldPolicySource.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseEffectiveRowRule(): EffectiveRowRule {
+  return { fieldName: "", operator: "", valuesJson: "", resolvedValuesJson: "" };
+}
+
+export const EffectiveRowRule: MessageFns<EffectiveRowRule> = {
+  encode(message: EffectiveRowRule, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.fieldName !== "") {
+      writer.uint32(10).string(message.fieldName);
+    }
+    if (message.operator !== "") {
+      writer.uint32(18).string(message.operator);
+    }
+    if (message.valuesJson !== "") {
+      writer.uint32(26).string(message.valuesJson);
+    }
+    if (message.resolvedValuesJson !== "") {
+      writer.uint32(34).string(message.resolvedValuesJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveRowRule {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveRowRule();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.fieldName = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.operator = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.valuesJson = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resolvedValuesJson = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveRowRule {
+    return {
+      fieldName: isSet(object.fieldName)
+        ? globalThis.String(object.fieldName)
+        : isSet(object.field_name)
+        ? globalThis.String(object.field_name)
+        : "",
+      operator: isSet(object.operator) ? globalThis.String(object.operator) : "",
+      valuesJson: isSet(object.valuesJson)
+        ? globalThis.String(object.valuesJson)
+        : isSet(object.values_json)
+        ? globalThis.String(object.values_json)
+        : "",
+      resolvedValuesJson: isSet(object.resolvedValuesJson)
+        ? globalThis.String(object.resolvedValuesJson)
+        : isSet(object.resolved_values_json)
+        ? globalThis.String(object.resolved_values_json)
+        : "",
+    };
+  },
+
+  toJSON(message: EffectiveRowRule): unknown {
+    const obj: any = {};
+    if (message.fieldName !== "") {
+      obj.fieldName = message.fieldName;
+    }
+    if (message.operator !== "") {
+      obj.operator = message.operator;
+    }
+    if (message.valuesJson !== "") {
+      obj.valuesJson = message.valuesJson;
+    }
+    if (message.resolvedValuesJson !== "") {
+      obj.resolvedValuesJson = message.resolvedValuesJson;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveRowRule>, I>>(base?: I): EffectiveRowRule {
+    return EffectiveRowRule.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveRowRule>, I>>(object: I): EffectiveRowRule {
+    const message = createBaseEffectiveRowRule();
+    message.fieldName = object.fieldName ?? "";
+    message.operator = object.operator ?? "";
+    message.valuesJson = object.valuesJson ?? "";
+    message.resolvedValuesJson = object.resolvedValuesJson ?? "";
+    return message;
+  },
+};
+
+function createBaseEffectiveRowGroup(): EffectiveRowGroup {
+  return { roleCode: "", kind: "", rules: [] };
+}
+
+export const EffectiveRowGroup: MessageFns<EffectiveRowGroup> = {
+  encode(message: EffectiveRowGroup, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.roleCode !== "") {
+      writer.uint32(10).string(message.roleCode);
+    }
+    if (message.kind !== "") {
+      writer.uint32(18).string(message.kind);
+    }
+    for (const v of message.rules) {
+      EffectiveRowRule.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveRowGroup {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveRowGroup();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.roleCode = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.kind = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.rules.push(EffectiveRowRule.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveRowGroup {
+    return {
+      roleCode: isSet(object.roleCode)
+        ? globalThis.String(object.roleCode)
+        : isSet(object.role_code)
+        ? globalThis.String(object.role_code)
+        : "",
+      kind: isSet(object.kind) ? globalThis.String(object.kind) : "",
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => EffectiveRowRule.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: EffectiveRowGroup): unknown {
+    const obj: any = {};
+    if (message.roleCode !== "") {
+      obj.roleCode = message.roleCode;
+    }
+    if (message.kind !== "") {
+      obj.kind = message.kind;
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => EffectiveRowRule.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveRowGroup>, I>>(base?: I): EffectiveRowGroup {
+    return EffectiveRowGroup.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveRowGroup>, I>>(object: I): EffectiveRowGroup {
+    const message = createBaseEffectiveRowGroup();
+    message.roleCode = object.roleCode ?? "";
+    message.kind = object.kind ?? "";
+    message.rules = object.rules?.map((e) => EffectiveRowRule.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseEffectiveRowScope(): EffectiveRowScope {
+  return { mode: "", summary: "", unrestrictedByRoles: [], grantingGroups: [], restrictionGroups: [] };
+}
+
+export const EffectiveRowScope: MessageFns<EffectiveRowScope> = {
+  encode(message: EffectiveRowScope, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.mode !== "") {
+      writer.uint32(10).string(message.mode);
+    }
+    if (message.summary !== "") {
+      writer.uint32(18).string(message.summary);
+    }
+    for (const v of message.unrestrictedByRoles) {
+      writer.uint32(26).string(v!);
+    }
+    for (const v of message.grantingGroups) {
+      EffectiveRowGroup.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.restrictionGroups) {
+      EffectiveRowGroup.encode(v!, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveRowScope {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveRowScope();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.mode = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.summary = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.unrestrictedByRoles.push(reader.string());
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.grantingGroups.push(EffectiveRowGroup.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.restrictionGroups.push(EffectiveRowGroup.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveRowScope {
+    return {
+      mode: isSet(object.mode) ? globalThis.String(object.mode) : "",
+      summary: isSet(object.summary) ? globalThis.String(object.summary) : "",
+      unrestrictedByRoles: globalThis.Array.isArray(object?.unrestrictedByRoles)
+        ? object.unrestrictedByRoles.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.unrestricted_by_roles)
+        ? object.unrestricted_by_roles.map((e: any) => globalThis.String(e))
+        : [],
+      grantingGroups: globalThis.Array.isArray(object?.grantingGroups)
+        ? object.grantingGroups.map((e: any) => EffectiveRowGroup.fromJSON(e))
+        : globalThis.Array.isArray(object?.granting_groups)
+        ? object.granting_groups.map((e: any) => EffectiveRowGroup.fromJSON(e))
+        : [],
+      restrictionGroups: globalThis.Array.isArray(object?.restrictionGroups)
+        ? object.restrictionGroups.map((e: any) => EffectiveRowGroup.fromJSON(e))
+        : globalThis.Array.isArray(object?.restriction_groups)
+        ? object.restriction_groups.map((e: any) => EffectiveRowGroup.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EffectiveRowScope): unknown {
+    const obj: any = {};
+    if (message.mode !== "") {
+      obj.mode = message.mode;
+    }
+    if (message.summary !== "") {
+      obj.summary = message.summary;
+    }
+    if (message.unrestrictedByRoles?.length) {
+      obj.unrestrictedByRoles = message.unrestrictedByRoles;
+    }
+    if (message.grantingGroups?.length) {
+      obj.grantingGroups = message.grantingGroups.map((e) => EffectiveRowGroup.toJSON(e));
+    }
+    if (message.restrictionGroups?.length) {
+      obj.restrictionGroups = message.restrictionGroups.map((e) => EffectiveRowGroup.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveRowScope>, I>>(base?: I): EffectiveRowScope {
+    return EffectiveRowScope.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveRowScope>, I>>(object: I): EffectiveRowScope {
+    const message = createBaseEffectiveRowScope();
+    message.mode = object.mode ?? "";
+    message.summary = object.summary ?? "";
+    message.unrestrictedByRoles = object.unrestrictedByRoles?.map((e) => e) || [];
+    message.grantingGroups = object.grantingGroups?.map((e) => EffectiveRowGroup.fromPartial(e)) || [];
+    message.restrictionGroups = object.restrictionGroups?.map((e) => EffectiveRowGroup.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseEffectiveResourceAccess(): EffectiveResourceAccess {
+  return {
+    resource: "",
+    displayName: "",
+    revision: 0,
+    canRead: false,
+    canCreate: false,
+    canUpdate: false,
+    canDelete: false,
+    canExport: false,
+    canAiQuery: false,
+    fields: [],
+    rowScope: undefined,
+  };
+}
+
+export const EffectiveResourceAccess: MessageFns<EffectiveResourceAccess> = {
+  encode(message: EffectiveResourceAccess, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.resource !== "") {
+      writer.uint32(10).string(message.resource);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(18).string(message.displayName);
+    }
+    if (message.revision !== 0) {
+      writer.uint32(24).int32(message.revision);
+    }
+    if (message.canRead !== false) {
+      writer.uint32(32).bool(message.canRead);
+    }
+    if (message.canCreate !== false) {
+      writer.uint32(40).bool(message.canCreate);
+    }
+    if (message.canUpdate !== false) {
+      writer.uint32(48).bool(message.canUpdate);
+    }
+    if (message.canDelete !== false) {
+      writer.uint32(56).bool(message.canDelete);
+    }
+    if (message.canExport !== false) {
+      writer.uint32(64).bool(message.canExport);
+    }
+    if (message.canAiQuery !== false) {
+      writer.uint32(72).bool(message.canAiQuery);
+    }
+    for (const v of message.fields) {
+      EffectiveFieldAccess.encode(v!, writer.uint32(82).fork()).join();
+    }
+    if (message.rowScope !== undefined) {
+      EffectiveRowScope.encode(message.rowScope, writer.uint32(90).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveResourceAccess {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveResourceAccess();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.displayName = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.revision = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.canRead = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.canCreate = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.canUpdate = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.canDelete = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.canExport = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 72) {
+            break;
+          }
+
+          message.canAiQuery = reader.bool();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.fields.push(EffectiveFieldAccess.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.rowScope = EffectiveRowScope.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveResourceAccess {
+    return {
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      revision: isSet(object.revision) ? globalThis.Number(object.revision) : 0,
+      canRead: isSet(object.canRead)
+        ? globalThis.Boolean(object.canRead)
+        : isSet(object.can_read)
+        ? globalThis.Boolean(object.can_read)
+        : false,
+      canCreate: isSet(object.canCreate)
+        ? globalThis.Boolean(object.canCreate)
+        : isSet(object.can_create)
+        ? globalThis.Boolean(object.can_create)
+        : false,
+      canUpdate: isSet(object.canUpdate)
+        ? globalThis.Boolean(object.canUpdate)
+        : isSet(object.can_update)
+        ? globalThis.Boolean(object.can_update)
+        : false,
+      canDelete: isSet(object.canDelete)
+        ? globalThis.Boolean(object.canDelete)
+        : isSet(object.can_delete)
+        ? globalThis.Boolean(object.can_delete)
+        : false,
+      canExport: isSet(object.canExport)
+        ? globalThis.Boolean(object.canExport)
+        : isSet(object.can_export)
+        ? globalThis.Boolean(object.can_export)
+        : false,
+      canAiQuery: isSet(object.canAiQuery)
+        ? globalThis.Boolean(object.canAiQuery)
+        : isSet(object.can_ai_query)
+        ? globalThis.Boolean(object.can_ai_query)
+        : false,
+      fields: globalThis.Array.isArray(object?.fields)
+        ? object.fields.map((e: any) => EffectiveFieldAccess.fromJSON(e))
+        : [],
+      rowScope: isSet(object.rowScope)
+        ? EffectiveRowScope.fromJSON(object.rowScope)
+        : isSet(object.row_scope)
+        ? EffectiveRowScope.fromJSON(object.row_scope)
+        : undefined,
+    };
+  },
+
+  toJSON(message: EffectiveResourceAccess): unknown {
+    const obj: any = {};
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.revision !== 0) {
+      obj.revision = Math.round(message.revision);
+    }
+    if (message.canRead !== false) {
+      obj.canRead = message.canRead;
+    }
+    if (message.canCreate !== false) {
+      obj.canCreate = message.canCreate;
+    }
+    if (message.canUpdate !== false) {
+      obj.canUpdate = message.canUpdate;
+    }
+    if (message.canDelete !== false) {
+      obj.canDelete = message.canDelete;
+    }
+    if (message.canExport !== false) {
+      obj.canExport = message.canExport;
+    }
+    if (message.canAiQuery !== false) {
+      obj.canAiQuery = message.canAiQuery;
+    }
+    if (message.fields?.length) {
+      obj.fields = message.fields.map((e) => EffectiveFieldAccess.toJSON(e));
+    }
+    if (message.rowScope !== undefined) {
+      obj.rowScope = EffectiveRowScope.toJSON(message.rowScope);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveResourceAccess>, I>>(base?: I): EffectiveResourceAccess {
+    return EffectiveResourceAccess.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveResourceAccess>, I>>(object: I): EffectiveResourceAccess {
+    const message = createBaseEffectiveResourceAccess();
+    message.resource = object.resource ?? "";
+    message.displayName = object.displayName ?? "";
+    message.revision = object.revision ?? 0;
+    message.canRead = object.canRead ?? false;
+    message.canCreate = object.canCreate ?? false;
+    message.canUpdate = object.canUpdate ?? false;
+    message.canDelete = object.canDelete ?? false;
+    message.canExport = object.canExport ?? false;
+    message.canAiQuery = object.canAiQuery ?? false;
+    message.fields = object.fields?.map((e) => EffectiveFieldAccess.fromPartial(e)) || [];
+    message.rowScope = (object.rowScope !== undefined && object.rowScope !== null)
+      ? EffectiveRowScope.fromPartial(object.rowScope)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseEffectiveAiCapability(): EffectiveAiCapability {
+  return {
+    capabilityId: "",
+    label: "",
+    category: "",
+    resource: "",
+    actionId: "",
+    aiMode: "",
+    delegationScope: "",
+    allowed: false,
+    requiredPermissions: [],
+    missingPermissions: [],
+    sourceRoleCodes: [],
+    dataScopeSummary: "",
+    reason: "",
+  };
+}
+
+export const EffectiveAiCapability: MessageFns<EffectiveAiCapability> = {
+  encode(message: EffectiveAiCapability, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.capabilityId !== "") {
+      writer.uint32(10).string(message.capabilityId);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    if (message.actionId !== "") {
+      writer.uint32(42).string(message.actionId);
+    }
+    if (message.aiMode !== "") {
+      writer.uint32(50).string(message.aiMode);
+    }
+    if (message.delegationScope !== "") {
+      writer.uint32(58).string(message.delegationScope);
+    }
+    if (message.allowed !== false) {
+      writer.uint32(64).bool(message.allowed);
+    }
+    for (const v of message.requiredPermissions) {
+      writer.uint32(74).string(v!);
+    }
+    for (const v of message.missingPermissions) {
+      writer.uint32(82).string(v!);
+    }
+    for (const v of message.sourceRoleCodes) {
+      writer.uint32(90).string(v!);
+    }
+    if (message.dataScopeSummary !== "") {
+      writer.uint32(98).string(message.dataScopeSummary);
+    }
+    if (message.reason !== "") {
+      writer.uint32(106).string(message.reason);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): EffectiveAiCapability {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEffectiveAiCapability();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.capabilityId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.category = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.actionId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.aiMode = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.delegationScope = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.allowed = reader.bool();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.requiredPermissions.push(reader.string());
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.missingPermissions.push(reader.string());
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.sourceRoleCodes.push(reader.string());
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.dataScopeSummary = reader.string();
+          continue;
+        }
+        case 13: {
+          if (tag !== 106) {
+            break;
+          }
+
+          message.reason = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EffectiveAiCapability {
+    return {
+      capabilityId: isSet(object.capabilityId)
+        ? globalThis.String(object.capabilityId)
+        : isSet(object.capability_id)
+        ? globalThis.String(object.capability_id)
+        : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      actionId: isSet(object.actionId)
+        ? globalThis.String(object.actionId)
+        : isSet(object.action_id)
+        ? globalThis.String(object.action_id)
+        : "",
+      aiMode: isSet(object.aiMode)
+        ? globalThis.String(object.aiMode)
+        : isSet(object.ai_mode)
+        ? globalThis.String(object.ai_mode)
+        : "",
+      delegationScope: isSet(object.delegationScope)
+        ? globalThis.String(object.delegationScope)
+        : isSet(object.delegation_scope)
+        ? globalThis.String(object.delegation_scope)
+        : "",
+      allowed: isSet(object.allowed) ? globalThis.Boolean(object.allowed) : false,
+      requiredPermissions: globalThis.Array.isArray(object?.requiredPermissions)
+        ? object.requiredPermissions.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.required_permissions)
+        ? object.required_permissions.map((e: any) => globalThis.String(e))
+        : [],
+      missingPermissions: globalThis.Array.isArray(object?.missingPermissions)
+        ? object.missingPermissions.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.missing_permissions)
+        ? object.missing_permissions.map((e: any) => globalThis.String(e))
+        : [],
+      sourceRoleCodes: globalThis.Array.isArray(object?.sourceRoleCodes)
+        ? object.sourceRoleCodes.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.source_role_codes)
+        ? object.source_role_codes.map((e: any) => globalThis.String(e))
+        : [],
+      dataScopeSummary: isSet(object.dataScopeSummary)
+        ? globalThis.String(object.dataScopeSummary)
+        : isSet(object.data_scope_summary)
+        ? globalThis.String(object.data_scope_summary)
+        : "",
+      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+    };
+  },
+
+  toJSON(message: EffectiveAiCapability): unknown {
+    const obj: any = {};
+    if (message.capabilityId !== "") {
+      obj.capabilityId = message.capabilityId;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.actionId !== "") {
+      obj.actionId = message.actionId;
+    }
+    if (message.aiMode !== "") {
+      obj.aiMode = message.aiMode;
+    }
+    if (message.delegationScope !== "") {
+      obj.delegationScope = message.delegationScope;
+    }
+    if (message.allowed !== false) {
+      obj.allowed = message.allowed;
+    }
+    if (message.requiredPermissions?.length) {
+      obj.requiredPermissions = message.requiredPermissions;
+    }
+    if (message.missingPermissions?.length) {
+      obj.missingPermissions = message.missingPermissions;
+    }
+    if (message.sourceRoleCodes?.length) {
+      obj.sourceRoleCodes = message.sourceRoleCodes;
+    }
+    if (message.dataScopeSummary !== "") {
+      obj.dataScopeSummary = message.dataScopeSummary;
+    }
+    if (message.reason !== "") {
+      obj.reason = message.reason;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EffectiveAiCapability>, I>>(base?: I): EffectiveAiCapability {
+    return EffectiveAiCapability.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EffectiveAiCapability>, I>>(object: I): EffectiveAiCapability {
+    const message = createBaseEffectiveAiCapability();
+    message.capabilityId = object.capabilityId ?? "";
+    message.label = object.label ?? "";
+    message.category = object.category ?? "";
+    message.resource = object.resource ?? "";
+    message.actionId = object.actionId ?? "";
+    message.aiMode = object.aiMode ?? "";
+    message.delegationScope = object.delegationScope ?? "";
+    message.allowed = object.allowed ?? false;
+    message.requiredPermissions = object.requiredPermissions?.map((e) => e) || [];
+    message.missingPermissions = object.missingPermissions?.map((e) => e) || [];
+    message.sourceRoleCodes = object.sourceRoleCodes?.map((e) => e) || [];
+    message.dataScopeSummary = object.dataScopeSummary ?? "";
+    message.reason = object.reason ?? "";
+    return message;
+  },
+};
+
+function createBasePreviewEffectivePermissionsResponse(): PreviewEffectivePermissionsResponse {
+  return {
+    user: undefined,
+    accountActive: false,
+    issuedTargetToken: false,
+    queriedBusinessRows: false,
+    roles: [],
+    permissions: [],
+    resources: [],
+    aiCapabilities: [],
+  };
+}
+
+export const PreviewEffectivePermissionsResponse: MessageFns<PreviewEffectivePermissionsResponse> = {
+  encode(message: PreviewEffectivePermissionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.user !== undefined) {
+      AdminUser.encode(message.user, writer.uint32(10).fork()).join();
+    }
+    if (message.accountActive !== false) {
+      writer.uint32(16).bool(message.accountActive);
+    }
+    if (message.issuedTargetToken !== false) {
+      writer.uint32(24).bool(message.issuedTargetToken);
+    }
+    if (message.queriedBusinessRows !== false) {
+      writer.uint32(32).bool(message.queriedBusinessRows);
+    }
+    for (const v of message.roles) {
+      EffectiveRoleSummary.encode(v!, writer.uint32(42).fork()).join();
+    }
+    for (const v of message.permissions) {
+      EffectivePermissionSource.encode(v!, writer.uint32(50).fork()).join();
+    }
+    for (const v of message.resources) {
+      EffectiveResourceAccess.encode(v!, writer.uint32(58).fork()).join();
+    }
+    for (const v of message.aiCapabilities) {
+      EffectiveAiCapability.encode(v!, writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PreviewEffectivePermissionsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBasePreviewEffectivePermissionsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.user = AdminUser.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.accountActive = reader.bool();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.issuedTargetToken = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.queriedBusinessRows = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.roles.push(EffectiveRoleSummary.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.permissions.push(EffectivePermissionSource.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.resources.push(EffectiveResourceAccess.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.aiCapabilities.push(EffectiveAiCapability.decode(reader, reader.uint32()));
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): PreviewEffectivePermissionsResponse {
+    return {
+      user: isSet(object.user) ? AdminUser.fromJSON(object.user) : undefined,
+      accountActive: isSet(object.accountActive)
+        ? globalThis.Boolean(object.accountActive)
+        : isSet(object.account_active)
+        ? globalThis.Boolean(object.account_active)
+        : false,
+      issuedTargetToken: isSet(object.issuedTargetToken)
+        ? globalThis.Boolean(object.issuedTargetToken)
+        : isSet(object.issued_target_token)
+        ? globalThis.Boolean(object.issued_target_token)
+        : false,
+      queriedBusinessRows: isSet(object.queriedBusinessRows)
+        ? globalThis.Boolean(object.queriedBusinessRows)
+        : isSet(object.queried_business_rows)
+        ? globalThis.Boolean(object.queried_business_rows)
+        : false,
+      roles: globalThis.Array.isArray(object?.roles)
+        ? object.roles.map((e: any) => EffectiveRoleSummary.fromJSON(e))
+        : [],
+      permissions: globalThis.Array.isArray(object?.permissions)
+        ? object.permissions.map((e: any) => EffectivePermissionSource.fromJSON(e))
+        : [],
+      resources: globalThis.Array.isArray(object?.resources)
+        ? object.resources.map((e: any) => EffectiveResourceAccess.fromJSON(e))
+        : [],
+      aiCapabilities: globalThis.Array.isArray(object?.aiCapabilities)
+        ? object.aiCapabilities.map((e: any) => EffectiveAiCapability.fromJSON(e))
+        : globalThis.Array.isArray(object?.ai_capabilities)
+        ? object.ai_capabilities.map((e: any) => EffectiveAiCapability.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: PreviewEffectivePermissionsResponse): unknown {
+    const obj: any = {};
+    if (message.user !== undefined) {
+      obj.user = AdminUser.toJSON(message.user);
+    }
+    if (message.accountActive !== false) {
+      obj.accountActive = message.accountActive;
+    }
+    if (message.issuedTargetToken !== false) {
+      obj.issuedTargetToken = message.issuedTargetToken;
+    }
+    if (message.queriedBusinessRows !== false) {
+      obj.queriedBusinessRows = message.queriedBusinessRows;
+    }
+    if (message.roles?.length) {
+      obj.roles = message.roles.map((e) => EffectiveRoleSummary.toJSON(e));
+    }
+    if (message.permissions?.length) {
+      obj.permissions = message.permissions.map((e) => EffectivePermissionSource.toJSON(e));
+    }
+    if (message.resources?.length) {
+      obj.resources = message.resources.map((e) => EffectiveResourceAccess.toJSON(e));
+    }
+    if (message.aiCapabilities?.length) {
+      obj.aiCapabilities = message.aiCapabilities.map((e) => EffectiveAiCapability.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<PreviewEffectivePermissionsResponse>, I>>(
+    base?: I,
+  ): PreviewEffectivePermissionsResponse {
+    return PreviewEffectivePermissionsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<PreviewEffectivePermissionsResponse>, I>>(
+    object: I,
+  ): PreviewEffectivePermissionsResponse {
+    const message = createBasePreviewEffectivePermissionsResponse();
+    message.user = (object.user !== undefined && object.user !== null) ? AdminUser.fromPartial(object.user) : undefined;
+    message.accountActive = object.accountActive ?? false;
+    message.issuedTargetToken = object.issuedTargetToken ?? false;
+    message.queriedBusinessRows = object.queriedBusinessRows ?? false;
+    message.roles = object.roles?.map((e) => EffectiveRoleSummary.fromPartial(e)) || [];
+    message.permissions = object.permissions?.map((e) => EffectivePermissionSource.fromPartial(e)) || [];
+    message.resources = object.resources?.map((e) => EffectiveResourceAccess.fromPartial(e)) || [];
+    message.aiCapabilities = object.aiCapabilities?.map((e) => EffectiveAiCapability.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseCopilotThread(): CopilotThread {
+  return {
+    threadId: "",
+    title: "",
+    titleSource: "",
+    status: "",
+    pinned: false,
+    pinnedAt: "",
+    archivedAt: "",
+    expiresAt: "",
+    lastActiveAt: "",
+    lastResource: "",
+    currentSessionId: "",
+    version: 0,
+    messageCount: 0,
+    createdAt: "",
+    updatedAt: "",
+    redacted: false,
+  };
+}
+
+export const CopilotThread: MessageFns<CopilotThread> = {
+  encode(message: CopilotThread, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.titleSource !== "") {
+      writer.uint32(26).string(message.titleSource);
+    }
+    if (message.status !== "") {
+      writer.uint32(34).string(message.status);
+    }
+    if (message.pinned !== false) {
+      writer.uint32(40).bool(message.pinned);
+    }
+    if (message.pinnedAt !== "") {
+      writer.uint32(50).string(message.pinnedAt);
+    }
+    if (message.archivedAt !== "") {
+      writer.uint32(58).string(message.archivedAt);
+    }
+    if (message.expiresAt !== "") {
+      writer.uint32(66).string(message.expiresAt);
+    }
+    if (message.lastActiveAt !== "") {
+      writer.uint32(74).string(message.lastActiveAt);
+    }
+    if (message.lastResource !== "") {
+      writer.uint32(82).string(message.lastResource);
+    }
+    if (message.currentSessionId !== "") {
+      writer.uint32(90).string(message.currentSessionId);
+    }
+    if (message.version !== 0) {
+      writer.uint32(96).int32(message.version);
+    }
+    if (message.messageCount !== 0) {
+      writer.uint32(104).int32(message.messageCount);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(114).string(message.createdAt);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(122).string(message.updatedAt);
+    }
+    if (message.redacted !== false) {
+      writer.uint32(128).bool(message.redacted);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopilotThread {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCopilotThread();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.title = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.titleSource = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.pinned = reader.bool();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.pinnedAt = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.archivedAt = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.expiresAt = reader.string();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.lastActiveAt = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.lastResource = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.currentSessionId = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 96) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+        case 13: {
+          if (tag !== 104) {
+            break;
+          }
+
+          message.messageCount = reader.int32();
+          continue;
+        }
+        case 14: {
+          if (tag !== 114) {
+            break;
+          }
+
+          message.createdAt = reader.string();
+          continue;
+        }
+        case 15: {
+          if (tag !== 122) {
+            break;
+          }
+
+          message.updatedAt = reader.string();
+          continue;
+        }
+        case 16: {
+          if (tag !== 128) {
+            break;
+          }
+
+          message.redacted = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CopilotThread {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      titleSource: isSet(object.titleSource)
+        ? globalThis.String(object.titleSource)
+        : isSet(object.title_source)
+        ? globalThis.String(object.title_source)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      pinned: isSet(object.pinned) ? globalThis.Boolean(object.pinned) : false,
+      pinnedAt: isSet(object.pinnedAt)
+        ? globalThis.String(object.pinnedAt)
+        : isSet(object.pinned_at)
+        ? globalThis.String(object.pinned_at)
+        : "",
+      archivedAt: isSet(object.archivedAt)
+        ? globalThis.String(object.archivedAt)
+        : isSet(object.archived_at)
+        ? globalThis.String(object.archived_at)
+        : "",
+      expiresAt: isSet(object.expiresAt)
+        ? globalThis.String(object.expiresAt)
+        : isSet(object.expires_at)
+        ? globalThis.String(object.expires_at)
+        : "",
+      lastActiveAt: isSet(object.lastActiveAt)
+        ? globalThis.String(object.lastActiveAt)
+        : isSet(object.last_active_at)
+        ? globalThis.String(object.last_active_at)
+        : "",
+      lastResource: isSet(object.lastResource)
+        ? globalThis.String(object.lastResource)
+        : isSet(object.last_resource)
+        ? globalThis.String(object.last_resource)
+        : "",
+      currentSessionId: isSet(object.currentSessionId)
+        ? globalThis.String(object.currentSessionId)
+        : isSet(object.current_session_id)
+        ? globalThis.String(object.current_session_id)
+        : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+      messageCount: isSet(object.messageCount)
+        ? globalThis.Number(object.messageCount)
+        : isSet(object.message_count)
+        ? globalThis.Number(object.message_count)
+        : 0,
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+      redacted: isSet(object.redacted) ? globalThis.Boolean(object.redacted) : false,
+    };
+  },
+
+  toJSON(message: CopilotThread): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.titleSource !== "") {
+      obj.titleSource = message.titleSource;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.pinned !== false) {
+      obj.pinned = message.pinned;
+    }
+    if (message.pinnedAt !== "") {
+      obj.pinnedAt = message.pinnedAt;
+    }
+    if (message.archivedAt !== "") {
+      obj.archivedAt = message.archivedAt;
+    }
+    if (message.expiresAt !== "") {
+      obj.expiresAt = message.expiresAt;
+    }
+    if (message.lastActiveAt !== "") {
+      obj.lastActiveAt = message.lastActiveAt;
+    }
+    if (message.lastResource !== "") {
+      obj.lastResource = message.lastResource;
+    }
+    if (message.currentSessionId !== "") {
+      obj.currentSessionId = message.currentSessionId;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    if (message.messageCount !== 0) {
+      obj.messageCount = Math.round(message.messageCount);
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    if (message.redacted !== false) {
+      obj.redacted = message.redacted;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CopilotThread>, I>>(base?: I): CopilotThread {
+    return CopilotThread.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CopilotThread>, I>>(object: I): CopilotThread {
+    const message = createBaseCopilotThread();
+    message.threadId = object.threadId ?? "";
+    message.title = object.title ?? "";
+    message.titleSource = object.titleSource ?? "";
+    message.status = object.status ?? "";
+    message.pinned = object.pinned ?? false;
+    message.pinnedAt = object.pinnedAt ?? "";
+    message.archivedAt = object.archivedAt ?? "";
+    message.expiresAt = object.expiresAt ?? "";
+    message.lastActiveAt = object.lastActiveAt ?? "";
+    message.lastResource = object.lastResource ?? "";
+    message.currentSessionId = object.currentSessionId ?? "";
+    message.version = object.version ?? 0;
+    message.messageCount = object.messageCount ?? 0;
+    message.createdAt = object.createdAt ?? "";
+    message.updatedAt = object.updatedAt ?? "";
+    message.redacted = object.redacted ?? false;
+    return message;
+  },
+};
+
+function createBaseCopilotTurn(): CopilotTurn {
+  return {
+    turnId: "",
+    threadId: "",
+    seq: "0",
+    turnKey: "",
+    requestId: "",
+    sessionId: "",
+    status: "",
+    intent: "",
+    resource: "",
+    resourceRevision: 0,
+    userContent: "",
+    assistantContent: "",
+    querySpecJson: new Uint8Array(0),
+    proposalId: "",
+    errorCode: "",
+    errorMessage: "",
+    sensitivityFlagsJson: new Uint8Array(0),
+    eventsJson: new Uint8Array(0),
+    redacted: false,
+    redactionMessage: "",
+    createdAt: "",
+    updatedAt: "",
+    completedAt: "",
+  };
+}
+
+export const CopilotTurn: MessageFns<CopilotTurn> = {
+  encode(message: CopilotTurn, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.turnId !== "") {
+      writer.uint32(10).string(message.turnId);
+    }
+    if (message.threadId !== "") {
+      writer.uint32(18).string(message.threadId);
+    }
+    if (message.seq !== "0") {
+      writer.uint32(24).int64(message.seq);
+    }
+    if (message.turnKey !== "") {
+      writer.uint32(34).string(message.turnKey);
+    }
+    if (message.requestId !== "") {
+      writer.uint32(42).string(message.requestId);
+    }
+    if (message.sessionId !== "") {
+      writer.uint32(50).string(message.sessionId);
+    }
+    if (message.status !== "") {
+      writer.uint32(58).string(message.status);
+    }
+    if (message.intent !== "") {
+      writer.uint32(66).string(message.intent);
+    }
+    if (message.resource !== "") {
+      writer.uint32(74).string(message.resource);
+    }
+    if (message.resourceRevision !== 0) {
+      writer.uint32(80).int32(message.resourceRevision);
+    }
+    if (message.userContent !== "") {
+      writer.uint32(90).string(message.userContent);
+    }
+    if (message.assistantContent !== "") {
+      writer.uint32(98).string(message.assistantContent);
+    }
+    if (message.querySpecJson.length !== 0) {
+      writer.uint32(106).bytes(message.querySpecJson);
+    }
+    if (message.proposalId !== "") {
+      writer.uint32(114).string(message.proposalId);
+    }
+    if (message.errorCode !== "") {
+      writer.uint32(122).string(message.errorCode);
+    }
+    if (message.errorMessage !== "") {
+      writer.uint32(130).string(message.errorMessage);
+    }
+    if (message.sensitivityFlagsJson.length !== 0) {
+      writer.uint32(138).bytes(message.sensitivityFlagsJson);
+    }
+    if (message.eventsJson.length !== 0) {
+      writer.uint32(146).bytes(message.eventsJson);
+    }
+    if (message.redacted !== false) {
+      writer.uint32(152).bool(message.redacted);
+    }
+    if (message.redactionMessage !== "") {
+      writer.uint32(162).string(message.redactionMessage);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(170).string(message.createdAt);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(178).string(message.updatedAt);
+    }
+    if (message.completedAt !== "") {
+      writer.uint32(186).string(message.completedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopilotTurn {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCopilotTurn();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.turnId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.seq = reader.int64().toString();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.turnKey = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.requestId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.intent = reader.string();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 80) {
+            break;
+          }
+
+          message.resourceRevision = reader.int32();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.userContent = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.assistantContent = reader.string();
+          continue;
+        }
+        case 13: {
+          if (tag !== 106) {
+            break;
+          }
+
+          message.querySpecJson = reader.bytes();
+          continue;
+        }
+        case 14: {
+          if (tag !== 114) {
+            break;
+          }
+
+          message.proposalId = reader.string();
+          continue;
+        }
+        case 15: {
+          if (tag !== 122) {
+            break;
+          }
+
+          message.errorCode = reader.string();
+          continue;
+        }
+        case 16: {
+          if (tag !== 130) {
+            break;
+          }
+
+          message.errorMessage = reader.string();
+          continue;
+        }
+        case 17: {
+          if (tag !== 138) {
+            break;
+          }
+
+          message.sensitivityFlagsJson = reader.bytes();
+          continue;
+        }
+        case 18: {
+          if (tag !== 146) {
+            break;
+          }
+
+          message.eventsJson = reader.bytes();
+          continue;
+        }
+        case 19: {
+          if (tag !== 152) {
+            break;
+          }
+
+          message.redacted = reader.bool();
+          continue;
+        }
+        case 20: {
+          if (tag !== 162) {
+            break;
+          }
+
+          message.redactionMessage = reader.string();
+          continue;
+        }
+        case 21: {
+          if (tag !== 170) {
+            break;
+          }
+
+          message.createdAt = reader.string();
+          continue;
+        }
+        case 22: {
+          if (tag !== 178) {
+            break;
+          }
+
+          message.updatedAt = reader.string();
+          continue;
+        }
+        case 23: {
+          if (tag !== 186) {
+            break;
+          }
+
+          message.completedAt = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CopilotTurn {
+    return {
+      turnId: isSet(object.turnId)
+        ? globalThis.String(object.turnId)
+        : isSet(object.turn_id)
+        ? globalThis.String(object.turn_id)
+        : "",
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      seq: isSet(object.seq) ? globalThis.String(object.seq) : "0",
+      turnKey: isSet(object.turnKey)
+        ? globalThis.String(object.turnKey)
+        : isSet(object.turn_key)
+        ? globalThis.String(object.turn_key)
+        : "",
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      intent: isSet(object.intent) ? globalThis.String(object.intent) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      resourceRevision: isSet(object.resourceRevision)
+        ? globalThis.Number(object.resourceRevision)
+        : isSet(object.resource_revision)
+        ? globalThis.Number(object.resource_revision)
+        : 0,
+      userContent: isSet(object.userContent)
+        ? globalThis.String(object.userContent)
+        : isSet(object.user_content)
+        ? globalThis.String(object.user_content)
+        : "",
+      assistantContent: isSet(object.assistantContent)
+        ? globalThis.String(object.assistantContent)
+        : isSet(object.assistant_content)
+        ? globalThis.String(object.assistant_content)
+        : "",
+      querySpecJson: isSet(object.querySpecJson)
+        ? bytesFromBase64(object.querySpecJson)
+        : isSet(object.query_spec_json)
+        ? bytesFromBase64(object.query_spec_json)
+        : new Uint8Array(0),
+      proposalId: isSet(object.proposalId)
+        ? globalThis.String(object.proposalId)
+        : isSet(object.proposal_id)
+        ? globalThis.String(object.proposal_id)
+        : "",
+      errorCode: isSet(object.errorCode)
+        ? globalThis.String(object.errorCode)
+        : isSet(object.error_code)
+        ? globalThis.String(object.error_code)
+        : "",
+      errorMessage: isSet(object.errorMessage)
+        ? globalThis.String(object.errorMessage)
+        : isSet(object.error_message)
+        ? globalThis.String(object.error_message)
+        : "",
+      sensitivityFlagsJson: isSet(object.sensitivityFlagsJson)
+        ? bytesFromBase64(object.sensitivityFlagsJson)
+        : isSet(object.sensitivity_flags_json)
+        ? bytesFromBase64(object.sensitivity_flags_json)
+        : new Uint8Array(0),
+      eventsJson: isSet(object.eventsJson)
+        ? bytesFromBase64(object.eventsJson)
+        : isSet(object.events_json)
+        ? bytesFromBase64(object.events_json)
+        : new Uint8Array(0),
+      redacted: isSet(object.redacted) ? globalThis.Boolean(object.redacted) : false,
+      redactionMessage: isSet(object.redactionMessage)
+        ? globalThis.String(object.redactionMessage)
+        : isSet(object.redaction_message)
+        ? globalThis.String(object.redaction_message)
+        : "",
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+      completedAt: isSet(object.completedAt)
+        ? globalThis.String(object.completedAt)
+        : isSet(object.completed_at)
+        ? globalThis.String(object.completed_at)
+        : "",
+    };
+  },
+
+  toJSON(message: CopilotTurn): unknown {
+    const obj: any = {};
+    if (message.turnId !== "") {
+      obj.turnId = message.turnId;
+    }
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.seq !== "0") {
+      obj.seq = message.seq;
+    }
+    if (message.turnKey !== "") {
+      obj.turnKey = message.turnKey;
+    }
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.intent !== "") {
+      obj.intent = message.intent;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.resourceRevision !== 0) {
+      obj.resourceRevision = Math.round(message.resourceRevision);
+    }
+    if (message.userContent !== "") {
+      obj.userContent = message.userContent;
+    }
+    if (message.assistantContent !== "") {
+      obj.assistantContent = message.assistantContent;
+    }
+    if (message.querySpecJson.length !== 0) {
+      obj.querySpecJson = base64FromBytes(message.querySpecJson);
+    }
+    if (message.proposalId !== "") {
+      obj.proposalId = message.proposalId;
+    }
+    if (message.errorCode !== "") {
+      obj.errorCode = message.errorCode;
+    }
+    if (message.errorMessage !== "") {
+      obj.errorMessage = message.errorMessage;
+    }
+    if (message.sensitivityFlagsJson.length !== 0) {
+      obj.sensitivityFlagsJson = base64FromBytes(message.sensitivityFlagsJson);
+    }
+    if (message.eventsJson.length !== 0) {
+      obj.eventsJson = base64FromBytes(message.eventsJson);
+    }
+    if (message.redacted !== false) {
+      obj.redacted = message.redacted;
+    }
+    if (message.redactionMessage !== "") {
+      obj.redactionMessage = message.redactionMessage;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    if (message.completedAt !== "") {
+      obj.completedAt = message.completedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CopilotTurn>, I>>(base?: I): CopilotTurn {
+    return CopilotTurn.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CopilotTurn>, I>>(object: I): CopilotTurn {
+    const message = createBaseCopilotTurn();
+    message.turnId = object.turnId ?? "";
+    message.threadId = object.threadId ?? "";
+    message.seq = object.seq ?? "0";
+    message.turnKey = object.turnKey ?? "";
+    message.requestId = object.requestId ?? "";
+    message.sessionId = object.sessionId ?? "";
+    message.status = object.status ?? "";
+    message.intent = object.intent ?? "";
+    message.resource = object.resource ?? "";
+    message.resourceRevision = object.resourceRevision ?? 0;
+    message.userContent = object.userContent ?? "";
+    message.assistantContent = object.assistantContent ?? "";
+    message.querySpecJson = object.querySpecJson ?? new Uint8Array(0);
+    message.proposalId = object.proposalId ?? "";
+    message.errorCode = object.errorCode ?? "";
+    message.errorMessage = object.errorMessage ?? "";
+    message.sensitivityFlagsJson = object.sensitivityFlagsJson ?? new Uint8Array(0);
+    message.eventsJson = object.eventsJson ?? new Uint8Array(0);
+    message.redacted = object.redacted ?? false;
+    message.redactionMessage = object.redactionMessage ?? "";
+    message.createdAt = object.createdAt ?? "";
+    message.updatedAt = object.updatedAt ?? "";
+    message.completedAt = object.completedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseCopilotContextMessage(): CopilotContextMessage {
+  return { role: "", content: "", intent: "", resource: "", seq: "0" };
+}
+
+export const CopilotContextMessage: MessageFns<CopilotContextMessage> = {
+  encode(message: CopilotContextMessage, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== "") {
+      writer.uint32(10).string(message.role);
+    }
+    if (message.content !== "") {
+      writer.uint32(18).string(message.content);
+    }
+    if (message.intent !== "") {
+      writer.uint32(26).string(message.intent);
+    }
+    if (message.resource !== "") {
+      writer.uint32(34).string(message.resource);
+    }
+    if (message.seq !== "0") {
+      writer.uint32(40).int64(message.seq);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopilotContextMessage {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCopilotContextMessage();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.role = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.content = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.intent = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.seq = reader.int64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CopilotContextMessage {
+    return {
+      role: isSet(object.role) ? globalThis.String(object.role) : "",
+      content: isSet(object.content) ? globalThis.String(object.content) : "",
+      intent: isSet(object.intent) ? globalThis.String(object.intent) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      seq: isSet(object.seq) ? globalThis.String(object.seq) : "0",
+    };
+  },
+
+  toJSON(message: CopilotContextMessage): unknown {
+    const obj: any = {};
+    if (message.role !== "") {
+      obj.role = message.role;
+    }
+    if (message.content !== "") {
+      obj.content = message.content;
+    }
+    if (message.intent !== "") {
+      obj.intent = message.intent;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.seq !== "0") {
+      obj.seq = message.seq;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CopilotContextMessage>, I>>(base?: I): CopilotContextMessage {
+    return CopilotContextMessage.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CopilotContextMessage>, I>>(object: I): CopilotContextMessage {
+    const message = createBaseCopilotContextMessage();
+    message.role = object.role ?? "";
+    message.content = object.content ?? "";
+    message.intent = object.intent ?? "";
+    message.resource = object.resource ?? "";
+    message.seq = object.seq ?? "0";
+    return message;
+  },
+};
+
+function createBaseListCopilotThreadsRequest(): ListCopilotThreadsRequest {
+  return { status: "", cursor: "", limit: 0, query: "" };
+}
+
+export const ListCopilotThreadsRequest: MessageFns<ListCopilotThreadsRequest> = {
+  encode(message: ListCopilotThreadsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== "") {
+      writer.uint32(10).string(message.status);
+    }
+    if (message.cursor !== "") {
+      writer.uint32(18).string(message.cursor);
+    }
+    if (message.limit !== 0) {
+      writer.uint32(24).int32(message.limit);
+    }
+    if (message.query !== "") {
+      writer.uint32(34).string(message.query);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCopilotThreadsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListCopilotThreadsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.cursor = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.limit = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.query = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListCopilotThreadsRequest {
+    return {
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      cursor: isSet(object.cursor) ? globalThis.String(object.cursor) : "",
+      limit: isSet(object.limit) ? globalThis.Number(object.limit) : 0,
+      query: isSet(object.query) ? globalThis.String(object.query) : "",
+    };
+  },
+
+  toJSON(message: ListCopilotThreadsRequest): unknown {
+    const obj: any = {};
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.cursor !== "") {
+      obj.cursor = message.cursor;
+    }
+    if (message.limit !== 0) {
+      obj.limit = Math.round(message.limit);
+    }
+    if (message.query !== "") {
+      obj.query = message.query;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCopilotThreadsRequest>, I>>(base?: I): ListCopilotThreadsRequest {
+    return ListCopilotThreadsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCopilotThreadsRequest>, I>>(object: I): ListCopilotThreadsRequest {
+    const message = createBaseListCopilotThreadsRequest();
+    message.status = object.status ?? "";
+    message.cursor = object.cursor ?? "";
+    message.limit = object.limit ?? 0;
+    message.query = object.query ?? "";
+    return message;
+  },
+};
+
+function createBaseListCopilotThreadsResponse(): ListCopilotThreadsResponse {
+  return { threads: [], nextCursor: "" };
+}
+
+export const ListCopilotThreadsResponse: MessageFns<ListCopilotThreadsResponse> = {
+  encode(message: ListCopilotThreadsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.threads) {
+      CopilotThread.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.nextCursor !== "") {
+      writer.uint32(18).string(message.nextCursor);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCopilotThreadsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListCopilotThreadsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threads.push(CopilotThread.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.nextCursor = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListCopilotThreadsResponse {
+    return {
+      threads: globalThis.Array.isArray(object?.threads)
+        ? object.threads.map((e: any) => CopilotThread.fromJSON(e))
+        : [],
+      nextCursor: isSet(object.nextCursor)
+        ? globalThis.String(object.nextCursor)
+        : isSet(object.next_cursor)
+        ? globalThis.String(object.next_cursor)
+        : "",
+    };
+  },
+
+  toJSON(message: ListCopilotThreadsResponse): unknown {
+    const obj: any = {};
+    if (message.threads?.length) {
+      obj.threads = message.threads.map((e) => CopilotThread.toJSON(e));
+    }
+    if (message.nextCursor !== "") {
+      obj.nextCursor = message.nextCursor;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCopilotThreadsResponse>, I>>(base?: I): ListCopilotThreadsResponse {
+    return ListCopilotThreadsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCopilotThreadsResponse>, I>>(object: I): ListCopilotThreadsResponse {
+    const message = createBaseListCopilotThreadsResponse();
+    message.threads = object.threads?.map((e) => CopilotThread.fromPartial(e)) || [];
+    message.nextCursor = object.nextCursor ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCopilotThreadRequest(): GetCopilotThreadRequest {
+  return { threadId: "" };
+}
+
+export const GetCopilotThreadRequest: MessageFns<GetCopilotThreadRequest> = {
+  encode(message: GetCopilotThreadRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotThreadRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotThreadRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotThreadRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCopilotThreadRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotThreadRequest>, I>>(base?: I): GetCopilotThreadRequest {
+    return GetCopilotThreadRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotThreadRequest>, I>>(object: I): GetCopilotThreadRequest {
+    const message = createBaseGetCopilotThreadRequest();
+    message.threadId = object.threadId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCopilotThreadResponse(): GetCopilotThreadResponse {
+  return { thread: undefined };
+}
+
+export const GetCopilotThreadResponse: MessageFns<GetCopilotThreadResponse> = {
+  encode(message: GetCopilotThreadResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotThreadResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotThreadResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotThreadResponse {
+    return { thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined };
+  },
+
+  toJSON(message: GetCopilotThreadResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotThreadResponse>, I>>(base?: I): GetCopilotThreadResponse {
+    return GetCopilotThreadResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotThreadResponse>, I>>(object: I): GetCopilotThreadResponse {
+    const message = createBaseGetCopilotThreadResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCreateCopilotThreadRequest(): CreateCopilotThreadRequest {
+  return { title: "", currentSessionId: "" };
+}
+
+export const CreateCopilotThreadRequest: MessageFns<CreateCopilotThreadRequest> = {
+  encode(message: CreateCopilotThreadRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.currentSessionId !== "") {
+      writer.uint32(18).string(message.currentSessionId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCopilotThreadRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateCopilotThreadRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.title = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.currentSessionId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateCopilotThreadRequest {
+    return {
+      title: isSet(object.title) ? globalThis.String(object.title) : "",
+      currentSessionId: isSet(object.currentSessionId)
+        ? globalThis.String(object.currentSessionId)
+        : isSet(object.current_session_id)
+        ? globalThis.String(object.current_session_id)
+        : "",
+    };
+  },
+
+  toJSON(message: CreateCopilotThreadRequest): unknown {
+    const obj: any = {};
+    if (message.title !== "") {
+      obj.title = message.title;
+    }
+    if (message.currentSessionId !== "") {
+      obj.currentSessionId = message.currentSessionId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCopilotThreadRequest>, I>>(base?: I): CreateCopilotThreadRequest {
+    return CreateCopilotThreadRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCopilotThreadRequest>, I>>(object: I): CreateCopilotThreadRequest {
+    const message = createBaseCreateCopilotThreadRequest();
+    message.title = object.title ?? "";
+    message.currentSessionId = object.currentSessionId ?? "";
+    return message;
+  },
+};
+
+function createBaseCreateCopilotThreadResponse(): CreateCopilotThreadResponse {
+  return { thread: undefined };
+}
+
+export const CreateCopilotThreadResponse: MessageFns<CreateCopilotThreadResponse> = {
+  encode(message: CreateCopilotThreadResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CreateCopilotThreadResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCreateCopilotThreadResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CreateCopilotThreadResponse {
+    return { thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined };
+  },
+
+  toJSON(message: CreateCopilotThreadResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CreateCopilotThreadResponse>, I>>(base?: I): CreateCopilotThreadResponse {
+    return CreateCopilotThreadResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CreateCopilotThreadResponse>, I>>(object: I): CreateCopilotThreadResponse {
+    const message = createBaseCreateCopilotThreadResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCopilotThreadRequest(): UpdateCopilotThreadRequest {
+  return { threadId: "", expectedVersion: 0, title: undefined, pinned: undefined, status: undefined };
+}
+
+export const UpdateCopilotThreadRequest: MessageFns<UpdateCopilotThreadRequest> = {
+  encode(message: UpdateCopilotThreadRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.expectedVersion !== 0) {
+      writer.uint32(16).int32(message.expectedVersion);
+    }
+    if (message.title !== undefined) {
+      writer.uint32(26).string(message.title);
+    }
+    if (message.pinned !== undefined) {
+      writer.uint32(32).bool(message.pinned);
+    }
+    if (message.status !== undefined) {
+      writer.uint32(42).string(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCopilotThreadRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateCopilotThreadRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.expectedVersion = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.title = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.pinned = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateCopilotThreadRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : 0,
+      title: isSet(object.title) ? globalThis.String(object.title) : undefined,
+      pinned: isSet(object.pinned) ? globalThis.Boolean(object.pinned) : undefined,
+      status: isSet(object.status) ? globalThis.String(object.status) : undefined,
+    };
+  },
+
+  toJSON(message: UpdateCopilotThreadRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.expectedVersion !== 0) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    if (message.title !== undefined) {
+      obj.title = message.title;
+    }
+    if (message.pinned !== undefined) {
+      obj.pinned = message.pinned;
+    }
+    if (message.status !== undefined) {
+      obj.status = message.status;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCopilotThreadRequest>, I>>(base?: I): UpdateCopilotThreadRequest {
+    return UpdateCopilotThreadRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCopilotThreadRequest>, I>>(object: I): UpdateCopilotThreadRequest {
+    const message = createBaseUpdateCopilotThreadRequest();
+    message.threadId = object.threadId ?? "";
+    message.expectedVersion = object.expectedVersion ?? 0;
+    message.title = object.title ?? undefined;
+    message.pinned = object.pinned ?? undefined;
+    message.status = object.status ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCopilotThreadResponse(): UpdateCopilotThreadResponse {
+  return { thread: undefined };
+}
+
+export const UpdateCopilotThreadResponse: MessageFns<UpdateCopilotThreadResponse> = {
+  encode(message: UpdateCopilotThreadResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCopilotThreadResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateCopilotThreadResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateCopilotThreadResponse {
+    return { thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined };
+  },
+
+  toJSON(message: UpdateCopilotThreadResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCopilotThreadResponse>, I>>(base?: I): UpdateCopilotThreadResponse {
+    return UpdateCopilotThreadResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCopilotThreadResponse>, I>>(object: I): UpdateCopilotThreadResponse {
+    const message = createBaseUpdateCopilotThreadResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteCopilotThreadRequest(): DeleteCopilotThreadRequest {
+  return { threadId: "" };
+}
+
+export const DeleteCopilotThreadRequest: MessageFns<DeleteCopilotThreadRequest> = {
+  encode(message: DeleteCopilotThreadRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteCopilotThreadRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteCopilotThreadRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): DeleteCopilotThreadRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteCopilotThreadRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteCopilotThreadRequest>, I>>(base?: I): DeleteCopilotThreadRequest {
+    return DeleteCopilotThreadRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteCopilotThreadRequest>, I>>(object: I): DeleteCopilotThreadRequest {
+    const message = createBaseDeleteCopilotThreadRequest();
+    message.threadId = object.threadId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteCopilotThreadResponse(): DeleteCopilotThreadResponse {
+  return { deleted: false, closedSessionId: "" };
+}
+
+export const DeleteCopilotThreadResponse: MessageFns<DeleteCopilotThreadResponse> = {
+  encode(message: DeleteCopilotThreadResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.deleted !== false) {
+      writer.uint32(8).bool(message.deleted);
+    }
+    if (message.closedSessionId !== "") {
+      writer.uint32(18).string(message.closedSessionId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteCopilotThreadResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseDeleteCopilotThreadResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.deleted = reader.bool();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.closedSessionId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): DeleteCopilotThreadResponse {
+    return {
+      deleted: isSet(object.deleted) ? globalThis.Boolean(object.deleted) : false,
+      closedSessionId: isSet(object.closedSessionId)
+        ? globalThis.String(object.closedSessionId)
+        : isSet(object.closed_session_id)
+        ? globalThis.String(object.closed_session_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteCopilotThreadResponse): unknown {
+    const obj: any = {};
+    if (message.deleted !== false) {
+      obj.deleted = message.deleted;
+    }
+    if (message.closedSessionId !== "") {
+      obj.closedSessionId = message.closedSessionId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteCopilotThreadResponse>, I>>(base?: I): DeleteCopilotThreadResponse {
+    return DeleteCopilotThreadResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteCopilotThreadResponse>, I>>(object: I): DeleteCopilotThreadResponse {
+    const message = createBaseDeleteCopilotThreadResponse();
+    message.deleted = object.deleted ?? false;
+    message.closedSessionId = object.closedSessionId ?? "";
+    return message;
+  },
+};
+
+function createBaseClearCopilotThreadsRequest(): ClearCopilotThreadsRequest {
+  return { status: "" };
+}
+
+export const ClearCopilotThreadsRequest: MessageFns<ClearCopilotThreadsRequest> = {
+  encode(message: ClearCopilotThreadsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== "") {
+      writer.uint32(10).string(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearCopilotThreadsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseClearCopilotThreadsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ClearCopilotThreadsRequest {
+    return { status: isSet(object.status) ? globalThis.String(object.status) : "" };
+  },
+
+  toJSON(message: ClearCopilotThreadsRequest): unknown {
+    const obj: any = {};
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearCopilotThreadsRequest>, I>>(base?: I): ClearCopilotThreadsRequest {
+    return ClearCopilotThreadsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearCopilotThreadsRequest>, I>>(object: I): ClearCopilotThreadsRequest {
+    const message = createBaseClearCopilotThreadsRequest();
+    message.status = object.status ?? "";
+    return message;
+  },
+};
+
+function createBaseClearCopilotThreadsResponse(): ClearCopilotThreadsResponse {
+  return { deletedCount: 0 };
+}
+
+export const ClearCopilotThreadsResponse: MessageFns<ClearCopilotThreadsResponse> = {
+  encode(message: ClearCopilotThreadsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.deletedCount !== 0) {
+      writer.uint32(8).int32(message.deletedCount);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ClearCopilotThreadsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseClearCopilotThreadsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.deletedCount = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ClearCopilotThreadsResponse {
+    return {
+      deletedCount: isSet(object.deletedCount)
+        ? globalThis.Number(object.deletedCount)
+        : isSet(object.deleted_count)
+        ? globalThis.Number(object.deleted_count)
+        : 0,
+    };
+  },
+
+  toJSON(message: ClearCopilotThreadsResponse): unknown {
+    const obj: any = {};
+    if (message.deletedCount !== 0) {
+      obj.deletedCount = Math.round(message.deletedCount);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ClearCopilotThreadsResponse>, I>>(base?: I): ClearCopilotThreadsResponse {
+    return ClearCopilotThreadsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ClearCopilotThreadsResponse>, I>>(object: I): ClearCopilotThreadsResponse {
+    const message = createBaseClearCopilotThreadsResponse();
+    message.deletedCount = object.deletedCount ?? 0;
+    return message;
+  },
+};
+
+function createBaseListCopilotTurnsRequest(): ListCopilotTurnsRequest {
+  return { threadId: "", beforeSeq: "0", limit: 0 };
+}
+
+export const ListCopilotTurnsRequest: MessageFns<ListCopilotTurnsRequest> = {
+  encode(message: ListCopilotTurnsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.beforeSeq !== "0") {
+      writer.uint32(16).int64(message.beforeSeq);
+    }
+    if (message.limit !== 0) {
+      writer.uint32(24).int32(message.limit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCopilotTurnsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListCopilotTurnsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.beforeSeq = reader.int64().toString();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.limit = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListCopilotTurnsRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      beforeSeq: isSet(object.beforeSeq)
+        ? globalThis.String(object.beforeSeq)
+        : isSet(object.before_seq)
+        ? globalThis.String(object.before_seq)
+        : "0",
+      limit: isSet(object.limit) ? globalThis.Number(object.limit) : 0,
+    };
+  },
+
+  toJSON(message: ListCopilotTurnsRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.beforeSeq !== "0") {
+      obj.beforeSeq = message.beforeSeq;
+    }
+    if (message.limit !== 0) {
+      obj.limit = Math.round(message.limit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCopilotTurnsRequest>, I>>(base?: I): ListCopilotTurnsRequest {
+    return ListCopilotTurnsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCopilotTurnsRequest>, I>>(object: I): ListCopilotTurnsRequest {
+    const message = createBaseListCopilotTurnsRequest();
+    message.threadId = object.threadId ?? "";
+    message.beforeSeq = object.beforeSeq ?? "0";
+    message.limit = object.limit ?? 0;
+    return message;
+  },
+};
+
+function createBaseListCopilotTurnsResponse(): ListCopilotTurnsResponse {
+  return { thread: undefined, turns: [], hasMore: false, oldestSeq: "0" };
+}
+
+export const ListCopilotTurnsResponse: MessageFns<ListCopilotTurnsResponse> = {
+  encode(message: ListCopilotTurnsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.turns) {
+      CopilotTurn.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.hasMore !== false) {
+      writer.uint32(24).bool(message.hasMore);
+    }
+    if (message.oldestSeq !== "0") {
+      writer.uint32(32).int64(message.oldestSeq);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCopilotTurnsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseListCopilotTurnsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turns.push(CopilotTurn.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.hasMore = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.oldestSeq = reader.int64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ListCopilotTurnsResponse {
+    return {
+      thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined,
+      turns: globalThis.Array.isArray(object?.turns) ? object.turns.map((e: any) => CopilotTurn.fromJSON(e)) : [],
+      hasMore: isSet(object.hasMore)
+        ? globalThis.Boolean(object.hasMore)
+        : isSet(object.has_more)
+        ? globalThis.Boolean(object.has_more)
+        : false,
+      oldestSeq: isSet(object.oldestSeq)
+        ? globalThis.String(object.oldestSeq)
+        : isSet(object.oldest_seq)
+        ? globalThis.String(object.oldest_seq)
+        : "0",
+    };
+  },
+
+  toJSON(message: ListCopilotTurnsResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    if (message.turns?.length) {
+      obj.turns = message.turns.map((e) => CopilotTurn.toJSON(e));
+    }
+    if (message.hasMore !== false) {
+      obj.hasMore = message.hasMore;
+    }
+    if (message.oldestSeq !== "0") {
+      obj.oldestSeq = message.oldestSeq;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCopilotTurnsResponse>, I>>(base?: I): ListCopilotTurnsResponse {
+    return ListCopilotTurnsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCopilotTurnsResponse>, I>>(object: I): ListCopilotTurnsResponse {
+    const message = createBaseListCopilotTurnsResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    message.turns = object.turns?.map((e) => CopilotTurn.fromPartial(e)) || [];
+    message.hasMore = object.hasMore ?? false;
+    message.oldestSeq = object.oldestSeq ?? "0";
+    return message;
+  },
+};
+
+function createBaseBeginCopilotTurnRequest(): BeginCopilotTurnRequest {
+  return { threadId: "", turnKey: "", fingerprint: "", userContent: "", sessionId: "", initialTitle: "" };
+}
+
+export const BeginCopilotTurnRequest: MessageFns<BeginCopilotTurnRequest> = {
+  encode(message: BeginCopilotTurnRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.turnKey !== "") {
+      writer.uint32(18).string(message.turnKey);
+    }
+    if (message.fingerprint !== "") {
+      writer.uint32(26).string(message.fingerprint);
+    }
+    if (message.userContent !== "") {
+      writer.uint32(34).string(message.userContent);
+    }
+    if (message.sessionId !== "") {
+      writer.uint32(42).string(message.sessionId);
+    }
+    if (message.initialTitle !== "") {
+      writer.uint32(50).string(message.initialTitle);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BeginCopilotTurnRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseBeginCopilotTurnRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turnKey = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.fingerprint = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.userContent = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.initialTitle = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): BeginCopilotTurnRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      turnKey: isSet(object.turnKey)
+        ? globalThis.String(object.turnKey)
+        : isSet(object.turn_key)
+        ? globalThis.String(object.turn_key)
+        : "",
+      fingerprint: isSet(object.fingerprint) ? globalThis.String(object.fingerprint) : "",
+      userContent: isSet(object.userContent)
+        ? globalThis.String(object.userContent)
+        : isSet(object.user_content)
+        ? globalThis.String(object.user_content)
+        : "",
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      initialTitle: isSet(object.initialTitle)
+        ? globalThis.String(object.initialTitle)
+        : isSet(object.initial_title)
+        ? globalThis.String(object.initial_title)
+        : "",
+    };
+  },
+
+  toJSON(message: BeginCopilotTurnRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.turnKey !== "") {
+      obj.turnKey = message.turnKey;
+    }
+    if (message.fingerprint !== "") {
+      obj.fingerprint = message.fingerprint;
+    }
+    if (message.userContent !== "") {
+      obj.userContent = message.userContent;
+    }
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.initialTitle !== "") {
+      obj.initialTitle = message.initialTitle;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BeginCopilotTurnRequest>, I>>(base?: I): BeginCopilotTurnRequest {
+    return BeginCopilotTurnRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BeginCopilotTurnRequest>, I>>(object: I): BeginCopilotTurnRequest {
+    const message = createBaseBeginCopilotTurnRequest();
+    message.threadId = object.threadId ?? "";
+    message.turnKey = object.turnKey ?? "";
+    message.fingerprint = object.fingerprint ?? "";
+    message.userContent = object.userContent ?? "";
+    message.sessionId = object.sessionId ?? "";
+    message.initialTitle = object.initialTitle ?? "";
+    return message;
+  },
+};
+
+function createBaseBeginCopilotTurnResponse(): BeginCopilotTurnResponse {
+  return { thread: undefined, turn: undefined, deduplicated: false };
+}
+
+export const BeginCopilotTurnResponse: MessageFns<BeginCopilotTurnResponse> = {
+  encode(message: BeginCopilotTurnResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    if (message.turn !== undefined) {
+      CopilotTurn.encode(message.turn, writer.uint32(18).fork()).join();
+    }
+    if (message.deduplicated !== false) {
+      writer.uint32(24).bool(message.deduplicated);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BeginCopilotTurnResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseBeginCopilotTurnResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turn = CopilotTurn.decode(reader, reader.uint32());
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.deduplicated = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): BeginCopilotTurnResponse {
+    return {
+      thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined,
+      turn: isSet(object.turn) ? CopilotTurn.fromJSON(object.turn) : undefined,
+      deduplicated: isSet(object.deduplicated) ? globalThis.Boolean(object.deduplicated) : false,
+    };
+  },
+
+  toJSON(message: BeginCopilotTurnResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    if (message.turn !== undefined) {
+      obj.turn = CopilotTurn.toJSON(message.turn);
+    }
+    if (message.deduplicated !== false) {
+      obj.deduplicated = message.deduplicated;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BeginCopilotTurnResponse>, I>>(base?: I): BeginCopilotTurnResponse {
+    return BeginCopilotTurnResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BeginCopilotTurnResponse>, I>>(object: I): BeginCopilotTurnResponse {
+    const message = createBaseBeginCopilotTurnResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    message.turn = (object.turn !== undefined && object.turn !== null)
+      ? CopilotTurn.fromPartial(object.turn)
+      : undefined;
+    message.deduplicated = object.deduplicated ?? false;
+    return message;
+  },
+};
+
+function createBaseCompleteCopilotTurnRequest(): CompleteCopilotTurnRequest {
+  return {
+    threadId: "",
+    turnKey: "",
+    status: "",
+    intent: "",
+    resource: "",
+    resourceRevision: 0,
+    assistantContent: "",
+    querySpecJson: new Uint8Array(0),
+    proposalId: "",
+    errorCode: "",
+    errorMessage: "",
+    sensitivityFlagsJson: new Uint8Array(0),
+    eventsJson: new Uint8Array(0),
+    autoTitle: "",
+  };
+}
+
+export const CompleteCopilotTurnRequest: MessageFns<CompleteCopilotTurnRequest> = {
+  encode(message: CompleteCopilotTurnRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.turnKey !== "") {
+      writer.uint32(18).string(message.turnKey);
+    }
+    if (message.status !== "") {
+      writer.uint32(26).string(message.status);
+    }
+    if (message.intent !== "") {
+      writer.uint32(34).string(message.intent);
+    }
+    if (message.resource !== "") {
+      writer.uint32(42).string(message.resource);
+    }
+    if (message.resourceRevision !== 0) {
+      writer.uint32(48).int32(message.resourceRevision);
+    }
+    if (message.assistantContent !== "") {
+      writer.uint32(58).string(message.assistantContent);
+    }
+    if (message.querySpecJson.length !== 0) {
+      writer.uint32(66).bytes(message.querySpecJson);
+    }
+    if (message.proposalId !== "") {
+      writer.uint32(74).string(message.proposalId);
+    }
+    if (message.errorCode !== "") {
+      writer.uint32(82).string(message.errorCode);
+    }
+    if (message.errorMessage !== "") {
+      writer.uint32(90).string(message.errorMessage);
+    }
+    if (message.sensitivityFlagsJson.length !== 0) {
+      writer.uint32(98).bytes(message.sensitivityFlagsJson);
+    }
+    if (message.eventsJson.length !== 0) {
+      writer.uint32(106).bytes(message.eventsJson);
+    }
+    if (message.autoTitle !== "") {
+      writer.uint32(114).string(message.autoTitle);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompleteCopilotTurnRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCompleteCopilotTurnRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turnKey = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.status = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.intent = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.resource = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.resourceRevision = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.assistantContent = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.querySpecJson = reader.bytes();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.proposalId = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.errorCode = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.errorMessage = reader.string();
+          continue;
+        }
+        case 12: {
+          if (tag !== 98) {
+            break;
+          }
+
+          message.sensitivityFlagsJson = reader.bytes();
+          continue;
+        }
+        case 13: {
+          if (tag !== 106) {
+            break;
+          }
+
+          message.eventsJson = reader.bytes();
+          continue;
+        }
+        case 14: {
+          if (tag !== 114) {
+            break;
+          }
+
+          message.autoTitle = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CompleteCopilotTurnRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      turnKey: isSet(object.turnKey)
+        ? globalThis.String(object.turnKey)
+        : isSet(object.turn_key)
+        ? globalThis.String(object.turn_key)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      intent: isSet(object.intent) ? globalThis.String(object.intent) : "",
+      resource: isSet(object.resource) ? globalThis.String(object.resource) : "",
+      resourceRevision: isSet(object.resourceRevision)
+        ? globalThis.Number(object.resourceRevision)
+        : isSet(object.resource_revision)
+        ? globalThis.Number(object.resource_revision)
+        : 0,
+      assistantContent: isSet(object.assistantContent)
+        ? globalThis.String(object.assistantContent)
+        : isSet(object.assistant_content)
+        ? globalThis.String(object.assistant_content)
+        : "",
+      querySpecJson: isSet(object.querySpecJson)
+        ? bytesFromBase64(object.querySpecJson)
+        : isSet(object.query_spec_json)
+        ? bytesFromBase64(object.query_spec_json)
+        : new Uint8Array(0),
+      proposalId: isSet(object.proposalId)
+        ? globalThis.String(object.proposalId)
+        : isSet(object.proposal_id)
+        ? globalThis.String(object.proposal_id)
+        : "",
+      errorCode: isSet(object.errorCode)
+        ? globalThis.String(object.errorCode)
+        : isSet(object.error_code)
+        ? globalThis.String(object.error_code)
+        : "",
+      errorMessage: isSet(object.errorMessage)
+        ? globalThis.String(object.errorMessage)
+        : isSet(object.error_message)
+        ? globalThis.String(object.error_message)
+        : "",
+      sensitivityFlagsJson: isSet(object.sensitivityFlagsJson)
+        ? bytesFromBase64(object.sensitivityFlagsJson)
+        : isSet(object.sensitivity_flags_json)
+        ? bytesFromBase64(object.sensitivity_flags_json)
+        : new Uint8Array(0),
+      eventsJson: isSet(object.eventsJson)
+        ? bytesFromBase64(object.eventsJson)
+        : isSet(object.events_json)
+        ? bytesFromBase64(object.events_json)
+        : new Uint8Array(0),
+      autoTitle: isSet(object.autoTitle)
+        ? globalThis.String(object.autoTitle)
+        : isSet(object.auto_title)
+        ? globalThis.String(object.auto_title)
+        : "",
+    };
+  },
+
+  toJSON(message: CompleteCopilotTurnRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.turnKey !== "") {
+      obj.turnKey = message.turnKey;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.intent !== "") {
+      obj.intent = message.intent;
+    }
+    if (message.resource !== "") {
+      obj.resource = message.resource;
+    }
+    if (message.resourceRevision !== 0) {
+      obj.resourceRevision = Math.round(message.resourceRevision);
+    }
+    if (message.assistantContent !== "") {
+      obj.assistantContent = message.assistantContent;
+    }
+    if (message.querySpecJson.length !== 0) {
+      obj.querySpecJson = base64FromBytes(message.querySpecJson);
+    }
+    if (message.proposalId !== "") {
+      obj.proposalId = message.proposalId;
+    }
+    if (message.errorCode !== "") {
+      obj.errorCode = message.errorCode;
+    }
+    if (message.errorMessage !== "") {
+      obj.errorMessage = message.errorMessage;
+    }
+    if (message.sensitivityFlagsJson.length !== 0) {
+      obj.sensitivityFlagsJson = base64FromBytes(message.sensitivityFlagsJson);
+    }
+    if (message.eventsJson.length !== 0) {
+      obj.eventsJson = base64FromBytes(message.eventsJson);
+    }
+    if (message.autoTitle !== "") {
+      obj.autoTitle = message.autoTitle;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CompleteCopilotTurnRequest>, I>>(base?: I): CompleteCopilotTurnRequest {
+    return CompleteCopilotTurnRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CompleteCopilotTurnRequest>, I>>(object: I): CompleteCopilotTurnRequest {
+    const message = createBaseCompleteCopilotTurnRequest();
+    message.threadId = object.threadId ?? "";
+    message.turnKey = object.turnKey ?? "";
+    message.status = object.status ?? "";
+    message.intent = object.intent ?? "";
+    message.resource = object.resource ?? "";
+    message.resourceRevision = object.resourceRevision ?? 0;
+    message.assistantContent = object.assistantContent ?? "";
+    message.querySpecJson = object.querySpecJson ?? new Uint8Array(0);
+    message.proposalId = object.proposalId ?? "";
+    message.errorCode = object.errorCode ?? "";
+    message.errorMessage = object.errorMessage ?? "";
+    message.sensitivityFlagsJson = object.sensitivityFlagsJson ?? new Uint8Array(0);
+    message.eventsJson = object.eventsJson ?? new Uint8Array(0);
+    message.autoTitle = object.autoTitle ?? "";
+    return message;
+  },
+};
+
+function createBaseCompleteCopilotTurnResponse(): CompleteCopilotTurnResponse {
+  return { thread: undefined, turn: undefined };
+}
+
+export const CompleteCopilotTurnResponse: MessageFns<CompleteCopilotTurnResponse> = {
+  encode(message: CompleteCopilotTurnResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    if (message.turn !== undefined) {
+      CopilotTurn.encode(message.turn, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompleteCopilotTurnResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCompleteCopilotTurnResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turn = CopilotTurn.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CompleteCopilotTurnResponse {
+    return {
+      thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined,
+      turn: isSet(object.turn) ? CopilotTurn.fromJSON(object.turn) : undefined,
+    };
+  },
+
+  toJSON(message: CompleteCopilotTurnResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    if (message.turn !== undefined) {
+      obj.turn = CopilotTurn.toJSON(message.turn);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CompleteCopilotTurnResponse>, I>>(base?: I): CompleteCopilotTurnResponse {
+    return CompleteCopilotTurnResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CompleteCopilotTurnResponse>, I>>(object: I): CompleteCopilotTurnResponse {
+    const message = createBaseCompleteCopilotTurnResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    message.turn = (object.turn !== undefined && object.turn !== null)
+      ? CopilotTurn.fromPartial(object.turn)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetCopilotTurnRequest(): GetCopilotTurnRequest {
+  return { threadId: "", turnKey: "" };
+}
+
+export const GetCopilotTurnRequest: MessageFns<GetCopilotTurnRequest> = {
+  encode(message: GetCopilotTurnRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.turnKey !== "") {
+      writer.uint32(18).string(message.turnKey);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotTurnRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotTurnRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turnKey = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotTurnRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      turnKey: isSet(object.turnKey)
+        ? globalThis.String(object.turnKey)
+        : isSet(object.turn_key)
+        ? globalThis.String(object.turn_key)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCopilotTurnRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.turnKey !== "") {
+      obj.turnKey = message.turnKey;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotTurnRequest>, I>>(base?: I): GetCopilotTurnRequest {
+    return GetCopilotTurnRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotTurnRequest>, I>>(object: I): GetCopilotTurnRequest {
+    const message = createBaseGetCopilotTurnRequest();
+    message.threadId = object.threadId ?? "";
+    message.turnKey = object.turnKey ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCopilotTurnResponse(): GetCopilotTurnResponse {
+  return { thread: undefined, turn: undefined };
+}
+
+export const GetCopilotTurnResponse: MessageFns<GetCopilotTurnResponse> = {
+  encode(message: GetCopilotTurnResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    if (message.turn !== undefined) {
+      CopilotTurn.encode(message.turn, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotTurnResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotTurnResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turn = CopilotTurn.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotTurnResponse {
+    return {
+      thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined,
+      turn: isSet(object.turn) ? CopilotTurn.fromJSON(object.turn) : undefined,
+    };
+  },
+
+  toJSON(message: GetCopilotTurnResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    if (message.turn !== undefined) {
+      obj.turn = CopilotTurn.toJSON(message.turn);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotTurnResponse>, I>>(base?: I): GetCopilotTurnResponse {
+    return GetCopilotTurnResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotTurnResponse>, I>>(object: I): GetCopilotTurnResponse {
+    const message = createBaseGetCopilotTurnResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    message.turn = (object.turn !== undefined && object.turn !== null)
+      ? CopilotTurn.fromPartial(object.turn)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseBindCopilotSessionRequest(): BindCopilotSessionRequest {
+  return { threadId: "", sessionId: "" };
+}
+
+export const BindCopilotSessionRequest: MessageFns<BindCopilotSessionRequest> = {
+  encode(message: BindCopilotSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.sessionId !== "") {
+      writer.uint32(18).string(message.sessionId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BindCopilotSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseBindCopilotSessionRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): BindCopilotSessionRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+    };
+  },
+
+  toJSON(message: BindCopilotSessionRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BindCopilotSessionRequest>, I>>(base?: I): BindCopilotSessionRequest {
+    return BindCopilotSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BindCopilotSessionRequest>, I>>(object: I): BindCopilotSessionRequest {
+    const message = createBaseBindCopilotSessionRequest();
+    message.threadId = object.threadId ?? "";
+    message.sessionId = object.sessionId ?? "";
+    return message;
+  },
+};
+
+function createBaseBindCopilotSessionResponse(): BindCopilotSessionResponse {
+  return { thread: undefined };
+}
+
+export const BindCopilotSessionResponse: MessageFns<BindCopilotSessionResponse> = {
+  encode(message: BindCopilotSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): BindCopilotSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseBindCopilotSessionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): BindCopilotSessionResponse {
+    return { thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined };
+  },
+
+  toJSON(message: BindCopilotSessionResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<BindCopilotSessionResponse>, I>>(base?: I): BindCopilotSessionResponse {
+    return BindCopilotSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<BindCopilotSessionResponse>, I>>(object: I): BindCopilotSessionResponse {
+    const message = createBaseBindCopilotSessionResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetCopilotContextRequest(): GetCopilotContextRequest {
+  return { threadId: "", maxMessages: 0 };
+}
+
+export const GetCopilotContextRequest: MessageFns<GetCopilotContextRequest> = {
+  encode(message: GetCopilotContextRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.threadId !== "") {
+      writer.uint32(10).string(message.threadId);
+    }
+    if (message.maxMessages !== 0) {
+      writer.uint32(16).int32(message.maxMessages);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotContextRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotContextRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.threadId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.maxMessages = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotContextRequest {
+    return {
+      threadId: isSet(object.threadId)
+        ? globalThis.String(object.threadId)
+        : isSet(object.thread_id)
+        ? globalThis.String(object.thread_id)
+        : "",
+      maxMessages: isSet(object.maxMessages)
+        ? globalThis.Number(object.maxMessages)
+        : isSet(object.max_messages)
+        ? globalThis.Number(object.max_messages)
+        : 0,
+    };
+  },
+
+  toJSON(message: GetCopilotContextRequest): unknown {
+    const obj: any = {};
+    if (message.threadId !== "") {
+      obj.threadId = message.threadId;
+    }
+    if (message.maxMessages !== 0) {
+      obj.maxMessages = Math.round(message.maxMessages);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotContextRequest>, I>>(base?: I): GetCopilotContextRequest {
+    return GetCopilotContextRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotContextRequest>, I>>(object: I): GetCopilotContextRequest {
+    const message = createBaseGetCopilotContextRequest();
+    message.threadId = object.threadId ?? "";
+    message.maxMessages = object.maxMessages ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetCopilotContextResponse(): GetCopilotContextResponse {
+  return {
+    thread: undefined,
+    messages: [],
+    truncated: false,
+    summaryText: "",
+    summarySourceSeqs: [],
+    contextChars: 0,
+    summaryRebuilt: false,
+  };
+}
+
+export const GetCopilotContextResponse: MessageFns<GetCopilotContextResponse> = {
+  encode(message: GetCopilotContextResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.thread !== undefined) {
+      CopilotThread.encode(message.thread, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.messages) {
+      CopilotContextMessage.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.truncated !== false) {
+      writer.uint32(24).bool(message.truncated);
+    }
+    if (message.summaryText !== "") {
+      writer.uint32(34).string(message.summaryText);
+    }
+    writer.uint32(42).fork();
+    for (const v of message.summarySourceSeqs) {
+      writer.int64(v);
+    }
+    writer.join();
+    if (message.contextChars !== 0) {
+      writer.uint32(48).int32(message.contextChars);
+    }
+    if (message.summaryRebuilt !== false) {
+      writer.uint32(56).bool(message.summaryRebuilt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotContextResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotContextResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.thread = CopilotThread.decode(reader, reader.uint32());
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.messages.push(CopilotContextMessage.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.truncated = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.summaryText = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag === 40) {
+            message.summarySourceSeqs.push(reader.int64().toString());
+
+            continue;
+          }
+
+          if (tag === 42) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.summarySourceSeqs.push(reader.int64().toString());
+            }
+
+            continue;
+          }
+
+          break;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.contextChars = reader.int32();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.summaryRebuilt = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotContextResponse {
+    return {
+      thread: isSet(object.thread) ? CopilotThread.fromJSON(object.thread) : undefined,
+      messages: globalThis.Array.isArray(object?.messages)
+        ? object.messages.map((e: any) => CopilotContextMessage.fromJSON(e))
+        : [],
+      truncated: isSet(object.truncated) ? globalThis.Boolean(object.truncated) : false,
+      summaryText: isSet(object.summaryText)
+        ? globalThis.String(object.summaryText)
+        : isSet(object.summary_text)
+        ? globalThis.String(object.summary_text)
+        : "",
+      summarySourceSeqs: globalThis.Array.isArray(object?.summarySourceSeqs)
+        ? object.summarySourceSeqs.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.summary_source_seqs)
+        ? object.summary_source_seqs.map((e: any) => globalThis.String(e))
+        : [],
+      contextChars: isSet(object.contextChars)
+        ? globalThis.Number(object.contextChars)
+        : isSet(object.context_chars)
+        ? globalThis.Number(object.context_chars)
+        : 0,
+      summaryRebuilt: isSet(object.summaryRebuilt)
+        ? globalThis.Boolean(object.summaryRebuilt)
+        : isSet(object.summary_rebuilt)
+        ? globalThis.Boolean(object.summary_rebuilt)
+        : false,
+    };
+  },
+
+  toJSON(message: GetCopilotContextResponse): unknown {
+    const obj: any = {};
+    if (message.thread !== undefined) {
+      obj.thread = CopilotThread.toJSON(message.thread);
+    }
+    if (message.messages?.length) {
+      obj.messages = message.messages.map((e) => CopilotContextMessage.toJSON(e));
+    }
+    if (message.truncated !== false) {
+      obj.truncated = message.truncated;
+    }
+    if (message.summaryText !== "") {
+      obj.summaryText = message.summaryText;
+    }
+    if (message.summarySourceSeqs?.length) {
+      obj.summarySourceSeqs = message.summarySourceSeqs;
+    }
+    if (message.contextChars !== 0) {
+      obj.contextChars = Math.round(message.contextChars);
+    }
+    if (message.summaryRebuilt !== false) {
+      obj.summaryRebuilt = message.summaryRebuilt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotContextResponse>, I>>(base?: I): GetCopilotContextResponse {
+    return GetCopilotContextResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotContextResponse>, I>>(object: I): GetCopilotContextResponse {
+    const message = createBaseGetCopilotContextResponse();
+    message.thread = (object.thread !== undefined && object.thread !== null)
+      ? CopilotThread.fromPartial(object.thread)
+      : undefined;
+    message.messages = object.messages?.map((e) => CopilotContextMessage.fromPartial(e)) || [];
+    message.truncated = object.truncated ?? false;
+    message.summaryText = object.summaryText ?? "";
+    message.summarySourceSeqs = object.summarySourceSeqs?.map((e) => e) || [];
+    message.contextChars = object.contextChars ?? 0;
+    message.summaryRebuilt = object.summaryRebuilt ?? false;
+    return message;
+  },
+};
+
+function createBaseRunCopilotCleanupRequest(): RunCopilotCleanupRequest {
+  return { batchLimit: 0 };
+}
+
+export const RunCopilotCleanupRequest: MessageFns<RunCopilotCleanupRequest> = {
+  encode(message: RunCopilotCleanupRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.batchLimit !== 0) {
+      writer.uint32(8).int32(message.batchLimit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RunCopilotCleanupRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseRunCopilotCleanupRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.batchLimit = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): RunCopilotCleanupRequest {
+    return {
+      batchLimit: isSet(object.batchLimit)
+        ? globalThis.Number(object.batchLimit)
+        : isSet(object.batch_limit)
+        ? globalThis.Number(object.batch_limit)
+        : 0,
+    };
+  },
+
+  toJSON(message: RunCopilotCleanupRequest): unknown {
+    const obj: any = {};
+    if (message.batchLimit !== 0) {
+      obj.batchLimit = Math.round(message.batchLimit);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RunCopilotCleanupRequest>, I>>(base?: I): RunCopilotCleanupRequest {
+    return RunCopilotCleanupRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RunCopilotCleanupRequest>, I>>(object: I): RunCopilotCleanupRequest {
+    const message = createBaseRunCopilotCleanupRequest();
+    message.batchLimit = object.batchLimit ?? 0;
+    return message;
+  },
+};
+
+function createBaseRunCopilotCleanupResponse(): RunCopilotCleanupResponse {
+  return { expiredSessionsDeleted: 0, expiredThreadsMarked: 0, tombstonesPurged: 0 };
+}
+
+export const RunCopilotCleanupResponse: MessageFns<RunCopilotCleanupResponse> = {
+  encode(message: RunCopilotCleanupResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.expiredSessionsDeleted !== 0) {
+      writer.uint32(8).int32(message.expiredSessionsDeleted);
+    }
+    if (message.expiredThreadsMarked !== 0) {
+      writer.uint32(16).int32(message.expiredThreadsMarked);
+    }
+    if (message.tombstonesPurged !== 0) {
+      writer.uint32(24).int32(message.tombstonesPurged);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RunCopilotCleanupResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseRunCopilotCleanupResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.expiredSessionsDeleted = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.expiredThreadsMarked = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.tombstonesPurged = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): RunCopilotCleanupResponse {
+    return {
+      expiredSessionsDeleted: isSet(object.expiredSessionsDeleted)
+        ? globalThis.Number(object.expiredSessionsDeleted)
+        : isSet(object.expired_sessions_deleted)
+        ? globalThis.Number(object.expired_sessions_deleted)
+        : 0,
+      expiredThreadsMarked: isSet(object.expiredThreadsMarked)
+        ? globalThis.Number(object.expiredThreadsMarked)
+        : isSet(object.expired_threads_marked)
+        ? globalThis.Number(object.expired_threads_marked)
+        : 0,
+      tombstonesPurged: isSet(object.tombstonesPurged)
+        ? globalThis.Number(object.tombstonesPurged)
+        : isSet(object.tombstones_purged)
+        ? globalThis.Number(object.tombstones_purged)
+        : 0,
+    };
+  },
+
+  toJSON(message: RunCopilotCleanupResponse): unknown {
+    const obj: any = {};
+    if (message.expiredSessionsDeleted !== 0) {
+      obj.expiredSessionsDeleted = Math.round(message.expiredSessionsDeleted);
+    }
+    if (message.expiredThreadsMarked !== 0) {
+      obj.expiredThreadsMarked = Math.round(message.expiredThreadsMarked);
+    }
+    if (message.tombstonesPurged !== 0) {
+      obj.tombstonesPurged = Math.round(message.tombstonesPurged);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RunCopilotCleanupResponse>, I>>(base?: I): RunCopilotCleanupResponse {
+    return RunCopilotCleanupResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RunCopilotCleanupResponse>, I>>(object: I): RunCopilotCleanupResponse {
+    const message = createBaseRunCopilotCleanupResponse();
+    message.expiredSessionsDeleted = object.expiredSessionsDeleted ?? 0;
+    message.expiredThreadsMarked = object.expiredThreadsMarked ?? 0;
+    message.tombstonesPurged = object.tombstonesPurged ?? 0;
+    return message;
+  },
+};
+
+function createBaseCopilotRetentionPolicy(): CopilotRetentionPolicy {
+  return {
+    normalRetentionDays: 0,
+    archiveRetentionDays: 0,
+    enterpriseMaxDays: 0,
+    executionSessionTtlHours: 0,
+    updatedAt: "",
+  };
+}
+
+export const CopilotRetentionPolicy: MessageFns<CopilotRetentionPolicy> = {
+  encode(message: CopilotRetentionPolicy, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.normalRetentionDays !== 0) {
+      writer.uint32(8).int32(message.normalRetentionDays);
+    }
+    if (message.archiveRetentionDays !== 0) {
+      writer.uint32(16).int32(message.archiveRetentionDays);
+    }
+    if (message.enterpriseMaxDays !== 0) {
+      writer.uint32(24).int32(message.enterpriseMaxDays);
+    }
+    if (message.executionSessionTtlHours !== 0) {
+      writer.uint32(32).int32(message.executionSessionTtlHours);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(42).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CopilotRetentionPolicy {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCopilotRetentionPolicy();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.normalRetentionDays = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.archiveRetentionDays = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.enterpriseMaxDays = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.executionSessionTtlHours = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.updatedAt = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CopilotRetentionPolicy {
+    return {
+      normalRetentionDays: isSet(object.normalRetentionDays)
+        ? globalThis.Number(object.normalRetentionDays)
+        : isSet(object.normal_retention_days)
+        ? globalThis.Number(object.normal_retention_days)
+        : 0,
+      archiveRetentionDays: isSet(object.archiveRetentionDays)
+        ? globalThis.Number(object.archiveRetentionDays)
+        : isSet(object.archive_retention_days)
+        ? globalThis.Number(object.archive_retention_days)
+        : 0,
+      enterpriseMaxDays: isSet(object.enterpriseMaxDays)
+        ? globalThis.Number(object.enterpriseMaxDays)
+        : isSet(object.enterprise_max_days)
+        ? globalThis.Number(object.enterprise_max_days)
+        : 0,
+      executionSessionTtlHours: isSet(object.executionSessionTtlHours)
+        ? globalThis.Number(object.executionSessionTtlHours)
+        : isSet(object.execution_session_ttl_hours)
+        ? globalThis.Number(object.execution_session_ttl_hours)
+        : 0,
+      updatedAt: isSet(object.updatedAt)
+        ? globalThis.String(object.updatedAt)
+        : isSet(object.updated_at)
+        ? globalThis.String(object.updated_at)
+        : "",
+    };
+  },
+
+  toJSON(message: CopilotRetentionPolicy): unknown {
+    const obj: any = {};
+    if (message.normalRetentionDays !== 0) {
+      obj.normalRetentionDays = Math.round(message.normalRetentionDays);
+    }
+    if (message.archiveRetentionDays !== 0) {
+      obj.archiveRetentionDays = Math.round(message.archiveRetentionDays);
+    }
+    if (message.enterpriseMaxDays !== 0) {
+      obj.enterpriseMaxDays = Math.round(message.enterpriseMaxDays);
+    }
+    if (message.executionSessionTtlHours !== 0) {
+      obj.executionSessionTtlHours = Math.round(message.executionSessionTtlHours);
+    }
+    if (message.updatedAt !== "") {
+      obj.updatedAt = message.updatedAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CopilotRetentionPolicy>, I>>(base?: I): CopilotRetentionPolicy {
+    return CopilotRetentionPolicy.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CopilotRetentionPolicy>, I>>(object: I): CopilotRetentionPolicy {
+    const message = createBaseCopilotRetentionPolicy();
+    message.normalRetentionDays = object.normalRetentionDays ?? 0;
+    message.archiveRetentionDays = object.archiveRetentionDays ?? 0;
+    message.enterpriseMaxDays = object.enterpriseMaxDays ?? 0;
+    message.executionSessionTtlHours = object.executionSessionTtlHours ?? 0;
+    message.updatedAt = object.updatedAt ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCopilotRetentionPolicyRequest(): GetCopilotRetentionPolicyRequest {
+  return {};
+}
+
+export const GetCopilotRetentionPolicyRequest: MessageFns<GetCopilotRetentionPolicyRequest> = {
+  encode(_: GetCopilotRetentionPolicyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotRetentionPolicyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotRetentionPolicyRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): GetCopilotRetentionPolicyRequest {
+    return {};
+  },
+
+  toJSON(_: GetCopilotRetentionPolicyRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotRetentionPolicyRequest>, I>>(
+    base?: I,
+  ): GetCopilotRetentionPolicyRequest {
+    return GetCopilotRetentionPolicyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotRetentionPolicyRequest>, I>>(
+    _: I,
+  ): GetCopilotRetentionPolicyRequest {
+    const message = createBaseGetCopilotRetentionPolicyRequest();
+    return message;
+  },
+};
+
+function createBaseGetCopilotRetentionPolicyResponse(): GetCopilotRetentionPolicyResponse {
+  return { policy: undefined };
+}
+
+export const GetCopilotRetentionPolicyResponse: MessageFns<GetCopilotRetentionPolicyResponse> = {
+  encode(message: GetCopilotRetentionPolicyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.policy !== undefined) {
+      CopilotRetentionPolicy.encode(message.policy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCopilotRetentionPolicyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetCopilotRetentionPolicyResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.policy = CopilotRetentionPolicy.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetCopilotRetentionPolicyResponse {
+    return { policy: isSet(object.policy) ? CopilotRetentionPolicy.fromJSON(object.policy) : undefined };
+  },
+
+  toJSON(message: GetCopilotRetentionPolicyResponse): unknown {
+    const obj: any = {};
+    if (message.policy !== undefined) {
+      obj.policy = CopilotRetentionPolicy.toJSON(message.policy);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCopilotRetentionPolicyResponse>, I>>(
+    base?: I,
+  ): GetCopilotRetentionPolicyResponse {
+    return GetCopilotRetentionPolicyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCopilotRetentionPolicyResponse>, I>>(
+    object: I,
+  ): GetCopilotRetentionPolicyResponse {
+    const message = createBaseGetCopilotRetentionPolicyResponse();
+    message.policy = (object.policy !== undefined && object.policy !== null)
+      ? CopilotRetentionPolicy.fromPartial(object.policy)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateCopilotRetentionPolicyRequest(): UpdateCopilotRetentionPolicyRequest {
+  return { normalRetentionDays: 0, archiveRetentionDays: 0, enterpriseMaxDays: 0 };
+}
+
+export const UpdateCopilotRetentionPolicyRequest: MessageFns<UpdateCopilotRetentionPolicyRequest> = {
+  encode(message: UpdateCopilotRetentionPolicyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.normalRetentionDays !== 0) {
+      writer.uint32(8).int32(message.normalRetentionDays);
+    }
+    if (message.archiveRetentionDays !== 0) {
+      writer.uint32(16).int32(message.archiveRetentionDays);
+    }
+    if (message.enterpriseMaxDays !== 0) {
+      writer.uint32(24).int32(message.enterpriseMaxDays);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCopilotRetentionPolicyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateCopilotRetentionPolicyRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.normalRetentionDays = reader.int32();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.archiveRetentionDays = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.enterpriseMaxDays = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateCopilotRetentionPolicyRequest {
+    return {
+      normalRetentionDays: isSet(object.normalRetentionDays)
+        ? globalThis.Number(object.normalRetentionDays)
+        : isSet(object.normal_retention_days)
+        ? globalThis.Number(object.normal_retention_days)
+        : 0,
+      archiveRetentionDays: isSet(object.archiveRetentionDays)
+        ? globalThis.Number(object.archiveRetentionDays)
+        : isSet(object.archive_retention_days)
+        ? globalThis.Number(object.archive_retention_days)
+        : 0,
+      enterpriseMaxDays: isSet(object.enterpriseMaxDays)
+        ? globalThis.Number(object.enterpriseMaxDays)
+        : isSet(object.enterprise_max_days)
+        ? globalThis.Number(object.enterprise_max_days)
+        : 0,
+    };
+  },
+
+  toJSON(message: UpdateCopilotRetentionPolicyRequest): unknown {
+    const obj: any = {};
+    if (message.normalRetentionDays !== 0) {
+      obj.normalRetentionDays = Math.round(message.normalRetentionDays);
+    }
+    if (message.archiveRetentionDays !== 0) {
+      obj.archiveRetentionDays = Math.round(message.archiveRetentionDays);
+    }
+    if (message.enterpriseMaxDays !== 0) {
+      obj.enterpriseMaxDays = Math.round(message.enterpriseMaxDays);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCopilotRetentionPolicyRequest>, I>>(
+    base?: I,
+  ): UpdateCopilotRetentionPolicyRequest {
+    return UpdateCopilotRetentionPolicyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCopilotRetentionPolicyRequest>, I>>(
+    object: I,
+  ): UpdateCopilotRetentionPolicyRequest {
+    const message = createBaseUpdateCopilotRetentionPolicyRequest();
+    message.normalRetentionDays = object.normalRetentionDays ?? 0;
+    message.archiveRetentionDays = object.archiveRetentionDays ?? 0;
+    message.enterpriseMaxDays = object.enterpriseMaxDays ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateCopilotRetentionPolicyResponse(): UpdateCopilotRetentionPolicyResponse {
+  return { policy: undefined };
+}
+
+export const UpdateCopilotRetentionPolicyResponse: MessageFns<UpdateCopilotRetentionPolicyResponse> = {
+  encode(message: UpdateCopilotRetentionPolicyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.policy !== undefined) {
+      CopilotRetentionPolicy.encode(message.policy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateCopilotRetentionPolicyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseUpdateCopilotRetentionPolicyResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.policy = CopilotRetentionPolicy.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): UpdateCopilotRetentionPolicyResponse {
+    return { policy: isSet(object.policy) ? CopilotRetentionPolicy.fromJSON(object.policy) : undefined };
+  },
+
+  toJSON(message: UpdateCopilotRetentionPolicyResponse): unknown {
+    const obj: any = {};
+    if (message.policy !== undefined) {
+      obj.policy = CopilotRetentionPolicy.toJSON(message.policy);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateCopilotRetentionPolicyResponse>, I>>(
+    base?: I,
+  ): UpdateCopilotRetentionPolicyResponse {
+    return UpdateCopilotRetentionPolicyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateCopilotRetentionPolicyResponse>, I>>(
+    object: I,
+  ): UpdateCopilotRetentionPolicyResponse {
+    const message = createBaseUpdateCopilotRetentionPolicyResponse();
+    message.policy = (object.policy !== undefined && object.policy !== null)
+      ? CopilotRetentionPolicy.fromPartial(object.policy)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * =============================================================================
  * AuthService: Single source of truth for AuthN & RBAC AuthZ
@@ -7453,6 +18758,919 @@ export const ModelServiceClient = makeGenericClientConstructor(
 ) as unknown as {
   new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): ModelServiceClient;
   service: typeof ModelServiceService;
+  serviceName: string;
+};
+
+/**
+ * =============================================================================
+ * AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+ * Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+ * =============================================================================
+ */
+export type AdminServiceService = typeof AdminServiceService;
+export const AdminServiceService = {
+  listUsers: {
+    path: "/forma.v1.AdminService/ListUsers",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListUsersRequest): Buffer => Buffer.from(ListUsersRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListUsersRequest => ListUsersRequest.decode(value),
+    responseSerialize: (value: ListUsersResponse): Buffer => Buffer.from(ListUsersResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListUsersResponse => ListUsersResponse.decode(value),
+  },
+  createUser: {
+    path: "/forma.v1.AdminService/CreateUser",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CreateUserRequest): Buffer => Buffer.from(CreateUserRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateUserRequest => CreateUserRequest.decode(value),
+    responseSerialize: (value: CreateUserResponse): Buffer => Buffer.from(CreateUserResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateUserResponse => CreateUserResponse.decode(value),
+  },
+  updateUserProfile: {
+    path: "/forma.v1.AdminService/UpdateUserProfile",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: UpdateUserProfileRequest): Buffer =>
+      Buffer.from(UpdateUserProfileRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateUserProfileRequest => UpdateUserProfileRequest.decode(value),
+    responseSerialize: (value: UpdateUserProfileResponse): Buffer =>
+      Buffer.from(UpdateUserProfileResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateUserProfileResponse => UpdateUserProfileResponse.decode(value),
+  },
+  setUserStatus: {
+    path: "/forma.v1.AdminService/SetUserStatus",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: SetUserStatusRequest): Buffer => Buffer.from(SetUserStatusRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SetUserStatusRequest => SetUserStatusRequest.decode(value),
+    responseSerialize: (value: SetUserStatusResponse): Buffer =>
+      Buffer.from(SetUserStatusResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SetUserStatusResponse => SetUserStatusResponse.decode(value),
+  },
+  resetUserPassword: {
+    path: "/forma.v1.AdminService/ResetUserPassword",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ResetUserPasswordRequest): Buffer =>
+      Buffer.from(ResetUserPasswordRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ResetUserPasswordRequest => ResetUserPasswordRequest.decode(value),
+    responseSerialize: (value: ResetUserPasswordResponse): Buffer =>
+      Buffer.from(ResetUserPasswordResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ResetUserPasswordResponse => ResetUserPasswordResponse.decode(value),
+  },
+  assignUserRoles: {
+    path: "/forma.v1.AdminService/AssignUserRoles",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: AssignUserRolesRequest): Buffer =>
+      Buffer.from(AssignUserRolesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): AssignUserRolesRequest => AssignUserRolesRequest.decode(value),
+    responseSerialize: (value: AssignUserRolesResponse): Buffer =>
+      Buffer.from(AssignUserRolesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): AssignUserRolesResponse => AssignUserRolesResponse.decode(value),
+  },
+  /** Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding. */
+  changePrivilegedRole: {
+    path: "/forma.v1.AdminService/ChangePrivilegedRole",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ChangePrivilegedRoleRequest): Buffer =>
+      Buffer.from(ChangePrivilegedRoleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ChangePrivilegedRoleRequest => ChangePrivilegedRoleRequest.decode(value),
+    responseSerialize: (value: ChangePrivilegedRoleResponse): Buffer =>
+      Buffer.from(ChangePrivilegedRoleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChangePrivilegedRoleResponse => ChangePrivilegedRoleResponse.decode(value),
+  },
+  verifyReauth: {
+    path: "/forma.v1.AdminService/VerifyReauth",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: VerifyReauthRequest): Buffer => Buffer.from(VerifyReauthRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): VerifyReauthRequest => VerifyReauthRequest.decode(value),
+    responseSerialize: (value: VerifyReauthResponse): Buffer =>
+      Buffer.from(VerifyReauthResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): VerifyReauthResponse => VerifyReauthResponse.decode(value),
+  },
+  listRoles: {
+    path: "/forma.v1.AdminService/ListRoles",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListRolesRequest): Buffer => Buffer.from(ListRolesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListRolesRequest => ListRolesRequest.decode(value),
+    responseSerialize: (value: ListRolesResponse): Buffer => Buffer.from(ListRolesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListRolesResponse => ListRolesResponse.decode(value),
+  },
+  createRole: {
+    path: "/forma.v1.AdminService/CreateRole",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CreateRoleRequest): Buffer => Buffer.from(CreateRoleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateRoleRequest => CreateRoleRequest.decode(value),
+    responseSerialize: (value: CreateRoleResponse): Buffer => Buffer.from(CreateRoleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateRoleResponse => CreateRoleResponse.decode(value),
+  },
+  updateRole: {
+    path: "/forma.v1.AdminService/UpdateRole",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: UpdateRoleRequest): Buffer => Buffer.from(UpdateRoleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateRoleRequest => UpdateRoleRequest.decode(value),
+    responseSerialize: (value: UpdateRoleResponse): Buffer => Buffer.from(UpdateRoleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateRoleResponse => UpdateRoleResponse.decode(value),
+  },
+  deleteRole: {
+    path: "/forma.v1.AdminService/DeleteRole",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: DeleteRoleRequest): Buffer => Buffer.from(DeleteRoleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteRoleRequest => DeleteRoleRequest.decode(value),
+    responseSerialize: (value: DeleteRoleResponse): Buffer => Buffer.from(DeleteRoleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteRoleResponse => DeleteRoleResponse.decode(value),
+  },
+  getRolePolicies: {
+    path: "/forma.v1.AdminService/GetRolePolicies",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetRolePoliciesRequest): Buffer =>
+      Buffer.from(GetRolePoliciesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetRolePoliciesRequest => GetRolePoliciesRequest.decode(value),
+    responseSerialize: (value: GetRolePoliciesResponse): Buffer =>
+      Buffer.from(GetRolePoliciesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetRolePoliciesResponse => GetRolePoliciesResponse.decode(value),
+  },
+  replaceRolePolicies: {
+    path: "/forma.v1.AdminService/ReplaceRolePolicies",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ReplaceRolePoliciesRequest): Buffer =>
+      Buffer.from(ReplaceRolePoliciesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ReplaceRolePoliciesRequest => ReplaceRolePoliciesRequest.decode(value),
+    responseSerialize: (value: ReplaceRolePoliciesResponse): Buffer =>
+      Buffer.from(ReplaceRolePoliciesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ReplaceRolePoliciesResponse => ReplaceRolePoliciesResponse.decode(value),
+  },
+  getPermissionCatalog: {
+    path: "/forma.v1.AdminService/GetPermissionCatalog",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetPermissionCatalogRequest): Buffer =>
+      Buffer.from(GetPermissionCatalogRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetPermissionCatalogRequest => GetPermissionCatalogRequest.decode(value),
+    responseSerialize: (value: GetPermissionCatalogResponse): Buffer =>
+      Buffer.from(GetPermissionCatalogResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetPermissionCatalogResponse => GetPermissionCatalogResponse.decode(value),
+  },
+  previewEffectivePermissions: {
+    path: "/forma.v1.AdminService/PreviewEffectivePermissions",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: PreviewEffectivePermissionsRequest): Buffer =>
+      Buffer.from(PreviewEffectivePermissionsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): PreviewEffectivePermissionsRequest =>
+      PreviewEffectivePermissionsRequest.decode(value),
+    responseSerialize: (value: PreviewEffectivePermissionsResponse): Buffer =>
+      Buffer.from(PreviewEffectivePermissionsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): PreviewEffectivePermissionsResponse =>
+      PreviewEffectivePermissionsResponse.decode(value),
+  },
+  listAuditLogs: {
+    path: "/forma.v1.AdminService/ListAuditLogs",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListAuditLogsRequest): Buffer => Buffer.from(ListAuditLogsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListAuditLogsRequest => ListAuditLogsRequest.decode(value),
+    responseSerialize: (value: ListAuditLogsResponse): Buffer =>
+      Buffer.from(ListAuditLogsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListAuditLogsResponse => ListAuditLogsResponse.decode(value),
+  },
+} as const;
+
+export interface AdminServiceServer extends UntypedServiceImplementation {
+  listUsers: handleUnaryCall<ListUsersRequest, ListUsersResponse>;
+  createUser: handleUnaryCall<CreateUserRequest, CreateUserResponse>;
+  updateUserProfile: handleUnaryCall<UpdateUserProfileRequest, UpdateUserProfileResponse>;
+  setUserStatus: handleUnaryCall<SetUserStatusRequest, SetUserStatusResponse>;
+  resetUserPassword: handleUnaryCall<ResetUserPasswordRequest, ResetUserPasswordResponse>;
+  assignUserRoles: handleUnaryCall<AssignUserRolesRequest, AssignUserRolesResponse>;
+  /** Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding. */
+  changePrivilegedRole: handleUnaryCall<ChangePrivilegedRoleRequest, ChangePrivilegedRoleResponse>;
+  verifyReauth: handleUnaryCall<VerifyReauthRequest, VerifyReauthResponse>;
+  listRoles: handleUnaryCall<ListRolesRequest, ListRolesResponse>;
+  createRole: handleUnaryCall<CreateRoleRequest, CreateRoleResponse>;
+  updateRole: handleUnaryCall<UpdateRoleRequest, UpdateRoleResponse>;
+  deleteRole: handleUnaryCall<DeleteRoleRequest, DeleteRoleResponse>;
+  getRolePolicies: handleUnaryCall<GetRolePoliciesRequest, GetRolePoliciesResponse>;
+  replaceRolePolicies: handleUnaryCall<ReplaceRolePoliciesRequest, ReplaceRolePoliciesResponse>;
+  getPermissionCatalog: handleUnaryCall<GetPermissionCatalogRequest, GetPermissionCatalogResponse>;
+  previewEffectivePermissions: handleUnaryCall<PreviewEffectivePermissionsRequest, PreviewEffectivePermissionsResponse>;
+  listAuditLogs: handleUnaryCall<ListAuditLogsRequest, ListAuditLogsResponse>;
+}
+
+export interface AdminServiceClient extends Client {
+  listUsers(
+    request: ListUsersRequest,
+    callback: (error: ServiceError | null, response: ListUsersResponse) => void,
+  ): ClientUnaryCall;
+  listUsers(
+    request: ListUsersRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListUsersResponse) => void,
+  ): ClientUnaryCall;
+  listUsers(
+    request: ListUsersRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListUsersResponse) => void,
+  ): ClientUnaryCall;
+  createUser(
+    request: CreateUserRequest,
+    callback: (error: ServiceError | null, response: CreateUserResponse) => void,
+  ): ClientUnaryCall;
+  createUser(
+    request: CreateUserRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateUserResponse) => void,
+  ): ClientUnaryCall;
+  createUser(
+    request: CreateUserRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateUserResponse) => void,
+  ): ClientUnaryCall;
+  updateUserProfile(
+    request: UpdateUserProfileRequest,
+    callback: (error: ServiceError | null, response: UpdateUserProfileResponse) => void,
+  ): ClientUnaryCall;
+  updateUserProfile(
+    request: UpdateUserProfileRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateUserProfileResponse) => void,
+  ): ClientUnaryCall;
+  updateUserProfile(
+    request: UpdateUserProfileRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateUserProfileResponse) => void,
+  ): ClientUnaryCall;
+  setUserStatus(
+    request: SetUserStatusRequest,
+    callback: (error: ServiceError | null, response: SetUserStatusResponse) => void,
+  ): ClientUnaryCall;
+  setUserStatus(
+    request: SetUserStatusRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SetUserStatusResponse) => void,
+  ): ClientUnaryCall;
+  setUserStatus(
+    request: SetUserStatusRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SetUserStatusResponse) => void,
+  ): ClientUnaryCall;
+  resetUserPassword(
+    request: ResetUserPasswordRequest,
+    callback: (error: ServiceError | null, response: ResetUserPasswordResponse) => void,
+  ): ClientUnaryCall;
+  resetUserPassword(
+    request: ResetUserPasswordRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ResetUserPasswordResponse) => void,
+  ): ClientUnaryCall;
+  resetUserPassword(
+    request: ResetUserPasswordRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ResetUserPasswordResponse) => void,
+  ): ClientUnaryCall;
+  assignUserRoles(
+    request: AssignUserRolesRequest,
+    callback: (error: ServiceError | null, response: AssignUserRolesResponse) => void,
+  ): ClientUnaryCall;
+  assignUserRoles(
+    request: AssignUserRolesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: AssignUserRolesResponse) => void,
+  ): ClientUnaryCall;
+  assignUserRoles(
+    request: AssignUserRolesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: AssignUserRolesResponse) => void,
+  ): ClientUnaryCall;
+  /** Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding. */
+  changePrivilegedRole(
+    request: ChangePrivilegedRoleRequest,
+    callback: (error: ServiceError | null, response: ChangePrivilegedRoleResponse) => void,
+  ): ClientUnaryCall;
+  changePrivilegedRole(
+    request: ChangePrivilegedRoleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChangePrivilegedRoleResponse) => void,
+  ): ClientUnaryCall;
+  changePrivilegedRole(
+    request: ChangePrivilegedRoleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChangePrivilegedRoleResponse) => void,
+  ): ClientUnaryCall;
+  verifyReauth(
+    request: VerifyReauthRequest,
+    callback: (error: ServiceError | null, response: VerifyReauthResponse) => void,
+  ): ClientUnaryCall;
+  verifyReauth(
+    request: VerifyReauthRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: VerifyReauthResponse) => void,
+  ): ClientUnaryCall;
+  verifyReauth(
+    request: VerifyReauthRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: VerifyReauthResponse) => void,
+  ): ClientUnaryCall;
+  listRoles(
+    request: ListRolesRequest,
+    callback: (error: ServiceError | null, response: ListRolesResponse) => void,
+  ): ClientUnaryCall;
+  listRoles(
+    request: ListRolesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListRolesResponse) => void,
+  ): ClientUnaryCall;
+  listRoles(
+    request: ListRolesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListRolesResponse) => void,
+  ): ClientUnaryCall;
+  createRole(
+    request: CreateRoleRequest,
+    callback: (error: ServiceError | null, response: CreateRoleResponse) => void,
+  ): ClientUnaryCall;
+  createRole(
+    request: CreateRoleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateRoleResponse) => void,
+  ): ClientUnaryCall;
+  createRole(
+    request: CreateRoleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateRole(
+    request: UpdateRoleRequest,
+    callback: (error: ServiceError | null, response: UpdateRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateRole(
+    request: UpdateRoleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateRole(
+    request: UpdateRoleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateRoleResponse) => void,
+  ): ClientUnaryCall;
+  deleteRole(
+    request: DeleteRoleRequest,
+    callback: (error: ServiceError | null, response: DeleteRoleResponse) => void,
+  ): ClientUnaryCall;
+  deleteRole(
+    request: DeleteRoleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteRoleResponse) => void,
+  ): ClientUnaryCall;
+  deleteRole(
+    request: DeleteRoleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteRoleResponse) => void,
+  ): ClientUnaryCall;
+  getRolePolicies(
+    request: GetRolePoliciesRequest,
+    callback: (error: ServiceError | null, response: GetRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  getRolePolicies(
+    request: GetRolePoliciesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  getRolePolicies(
+    request: GetRolePoliciesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  replaceRolePolicies(
+    request: ReplaceRolePoliciesRequest,
+    callback: (error: ServiceError | null, response: ReplaceRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  replaceRolePolicies(
+    request: ReplaceRolePoliciesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ReplaceRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  replaceRolePolicies(
+    request: ReplaceRolePoliciesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ReplaceRolePoliciesResponse) => void,
+  ): ClientUnaryCall;
+  getPermissionCatalog(
+    request: GetPermissionCatalogRequest,
+    callback: (error: ServiceError | null, response: GetPermissionCatalogResponse) => void,
+  ): ClientUnaryCall;
+  getPermissionCatalog(
+    request: GetPermissionCatalogRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetPermissionCatalogResponse) => void,
+  ): ClientUnaryCall;
+  getPermissionCatalog(
+    request: GetPermissionCatalogRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetPermissionCatalogResponse) => void,
+  ): ClientUnaryCall;
+  previewEffectivePermissions(
+    request: PreviewEffectivePermissionsRequest,
+    callback: (error: ServiceError | null, response: PreviewEffectivePermissionsResponse) => void,
+  ): ClientUnaryCall;
+  previewEffectivePermissions(
+    request: PreviewEffectivePermissionsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: PreviewEffectivePermissionsResponse) => void,
+  ): ClientUnaryCall;
+  previewEffectivePermissions(
+    request: PreviewEffectivePermissionsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: PreviewEffectivePermissionsResponse) => void,
+  ): ClientUnaryCall;
+  listAuditLogs(
+    request: ListAuditLogsRequest,
+    callback: (error: ServiceError | null, response: ListAuditLogsResponse) => void,
+  ): ClientUnaryCall;
+  listAuditLogs(
+    request: ListAuditLogsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListAuditLogsResponse) => void,
+  ): ClientUnaryCall;
+  listAuditLogs(
+    request: ListAuditLogsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListAuditLogsResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const AdminServiceClient = makeGenericClientConstructor(
+  AdminServiceService,
+  "forma.v1.AdminService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): AdminServiceClient;
+  service: typeof AdminServiceService;
+  serviceName: string;
+};
+
+/**
+ * =============================================================================
+ * CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+ * =============================================================================
+ * Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+ * Admins and super_admins cannot read or mutate other users' chat histories.
+ * Never registered as an AI model tool and never callable with AI delegations.
+ */
+export type CopilotThreadServiceService = typeof CopilotThreadServiceService;
+export const CopilotThreadServiceService = {
+  listCopilotThreads: {
+    path: "/forma.v1.CopilotThreadService/ListCopilotThreads",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListCopilotThreadsRequest): Buffer =>
+      Buffer.from(ListCopilotThreadsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListCopilotThreadsRequest => ListCopilotThreadsRequest.decode(value),
+    responseSerialize: (value: ListCopilotThreadsResponse): Buffer =>
+      Buffer.from(ListCopilotThreadsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListCopilotThreadsResponse => ListCopilotThreadsResponse.decode(value),
+  },
+  getCopilotThread: {
+    path: "/forma.v1.CopilotThreadService/GetCopilotThread",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetCopilotThreadRequest): Buffer =>
+      Buffer.from(GetCopilotThreadRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCopilotThreadRequest => GetCopilotThreadRequest.decode(value),
+    responseSerialize: (value: GetCopilotThreadResponse): Buffer =>
+      Buffer.from(GetCopilotThreadResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCopilotThreadResponse => GetCopilotThreadResponse.decode(value),
+  },
+  createCopilotThread: {
+    path: "/forma.v1.CopilotThreadService/CreateCopilotThread",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CreateCopilotThreadRequest): Buffer =>
+      Buffer.from(CreateCopilotThreadRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CreateCopilotThreadRequest => CreateCopilotThreadRequest.decode(value),
+    responseSerialize: (value: CreateCopilotThreadResponse): Buffer =>
+      Buffer.from(CreateCopilotThreadResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CreateCopilotThreadResponse => CreateCopilotThreadResponse.decode(value),
+  },
+  updateCopilotThread: {
+    path: "/forma.v1.CopilotThreadService/UpdateCopilotThread",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: UpdateCopilotThreadRequest): Buffer =>
+      Buffer.from(UpdateCopilotThreadRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateCopilotThreadRequest => UpdateCopilotThreadRequest.decode(value),
+    responseSerialize: (value: UpdateCopilotThreadResponse): Buffer =>
+      Buffer.from(UpdateCopilotThreadResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateCopilotThreadResponse => UpdateCopilotThreadResponse.decode(value),
+  },
+  deleteCopilotThread: {
+    path: "/forma.v1.CopilotThreadService/DeleteCopilotThread",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: DeleteCopilotThreadRequest): Buffer =>
+      Buffer.from(DeleteCopilotThreadRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteCopilotThreadRequest => DeleteCopilotThreadRequest.decode(value),
+    responseSerialize: (value: DeleteCopilotThreadResponse): Buffer =>
+      Buffer.from(DeleteCopilotThreadResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteCopilotThreadResponse => DeleteCopilotThreadResponse.decode(value),
+  },
+  clearCopilotThreads: {
+    path: "/forma.v1.CopilotThreadService/ClearCopilotThreads",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ClearCopilotThreadsRequest): Buffer =>
+      Buffer.from(ClearCopilotThreadsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ClearCopilotThreadsRequest => ClearCopilotThreadsRequest.decode(value),
+    responseSerialize: (value: ClearCopilotThreadsResponse): Buffer =>
+      Buffer.from(ClearCopilotThreadsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ClearCopilotThreadsResponse => ClearCopilotThreadsResponse.decode(value),
+  },
+  listCopilotTurns: {
+    path: "/forma.v1.CopilotThreadService/ListCopilotTurns",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ListCopilotTurnsRequest): Buffer =>
+      Buffer.from(ListCopilotTurnsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListCopilotTurnsRequest => ListCopilotTurnsRequest.decode(value),
+    responseSerialize: (value: ListCopilotTurnsResponse): Buffer =>
+      Buffer.from(ListCopilotTurnsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListCopilotTurnsResponse => ListCopilotTurnsResponse.decode(value),
+  },
+  beginCopilotTurn: {
+    path: "/forma.v1.CopilotThreadService/BeginCopilotTurn",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: BeginCopilotTurnRequest): Buffer =>
+      Buffer.from(BeginCopilotTurnRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): BeginCopilotTurnRequest => BeginCopilotTurnRequest.decode(value),
+    responseSerialize: (value: BeginCopilotTurnResponse): Buffer =>
+      Buffer.from(BeginCopilotTurnResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): BeginCopilotTurnResponse => BeginCopilotTurnResponse.decode(value),
+  },
+  completeCopilotTurn: {
+    path: "/forma.v1.CopilotThreadService/CompleteCopilotTurn",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CompleteCopilotTurnRequest): Buffer =>
+      Buffer.from(CompleteCopilotTurnRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CompleteCopilotTurnRequest => CompleteCopilotTurnRequest.decode(value),
+    responseSerialize: (value: CompleteCopilotTurnResponse): Buffer =>
+      Buffer.from(CompleteCopilotTurnResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CompleteCopilotTurnResponse => CompleteCopilotTurnResponse.decode(value),
+  },
+  getCopilotTurn: {
+    path: "/forma.v1.CopilotThreadService/GetCopilotTurn",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetCopilotTurnRequest): Buffer =>
+      Buffer.from(GetCopilotTurnRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCopilotTurnRequest => GetCopilotTurnRequest.decode(value),
+    responseSerialize: (value: GetCopilotTurnResponse): Buffer =>
+      Buffer.from(GetCopilotTurnResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCopilotTurnResponse => GetCopilotTurnResponse.decode(value),
+  },
+  bindCopilotSession: {
+    path: "/forma.v1.CopilotThreadService/BindCopilotSession",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: BindCopilotSessionRequest): Buffer =>
+      Buffer.from(BindCopilotSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): BindCopilotSessionRequest => BindCopilotSessionRequest.decode(value),
+    responseSerialize: (value: BindCopilotSessionResponse): Buffer =>
+      Buffer.from(BindCopilotSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): BindCopilotSessionResponse => BindCopilotSessionResponse.decode(value),
+  },
+  getCopilotContext: {
+    path: "/forma.v1.CopilotThreadService/GetCopilotContext",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetCopilotContextRequest): Buffer =>
+      Buffer.from(GetCopilotContextRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCopilotContextRequest => GetCopilotContextRequest.decode(value),
+    responseSerialize: (value: GetCopilotContextResponse): Buffer =>
+      Buffer.from(GetCopilotContextResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCopilotContextResponse => GetCopilotContextResponse.decode(value),
+  },
+  runCopilotCleanup: {
+    path: "/forma.v1.CopilotThreadService/RunCopilotCleanup",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: RunCopilotCleanupRequest): Buffer =>
+      Buffer.from(RunCopilotCleanupRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RunCopilotCleanupRequest => RunCopilotCleanupRequest.decode(value),
+    responseSerialize: (value: RunCopilotCleanupResponse): Buffer =>
+      Buffer.from(RunCopilotCleanupResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RunCopilotCleanupResponse => RunCopilotCleanupResponse.decode(value),
+  },
+  getCopilotRetentionPolicy: {
+    path: "/forma.v1.CopilotThreadService/GetCopilotRetentionPolicy",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetCopilotRetentionPolicyRequest): Buffer =>
+      Buffer.from(GetCopilotRetentionPolicyRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCopilotRetentionPolicyRequest =>
+      GetCopilotRetentionPolicyRequest.decode(value),
+    responseSerialize: (value: GetCopilotRetentionPolicyResponse): Buffer =>
+      Buffer.from(GetCopilotRetentionPolicyResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCopilotRetentionPolicyResponse =>
+      GetCopilotRetentionPolicyResponse.decode(value),
+  },
+  updateCopilotRetentionPolicy: {
+    path: "/forma.v1.CopilotThreadService/UpdateCopilotRetentionPolicy",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: UpdateCopilotRetentionPolicyRequest): Buffer =>
+      Buffer.from(UpdateCopilotRetentionPolicyRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateCopilotRetentionPolicyRequest =>
+      UpdateCopilotRetentionPolicyRequest.decode(value),
+    responseSerialize: (value: UpdateCopilotRetentionPolicyResponse): Buffer =>
+      Buffer.from(UpdateCopilotRetentionPolicyResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateCopilotRetentionPolicyResponse =>
+      UpdateCopilotRetentionPolicyResponse.decode(value),
+  },
+} as const;
+
+export interface CopilotThreadServiceServer extends UntypedServiceImplementation {
+  listCopilotThreads: handleUnaryCall<ListCopilotThreadsRequest, ListCopilotThreadsResponse>;
+  getCopilotThread: handleUnaryCall<GetCopilotThreadRequest, GetCopilotThreadResponse>;
+  createCopilotThread: handleUnaryCall<CreateCopilotThreadRequest, CreateCopilotThreadResponse>;
+  updateCopilotThread: handleUnaryCall<UpdateCopilotThreadRequest, UpdateCopilotThreadResponse>;
+  deleteCopilotThread: handleUnaryCall<DeleteCopilotThreadRequest, DeleteCopilotThreadResponse>;
+  clearCopilotThreads: handleUnaryCall<ClearCopilotThreadsRequest, ClearCopilotThreadsResponse>;
+  listCopilotTurns: handleUnaryCall<ListCopilotTurnsRequest, ListCopilotTurnsResponse>;
+  beginCopilotTurn: handleUnaryCall<BeginCopilotTurnRequest, BeginCopilotTurnResponse>;
+  completeCopilotTurn: handleUnaryCall<CompleteCopilotTurnRequest, CompleteCopilotTurnResponse>;
+  getCopilotTurn: handleUnaryCall<GetCopilotTurnRequest, GetCopilotTurnResponse>;
+  bindCopilotSession: handleUnaryCall<BindCopilotSessionRequest, BindCopilotSessionResponse>;
+  getCopilotContext: handleUnaryCall<GetCopilotContextRequest, GetCopilotContextResponse>;
+  runCopilotCleanup: handleUnaryCall<RunCopilotCleanupRequest, RunCopilotCleanupResponse>;
+  getCopilotRetentionPolicy: handleUnaryCall<GetCopilotRetentionPolicyRequest, GetCopilotRetentionPolicyResponse>;
+  updateCopilotRetentionPolicy: handleUnaryCall<
+    UpdateCopilotRetentionPolicyRequest,
+    UpdateCopilotRetentionPolicyResponse
+  >;
+}
+
+export interface CopilotThreadServiceClient extends Client {
+  listCopilotThreads(
+    request: ListCopilotThreadsRequest,
+    callback: (error: ServiceError | null, response: ListCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  listCopilotThreads(
+    request: ListCopilotThreadsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  listCopilotThreads(
+    request: ListCopilotThreadsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotThread(
+    request: GetCopilotThreadRequest,
+    callback: (error: ServiceError | null, response: GetCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotThread(
+    request: GetCopilotThreadRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotThread(
+    request: GetCopilotThreadRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  createCopilotThread(
+    request: CreateCopilotThreadRequest,
+    callback: (error: ServiceError | null, response: CreateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  createCopilotThread(
+    request: CreateCopilotThreadRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CreateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  createCopilotThread(
+    request: CreateCopilotThreadRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CreateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotThread(
+    request: UpdateCopilotThreadRequest,
+    callback: (error: ServiceError | null, response: UpdateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotThread(
+    request: UpdateCopilotThreadRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotThread(
+    request: UpdateCopilotThreadRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  deleteCopilotThread(
+    request: DeleteCopilotThreadRequest,
+    callback: (error: ServiceError | null, response: DeleteCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  deleteCopilotThread(
+    request: DeleteCopilotThreadRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  deleteCopilotThread(
+    request: DeleteCopilotThreadRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteCopilotThreadResponse) => void,
+  ): ClientUnaryCall;
+  clearCopilotThreads(
+    request: ClearCopilotThreadsRequest,
+    callback: (error: ServiceError | null, response: ClearCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  clearCopilotThreads(
+    request: ClearCopilotThreadsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ClearCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  clearCopilotThreads(
+    request: ClearCopilotThreadsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ClearCopilotThreadsResponse) => void,
+  ): ClientUnaryCall;
+  listCopilotTurns(
+    request: ListCopilotTurnsRequest,
+    callback: (error: ServiceError | null, response: ListCopilotTurnsResponse) => void,
+  ): ClientUnaryCall;
+  listCopilotTurns(
+    request: ListCopilotTurnsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListCopilotTurnsResponse) => void,
+  ): ClientUnaryCall;
+  listCopilotTurns(
+    request: ListCopilotTurnsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListCopilotTurnsResponse) => void,
+  ): ClientUnaryCall;
+  beginCopilotTurn(
+    request: BeginCopilotTurnRequest,
+    callback: (error: ServiceError | null, response: BeginCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  beginCopilotTurn(
+    request: BeginCopilotTurnRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: BeginCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  beginCopilotTurn(
+    request: BeginCopilotTurnRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: BeginCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  completeCopilotTurn(
+    request: CompleteCopilotTurnRequest,
+    callback: (error: ServiceError | null, response: CompleteCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  completeCopilotTurn(
+    request: CompleteCopilotTurnRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CompleteCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  completeCopilotTurn(
+    request: CompleteCopilotTurnRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CompleteCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotTurn(
+    request: GetCopilotTurnRequest,
+    callback: (error: ServiceError | null, response: GetCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotTurn(
+    request: GetCopilotTurnRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotTurn(
+    request: GetCopilotTurnRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCopilotTurnResponse) => void,
+  ): ClientUnaryCall;
+  bindCopilotSession(
+    request: BindCopilotSessionRequest,
+    callback: (error: ServiceError | null, response: BindCopilotSessionResponse) => void,
+  ): ClientUnaryCall;
+  bindCopilotSession(
+    request: BindCopilotSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: BindCopilotSessionResponse) => void,
+  ): ClientUnaryCall;
+  bindCopilotSession(
+    request: BindCopilotSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: BindCopilotSessionResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotContext(
+    request: GetCopilotContextRequest,
+    callback: (error: ServiceError | null, response: GetCopilotContextResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotContext(
+    request: GetCopilotContextRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCopilotContextResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotContext(
+    request: GetCopilotContextRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCopilotContextResponse) => void,
+  ): ClientUnaryCall;
+  runCopilotCleanup(
+    request: RunCopilotCleanupRequest,
+    callback: (error: ServiceError | null, response: RunCopilotCleanupResponse) => void,
+  ): ClientUnaryCall;
+  runCopilotCleanup(
+    request: RunCopilotCleanupRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RunCopilotCleanupResponse) => void,
+  ): ClientUnaryCall;
+  runCopilotCleanup(
+    request: RunCopilotCleanupRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RunCopilotCleanupResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotRetentionPolicy(
+    request: GetCopilotRetentionPolicyRequest,
+    callback: (error: ServiceError | null, response: GetCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotRetentionPolicy(
+    request: GetCopilotRetentionPolicyRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+  getCopilotRetentionPolicy(
+    request: GetCopilotRetentionPolicyRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotRetentionPolicy(
+    request: UpdateCopilotRetentionPolicyRequest,
+    callback: (error: ServiceError | null, response: UpdateCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotRetentionPolicy(
+    request: UpdateCopilotRetentionPolicyRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+  updateCopilotRetentionPolicy(
+    request: UpdateCopilotRetentionPolicyRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateCopilotRetentionPolicyResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const CopilotThreadServiceClient = makeGenericClientConstructor(
+  CopilotThreadServiceService,
+  "forma.v1.CopilotThreadService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): CopilotThreadServiceClient;
+  service: typeof CopilotThreadServiceService;
   serviceName: string;
 };
 

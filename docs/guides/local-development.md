@@ -96,10 +96,14 @@ uv run uvicorn app.main:app --reload --port 8000
 
 ```powershell
 node scripts/init-auth.mjs
-docker compose --env-file .env -f deploy/docker-compose.yml --profile full up --build -d --wait
-docker compose --env-file .env -f deploy/docker-compose.yml --profile full ps
+$compose = @('compose', '--env-file', '.env', '-f', 'deploy/docker-compose.yml', '--profile', 'full')
+docker @compose build migrate core-engine ai-orchestrator bff web
+docker @compose up -d --wait
+docker @compose ps -a
 Start-Process 'http://localhost:3000/'
 ```
+
+> 说明：将 `build` 与 `up` 分两步执行（而非单条 `up --build`），可避免 Docker Compose v2.38+ Bake 构建时因标签更新竞态导致首轮跳过容器重建。
 
 首次登录请先[创建管理员](./local-debug.md#admin)。调试结束后再单独执行以下命令。
 
@@ -108,6 +112,51 @@ docker compose --env-file .env -f deploy/docker-compose.yml --profile full down
 ```
 
 停止后保留主库和 Redis 的命名卷。预演库为临时实例。此模式下 Go 和 Python 没有映射宿主端口，内部探测需要在 Compose 网络中进行。`pnpm run up:full` 会初始化本地密钥并加载根目录 .env。管理员创建与停用见[账户与认证指南](./core-auth.md)。迁移容器正常完成时状态为 Exited (0)。
+
+### 模式 B · 局部按需重建（服务清单与常用命令）
+
+服务已在模式 B 运行时，如果只修改了某一个模块，无需全量重建全部镜像，可直接用 `--no-deps <服务名>` 仅重建受影响的容器（数据卷保持不变）。
+
+| 服务名 | 对应代码目录 | 何时需要重建 | 宿主端口 |
+| --- | --- | --- | --- |
+| `web` | `apps/web`、`packages/ui`、`packages/schema` | 修改前端页面、样式或共享 UI/Schema | `3000` |
+| `bff` | `apps/bff`、`packages/schema` | 修改 BFF 路由、参数校验或错误映射 | `3001` |
+| `core-engine` | `services/core-engine` | 修改 Go Core 业务逻辑、权限、策略、审计或 RPC | 仅容器内（`8080`/`50051`） |
+| `ai-orchestrator` | `services/ai-orchestrator` | 修改 Python AI 路由、能力目录、问答或导出逻辑 | 仅容器内（`8000`） |
+| `migrate` | `services/core-engine/migrations/*.sql` | 新增数据库迁移 SQL 时先单独执行一次 | 一次性任务（正常退出 `Exited (0)`） |
+| `postgres` / `preview-postgres` / `redis` | 基础设施镜像 | 日常代码开发**无需重启或重建** | `5432` / `55432` / `6379` |
+
+在仓库根目录执行（先定义 `$compose` 简化命令；均采用“先 `build` 再 `up`”确保一次稳定重建）：
+
+```powershell
+$compose = @('compose', '--env-file', '.env', '-f', 'deploy/docker-compose.yml', '--profile', 'full')
+
+# 1. 只改了前端页面（apps/web 或 packages/ui）
+docker @compose build web
+docker @compose up -d --no-deps web
+
+# 2. 只改了 BFF（apps/bff）；重建后 reload 一下 web 的 Nginx，避免缓存旧 bff 容器 IP 报 502
+docker @compose build bff
+docker @compose up -d --no-deps bff
+docker @compose exec -T web nginx -s reload
+
+# 3. 只改了 Go Core（services/core-engine）
+# 若本次新增了 SQL 迁移文件，先构建并执行一次迁移：
+docker @compose build migrate core-engine
+docker @compose run --rm --no-deps migrate
+docker @compose up -d --no-deps core-engine
+
+# 4. 只改了 Python AI（services/ai-orchestrator）
+docker @compose build ai-orchestrator
+docker @compose up -d --no-deps ai-orchestrator
+
+# 5. 同时改了多个服务或修改了契约（contracts/proto）：先生成契约再直接全量构建并重建更省心
+pnpm run gen:contracts
+docker @compose build migrate core-engine ai-orchestrator bff web
+docker @compose up -d --wait
+```
+
+> 提示：如果修改涉及 `contracts/proto`、`packages/schema` 或多个后端与前端服务，直接跑一次全量 `build` + `up -d --wait`（或 `pnpm run up:full`）最稳妥，会自动处理 `migrate` 与服务依赖顺序。
 
 ## 4. Core 启动与升级排查
 

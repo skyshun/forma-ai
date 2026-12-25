@@ -68,13 +68,14 @@ func TestTwoPersonApprovalAndRoleRevocation(t *testing.T) {
 		)
 		INSERT INTO forma_sys.sys_user_roles(workspace_id,user_id,role_id)
 		SELECT 'default',bob.id,r.id FROM bob
-		JOIN forma_sys.sys_roles r ON r.workspace_id='default' AND r.code='admin'
+		JOIN forma_sys.sys_roles r ON r.workspace_id='default' AND r.code IN ('super_admin','admin')
 		RETURNING user_id::text`, bobEmail, aliceEmail).Scan(&bobID); err != nil {
 		t.Fatal(err)
 	}
-	// Create a non-approver role for later role-change invalidation check.
+	// Create or update a non-approver role for later role-change invalidation check.
 	if _, err := admin.Exec(ctx, `INSERT INTO forma_sys.sys_roles(workspace_id,code,name,permissions)
-		VALUES ('default','viewer','Viewer',ARRAY['app:customers:read'])`); err != nil {
+		VALUES ('default','viewer','Viewer',ARRAY['app:customers:read'])
+		ON CONFLICT (workspace_id, code) DO UPDATE SET permissions = EXCLUDED.permissions`); err != nil {
 		t.Fatal(err)
 	}
 

@@ -1,9 +1,14 @@
 """Validate model-only Data or Patch output before delegating preview to Core."""
 
 import json
+import logging
 from typing import Literal
 
-from app.contracts import CreateProposalInput, DataSchema, ResourceSchemas
+from jsonschema import ValidationError as JsonSchemaValidationError
+
+from app.contracts import CreateProposalInput, DataSchema, ResourceSchemas, _refine, _validator
+
+logger = logging.getLogger(__name__)
 
 
 class DraftError(ValueError):
@@ -22,6 +27,55 @@ def _unique(pairs):
     return obj
 
 
+def _format_path(path_parts) -> str:
+    parts = [str(p) for p in path_parts]
+    return ".".join(parts) if parts else "root"
+
+
+def _describe_schema_error(exc: JsonSchemaValidationError, create: bool) -> str:
+    """Build a safe, schema-only repair hint (never echoes untrusted values)."""
+    err = exc
+    # Drill into anyOf/oneOf context for the most specific schema failure.
+    if err.context:
+        best = max(err.context, key=lambda item: len(list(item.absolute_path)))
+        err = best
+    path = _format_path(err.absolute_path)
+    validator = err.validator
+    if validator == "required" and isinstance(err.validator_value, list):
+        missing = [
+            k
+            for k in err.validator_value
+            if isinstance(k, str) and (not isinstance(err.instance, dict) or k not in err.instance)
+        ]
+        if missing:
+            return f"路径 {path} 缺少必需字段：{', '.join(missing[:6])}。"
+    if validator == "additionalProperties":
+        allowed = (
+            sorted(err.schema.get("properties", {}).keys())
+            if isinstance(err.schema, dict) and isinstance(err.schema.get("properties"), dict)
+            else []
+        )
+        if allowed:
+            return f"路径 {path} 包含不允许的额外字段，仅允许：{', '.join(allowed[:12])}。"
+        return f"路径 {path} 包含契约不允许的额外字段。"
+    if validator == "enum" and isinstance(err.validator_value, list):
+        allowed_vals = [str(v) for v in err.validator_value[:12]]
+        return f"路径 {path} 取值不在允许枚举内，仅允许：{', '.join(allowed_vals)}。"
+    if validator == "const":
+        return f"路径 {path} 必须等于常量 {err.validator_value!r}。"
+    if validator == "type":
+        return f"路径 {path} 的 JSON 类型不正确，期望 {err.validator_value}。"
+    if validator == "pattern":
+        return f"路径 {path} 的标识符格式不符合契约（小写英文蛇形或权限码格式）。"
+    if validator in ("minItems", "minLength", "minimum", "exclusiveMinimum"):
+        return f"路径 {path} 未满足最小长度/下限要求（{validator}={err.validator_value}）。"
+    return (
+        "仅返回目标资源的 Data 对象，revision 为 0。检查字段名、类型及枚举选项。"
+        if create
+        else "仅返回非空 Patch 数组，核对操作字段、handler.kind 与权限码，不要返回提案外壳或完整资源。"
+    )
+
+
 from app.agents.gateway import unwrap_json_fence
 
 
@@ -32,11 +86,23 @@ def build_proposal(raw: str, resource: str, snapshot: ResourceSchemas | None) ->
         # Reject non-finite numbers and unpaired surrogates before any RPC.
         json.dumps(value, allow_nan=False, ensure_ascii=False).encode()
         if create:
+            if not isinstance(value, dict):
+                raise DraftError(
+                    "structure",
+                    "新建表必须返回单个 Data JSON 对象（含 schemaVersion、resource、revision:0、displayName、fields）。",
+                )
+            _validator("data-schema").validate(value)
+            _refine("data-schema", value)
             DataSchema.model_validate(value)
             if not resource:
                 resource = value["resource"]
             operations = [{"op": "create_resource", "dataSchema": value}]
         else:
+            if not isinstance(value, list) or not value:
+                raise DraftError(
+                    "structure",
+                    "修改既有表必须返回非空 Patch JSON 数组（如 [{\"op\":\"mount_action\",\"action\":...}]）。",
+                )
             operations = value
         proposal = {
             "schemaVersion": "1.0",
@@ -45,13 +111,35 @@ def build_proposal(raw: str, resource: str, snapshot: ResourceSchemas | None) ->
             "summary": f"新建资源 {resource}" if create else f"修改资源 {resource}",
             "operations": operations,
         }
+        _validator("create-proposal-input").validate(proposal)
+        _refine("create-proposal-input", proposal)
         CreateProposalInput.model_validate(proposal)
-    except (ValueError, TypeError, RecursionError):
-        hint = (
-            "仅返回目标资源的 Data 对象，revision 为 0。检查字段名、类型及枚举选项。"
-            if create
-            else "仅返回非空 Patch 数组，核对操作字段与权限码，不要返回提案外壳或完整资源。"
-        )
+    except DraftError:
+        raise
+    except JsonSchemaValidationError as exc:
+        hint = _describe_schema_error(exc, create)
+        logger.warning("draft_schema_invalid create=%s hint=%s", create, hint)
+        raise DraftError("structure", hint) from None
+    except (ValueError, TypeError, RecursionError) as exc:
+        err_msg = str(exc)
+        if "invalid action permission" in err_msg:
+            hint = (
+                "mount_action 的 permission 必须严格为 app:资源名:create|update|delete|export，"
+                "handler.kind 须为 builtin_crud 或 builtin_export（format 为 xlsx），且 scope 不能为 batch。"
+            )
+        elif "enumOptions required" in err_msg:
+            hint = "enum 类型字段必须在 validation.enumOptions 中提供非空选项数组。"
+        elif "duplicate field" in err_msg:
+            hint = "fields 中存在重复字段名，请去重。"
+        elif "reserved identifier" in err_msg:
+            hint = "不得使用 sys_ 或 pg_ 保留前缀。"
+        else:
+            hint = (
+                "仅返回目标资源的 Data 对象，revision 为 0。检查字段名、类型及枚举选项。"
+                if create
+                else "仅返回非空 Patch 数组，核对操作字段、handler.kind 与权限码，不要返回提案外壳或完整资源。"
+            )
+        logger.warning("draft_structure_invalid create=%s err_type=%s", create, type(exc).__name__)
         raise DraftError("structure", hint) from None
     if create:
         _check_data(value)

@@ -80,6 +80,24 @@ pnpm run dev:web
 
 保持终端运行，刷新 [http://localhost:3000/](http://localhost:3000/)。修改 `apps/web/src` 后保存即可查看效果。修改共享包时需重新构建对应包。Vite 默认将 `/api` 代理到本机 3001 端口。若要在 Go 或 BFF 中打断点，先按第 5 步停止容器，再按[本地开发指南的模式 A](./local-development.md)分别启动原生服务。
 
+若继续使用全量容器（模式 B），日常只改了单个模块时也可直接用 `--no-deps <服务名>` 局部重建（完整服务清单见[模式 B 局部按需重建](./local-development.md#模式-b--局部按需重建服务清单与常用命令)）：
+
+```powershell
+# 只重建前端：
+docker @compose build web
+docker @compose up -d --no-deps web
+# 只重建 BFF（并刷新 Nginx 上游解析，避免 502）：
+docker @compose build bff
+docker @compose up -d --no-deps bff
+docker @compose exec -T web nginx -s reload
+# 只重建 Go Core（如有新迁移先跑 migrate）或 Python AI：
+docker @compose build migrate core-engine
+docker @compose run --rm --no-deps migrate
+docker @compose up -d --no-deps core-engine
+docker @compose build ai-orchestrator
+docker @compose up -d --no-deps ai-orchestrator
+```
+
 ## 5. 停止与再次启动
 
 若正在运行 Vite，先按 **Ctrl+C**。结束调试时执行下面的命令，保留主库和 Redis 数据卷。

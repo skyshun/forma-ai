@@ -78,7 +78,7 @@ func TestFineGrainedPoliciesAcrossCrudChatBIExportPluginAndRoleChange(t *testing
 		), r AS (
 			INSERT INTO forma_sys.sys_roles(workspace_id,code,name,permissions)
 			VALUES ('default','sales','Sales',ARRAY[
-				'app:customers:read','app:customers:create','app:customers:update','app:customers:delete','app:customers:export',
+				'app:customers:read','app:customers:ai_query','app:customers:create','app:customers:update','app:customers:delete','app:customers:export',
 				'field:customers.phone:read','field:customers.phone:write'
 			]) RETURNING id
 		), empty_r AS (

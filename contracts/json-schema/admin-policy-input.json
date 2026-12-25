@@ -1,0 +1,109 @@
+{
+  "$ref": "#/definitions/ReplaceRolePoliciesInput",
+  "definitions": {
+    "ReplaceRolePoliciesInput": {
+      "type": "object",
+      "properties": {
+        "resource": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,62}$"
+        },
+        "fieldPolicies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fieldName": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,62}$"
+              },
+              "canRead": {
+                "type": "boolean"
+              },
+              "canWrite": {
+                "type": "boolean"
+              },
+              "maskStrategy": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "phone",
+                  "email",
+                  "last4",
+                  "full"
+                ]
+              }
+            },
+            "required": [
+              "fieldName",
+              "canRead",
+              "canWrite",
+              "maskStrategy"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "rowPolicies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fieldName": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,62}$"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "neq",
+                  "in"
+                ]
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "fieldName",
+              "operator",
+              "values"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "resource",
+        "fieldPolicies",
+        "rowPolicies",
+        "expectedVersion"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

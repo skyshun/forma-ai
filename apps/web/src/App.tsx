@@ -1,15 +1,32 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Database, FileDiff, LogOut, RefreshCw, SlidersHorizontal, Sparkles, Table2 } from 'lucide-react';
+import { Database, FileDiff, FileSearch, LogOut, RefreshCw, Shield, ShieldAlert, SlidersHorizontal, Sparkles, Table2, Users } from 'lucide-react';
 import { Button } from '@forma-ai/ui';
 import { ApiError, createApi, loadWorkspace, type Api, type ResourceSchema, type ResourceSummary } from './api.js';
+import { clearLegacyCopilotStorage } from './copilot/threads.js';
 import { parseResource } from './engine/index.js';
 import { Brand, Login } from './Login.js';
 
 const Preview = lazy(() => import('./Preview.js'));
 const Models = lazy(() => import('./models/Models.js'));
+const UsersPage = lazy(() => import('./system/UsersPage.js'));
+const RolesPage = lazy(() => import('./system/RolesPage.js'));
+const AuditLogsPage = lazy(() => import('./system/AuditLogsPage.js'));
 const CopilotPanel = lazy(() => import('./copilot/CopilotPanel.js'));
 const ProposalPage = lazy(() => import('./proposals/ProposalPage.js').then(module => ({ default: module.ProposalPage })));
 const ResourcePage = lazy(() => import('./engine/ResourcePage.js').then(module => ({ default: module.ResourcePage })));
+
+function initialRoute(preferred: string): string {
+  if (preferred) return preferred;
+  const path = window.location.pathname;
+  const hash = window.location.hash;
+  if (path === '/system/users' || hash === '#users') return '#users';
+  if (path === '/system/roles' || hash === '#roles') return '#roles';
+  if (path === '/system/audit-logs' || hash === '#audit-logs') return '#audit-logs';
+  if (path === '/system/models' || hash === '#models') return '#models';
+  if (hash === '#proposals') return '#proposals';
+  if (hash === '#copilot') return '#copilot';
+  return '';
+}
 
 type Workspace = Awaited<ReturnType<typeof loadWorkspace>>;
 type Screen = { kind: 'loading' } | { kind: 'login'; expired: boolean } |
@@ -61,13 +78,33 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
   signOut: (expired: boolean) => void;
 }) {
   const { session, resources } = workspace;
-  const [selected, setSelected] = useState(preferred);
+  const [selected, setSelected] = useState(() => initialRoute(preferred));
   const [error, setError] = useState('');
   const canReview = session.permissions.some(value => value === 'sys:schema:propose' || value === 'sys:schema:approve');
-  const isAdmin = session.roles.includes('admin');
+  const canManageUsers = session.permissions.includes('sys:user:read');
+  const canManageRoles = session.permissions.includes('sys:role:read') || session.permissions.includes('sys:policy:manage');
+  const canReadAudit = session.permissions.includes('sys:audit:read');
+  const canManageModels = session.roles.includes('admin')
+    || session.roles.includes('super_admin')
+    || session.permissions.includes('sys:model:manage');
+  const isSuperAdmin = session.roles.includes('super_admin') || session.permissions.includes('sys:super_admin:manage');
+  const hasSystemMenu = canManageUsers || canManageRoles || canReadAudit || canManageModels;
+  const requestedUnauthorizedSystem = (selected === '#users' && !canManageUsers)
+    || (selected === '#roles' && !canManageRoles)
+    || (selected === '#audit-logs' && !canReadAudit)
+    || (selected === '#models' && !canManageModels);
   const showCopilot = selected === '#copilot';
-  const showModels = selected === '#models' && isAdmin;
-  const current = showCopilot || showModels || (selected === '#proposals' && canReview) ? undefined
+  const showUsers = (selected === '#users' && canManageUsers)
+    || (!selected && resources.length === 0 && canManageUsers);
+  const showRoles = (selected === '#roles' && canManageRoles)
+    || (!selected && resources.length === 0 && !canManageUsers && canManageRoles);
+  const showAuditLogs = (selected === '#audit-logs' && canReadAudit)
+    || (!selected && resources.length === 0 && !canManageUsers && !canManageRoles && canReadAudit);
+  const showModels = (selected === '#models' && canManageModels)
+    || (!selected && resources.length === 0 && !canManageUsers && !canManageRoles && !canReadAudit && canManageModels);
+  const showProposals = (selected === '#proposals' && canReview)
+    || (!selected && resources.length === 0 && !canManageUsers && !canManageRoles && !canReadAudit && !canManageModels && canReview);
+  const current = showCopilot || showUsers || showRoles || showAuditLogs || showModels || showProposals || requestedUnauthorizedSystem ? undefined
     : resources.find(item => item.resource === selected) ?? resources[0];
   const [copilotMounted, setCopilotMounted] = useState(showCopilot);
   useEffect(() => {
@@ -79,6 +116,7 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
   async function logout() {
     try {
       await api('/api/logout', { method: 'POST' });
+      clearLegacyCopilotStorage();
       signOut(false);
     } catch (err) {
       if (!(err instanceof ApiError && err.status === 401)) setError('退出失败，请刷新后重试。');
@@ -87,6 +125,7 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
 
   if (error) return <Failure text={error} retry={() => refresh(selected)} />;
   const navStyle = 'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium cursor-pointer hover:bg-slate-100 aria-[current=page]:bg-blue-50 aria-[current=page]:text-blue-700';
+  const roleLabel = isSuperAdmin ? '超级管理员' : hasSystemMenu ? '管理员' : '工作区成员';
   return (
     <div className="min-h-dvh">
       <header className="flex min-h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7">
@@ -97,7 +136,7 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-600">{isAdmin ? '管理员' : '工作区成员'}</span>
+          <span className="text-sm text-slate-600">{roleLabel}</span>
           <Button variant="ghost" size="sm" onClick={logout}><LogOut size={15} aria-hidden />退出</Button>
         </div>
       </header>
@@ -118,26 +157,59 @@ function Workbench({ workspace, preferred, refresh, signOut }: {
           <button type="button" className={navStyle} aria-current={showCopilot ? 'page' : undefined}
             onClick={() => setSelected('#copilot')}><Sparkles size={17} aria-hidden />AI 助手</button>
           {canReview && <>
-            <button type="button" className={navStyle} aria-current={!current && !showModels && !showCopilot ? 'page' : undefined}
+            <button type="button" className={navStyle} aria-current={showProposals ? 'page' : undefined}
               onClick={() => setSelected('#proposals')}><FileDiff size={17} aria-hidden />变更提案</button>
           </>}
-          {isAdmin && <>
+          {hasSystemMenu && <>
             <div className="mt-4 mb-1 hidden border-t border-slate-100 pt-4 pl-3 text-xs font-medium text-slate-500 lg:block">系统管理</div>
-            <button type="button" className={navStyle} aria-current={showModels ? 'page' : undefined}
-              onClick={() => setSelected('#models')}><SlidersHorizontal size={17} aria-hidden />模型配置</button>
+            {canManageUsers && (
+              <button type="button" className={navStyle} aria-current={showUsers ? 'page' : undefined}
+                onClick={() => setSelected('#users')}><Users size={17} aria-hidden />用户管理</button>
+            )}
+            {canManageRoles && (
+              <button type="button" className={navStyle} aria-current={showRoles ? 'page' : undefined}
+                onClick={() => setSelected('#roles')}><Shield size={17} aria-hidden />角色管理</button>
+            )}
+            {canReadAudit && (
+              <button type="button" className={navStyle} aria-current={showAuditLogs ? 'page' : undefined}
+                onClick={() => setSelected('#audit-logs')}><FileSearch size={17} aria-hidden />审计日志</button>
+            )}
+            {canManageModels && (
+              <button type="button" className={navStyle} aria-current={showModels ? 'page' : undefined}
+                onClick={() => setSelected('#models')}><SlidersHorizontal size={17} aria-hidden />模型配置</button>
+            )}
           </>}
         </nav>
         <main className="mx-auto w-full min-w-0 max-w-[1500px] p-4 sm:p-7 xl:p-9">
           <Suspense fallback={<Loading />}>
             {copilotMounted && (
               <div hidden={!showCopilot}>
-                <CopilotPanel api={api} permissions={session.permissions} onApplied={refresh} />
+                <CopilotPanel
+                  api={api}
+                  permissions={session.permissions}
+                  storageKey={`${session.workspaceId}:${session.userId}`}
+                  onApplied={refresh}
+                />
               </div>
             )}
-            {!showCopilot && (showModels ? <Models api={api} />
+            {!showCopilot && (requestedUnauthorizedSystem ? (
+              <div role="alert" className="mx-auto max-w-lg rounded-2xl border border-red-200 bg-red-50/70 p-8 text-center">
+                <ShieldAlert aria-hidden className="mx-auto mb-3 text-red-600" size={28} />
+                <h1 className="text-base font-semibold text-slate-900">无权访问该系统管理页面</h1>
+                <p className="mt-2 text-sm text-slate-600">当前账号缺少所需管理权限，请联系超级管理员分配权限。</p>
+                {resources.length > 0 && (
+                  <Button variant="outline" className="mt-5" onClick={() => setSelected(resources[0]!.resource)}>
+                    返回已授权资源
+                  </Button>
+                )}
+              </div>
+            ) : showUsers ? <UsersPage api={api} session={session} />
+              : showRoles ? <RolesPage api={api} session={session} />
+              : showAuditLogs ? <AuditLogsPage api={api} session={session} />
+              : showModels ? <Models api={api} />
               : current ? <Resource key={current.resource + ':' + current.revision} api={api} selected={current}
                 permissions={session.permissions} refresh={() => refresh(current.resource)} />
-              : canReview ? <ProposalPage api={api} permissions={session.permissions} resources={resources} onApplied={refresh} />
+              : showProposals ? <ProposalPage api={api} permissions={session.permissions} resources={resources} onApplied={refresh} />
               : <p role="status" className="p-8 text-center text-slate-600">暂无可访问的资源，请联系管理员分配权限。</p>)}
           </Suspense>
         </main>

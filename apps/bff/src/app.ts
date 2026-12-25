@@ -6,6 +6,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { cors } from 'hono/cors';
 import { AuthServiceService as auth, RegistryServiceService as registry } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, errorResponse, invalid, parse, resourceSchema } from './http.js';
+import { registerAdmin } from './admin.js';
 import { registerCopilot } from './copilot.js';
 import { registerExports } from './exports.js';
 import { registerModels } from './models.js';
@@ -53,7 +54,7 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl 
     await next();
   });
   app.use('/api/*', cors({
-    origin, credentials: true, allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    origin, credentials: true, allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Request-Id', 'Idempotency-Key'],
     exposeHeaders: ['X-Request-Id', 'Content-Disposition', 'X-Export-Row-Count'],
   }));
@@ -61,8 +62,17 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl 
   app.use('/api/*', async (c, next) => {
     c.set('core', core);
     c.set('serviceKey', serviceKey);
-    if (new URL(c.req.url).search && !(c.req.method === 'GET' &&
-        /^\/api\/resources\/[^/]+\/records$/.test(c.req.path))) invalid('query');
+    const allowsQuery =
+      c.req.method === 'GET' &&
+      (/^\/api\/resources\/[^/]+\/records$/.test(c.req.path) ||
+        c.req.path === '/api/system/users' ||
+        c.req.path === '/api/system/audit-logs' ||
+        /^\/api\/system\/roles\/[^/]+\/policies$/.test(c.req.path) ||
+        /^\/api\/system\/users\/[^/]+\/effective-permissions$/.test(c.req.path) ||
+        c.req.path === '/api/copilot/threads' ||
+        /^\/api\/copilot\/threads\/[^/]+\/messages$/.test(c.req.path) ||
+        /^\/api\/copilot\/sessions\/[^/]+\/turns\/[^/]+$/.test(c.req.path));
+    if (new URL(c.req.url).search && !allowsQuery) invalid('query');
     if (c.req.path !== '/api/login' || c.req.method !== 'POST') {
       const token = getCookie(c, cookieName);
       if (!token || !/^[A-Za-z0-9._-]{1,4096}$/.test(token)) {
@@ -111,6 +121,7 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl 
       action: decodeJson(schemas.actionSchemaJson),
     });
   });
+  registerAdmin(app);
   registerModels(app, aiUrl);
   registerExports(app, aiUrl);
   registerCopilot(app, aiUrl, timeoutMs);

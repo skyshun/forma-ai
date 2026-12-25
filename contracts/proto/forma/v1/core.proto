@@ -433,3 +433,670 @@ message ReportModelTestRequest {
   bool success = 3;
 }
 message ReportModelTestResponse {}
+
+// =============================================================================
+// AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+// Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+// =============================================================================
+service AdminService {
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UpdateUserProfileResponse);
+  rpc SetUserStatus(SetUserStatusRequest) returns (SetUserStatusResponse);
+  rpc ResetUserPassword(ResetUserPasswordRequest) returns (ResetUserPasswordResponse);
+  rpc AssignUserRoles(AssignUserRolesRequest) returns (AssignUserRolesResponse);
+  // Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding.
+  rpc ChangePrivilegedRole(ChangePrivilegedRoleRequest) returns (ChangePrivilegedRoleResponse);
+  rpc VerifyReauth(VerifyReauthRequest) returns (VerifyReauthResponse);
+
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse);
+  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse);
+  rpc UpdateRole(UpdateRoleRequest) returns (UpdateRoleResponse);
+  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse);
+  rpc GetRolePolicies(GetRolePoliciesRequest) returns (GetRolePoliciesResponse);
+  rpc ReplaceRolePolicies(ReplaceRolePoliciesRequest) returns (ReplaceRolePoliciesResponse);
+
+  rpc GetPermissionCatalog(GetPermissionCatalogRequest) returns (GetPermissionCatalogResponse);
+  rpc PreviewEffectivePermissions(PreviewEffectivePermissionsRequest) returns (PreviewEffectivePermissionsResponse);
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
+}
+
+message AdminUser {
+  string id = 1;
+  string workspace_id = 2;
+  string email = 3;
+  string display_name = 4;
+  string status = 5; // active or disabled
+  repeated string roles = 6;
+  int64 auth_version = 7;
+  int32 version = 8;
+  bool is_protected = 9; // true for super_admin or privileged administrators
+  string created_at = 10;
+}
+
+message ListUsersRequest {
+  string query = 1;
+  string role_code = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message ListUsersResponse {
+  repeated AdminUser users = 1;
+  int64 total = 2;
+}
+
+message CreateUserRequest {
+  string email = 1;
+  string display_name = 2;
+  string password = 3; // Never echoed or audited.
+  repeated string role_codes = 4; // Non-reserved roles only.
+}
+
+message CreateUserResponse {
+  AdminUser user = 1;
+}
+
+// Strictly profile fields only; roles, status, permissions, and password are forbidden here.
+message UpdateUserProfileRequest {
+  string user_id = 1;
+  string display_name = 2;
+  int32 expected_version = 3;
+}
+
+message UpdateUserProfileResponse {
+  AdminUser user = 1;
+}
+
+message SetUserStatusRequest {
+  string user_id = 1;
+  string status = 2; // active or disabled
+  int32 expected_version = 3;
+  string reauth_token = 4; // Required when target is a protected administrator.
+}
+
+message SetUserStatusResponse {
+  AdminUser user = 1;
+}
+
+message ResetUserPasswordRequest {
+  string user_id = 1;
+  string new_password = 2; // Never echoed or audited.
+  int32 expected_version = 3;
+  string reauth_token = 4; // Required when target is a protected administrator.
+}
+
+message ResetUserPasswordResponse {
+  AdminUser user = 1;
+}
+
+// Assigns non-reserved roles only; cannot grant or revoke super_admin or modify self.
+message AssignUserRolesRequest {
+  string user_id = 1;
+  repeated string role_codes = 2;
+  int32 expected_version = 3;
+}
+
+message AssignUserRolesResponse {
+  AdminUser user = 1;
+}
+
+// Dedicated super_admin-only endpoint for granting/revoking platform administrator roles.
+message ChangePrivilegedRoleRequest {
+  string target_user_id = 1;
+  string role_code = 2; // e.g. super_admin or admin
+  string operation = 3; // grant or revoke
+  int32 expected_version = 4;
+  string reauth_token = 5; // One-time token bound to actor, target, operation, and version.
+  string reason = 6;
+}
+
+message ChangePrivilegedRoleResponse {
+  AdminUser user = 1;
+}
+
+message VerifyReauthRequest {
+  string password = 1; // Current operator password; never logged or audited.
+  string action = 2; // e.g. change_privileged_role, disable_protected_user, reset_protected_password
+  string target_user_id = 3;
+  int32 expected_version = 4;
+}
+
+message VerifyReauthResponse {
+  string reauth_token = 1;
+  string expires_at = 2;
+}
+
+message AdminRole {
+  string id = 1;
+  string workspace_id = 2;
+  string code = 3;
+  string name = 4;
+  repeated string permissions = 5;
+  bool is_reserved = 6;
+  bool is_protected = 7;
+  int32 member_count = 8;
+  int32 version = 9;
+}
+
+message ListRolesRequest {}
+
+message ListRolesResponse {
+  repeated AdminRole roles = 1;
+}
+
+message CreateRoleRequest {
+  string code = 1;
+  string name = 2;
+  repeated string permissions = 3; // Wildcards and sys:super_admin:manage are rejected.
+}
+
+message CreateRoleResponse {
+  AdminRole role = 1;
+}
+
+message UpdateRoleRequest {
+  string role_id = 1;
+  string name = 2;
+  repeated string permissions = 3;
+  int32 expected_version = 4;
+}
+
+message UpdateRoleResponse {
+  AdminRole role = 1;
+}
+
+message DeleteRoleRequest {
+  string role_id = 1;
+  int32 expected_version = 2;
+}
+
+message DeleteRoleResponse {}
+
+message PermissionItem {
+  string code = 1;
+  string label = 2;
+  string category = 3; // system_admin, schema, resource, field
+  string resource = 4;
+  bool reserved_only = 5;
+  bool delegatable = 6;
+}
+
+message AiCapability {
+  string capability_id = 1;
+  string label = 2;
+  string category = 3; // system_admin or business
+  string resource = 4;
+  string action_id = 5;
+  int32 revision = 6;
+  string business_summary = 7;
+  string ai_mode = 8; // forbidden, guide_only, read_query, controlled_export, business_proposal
+  repeated string required_permissions = 9;
+  string delegation_scope = 10; // Empty for forbidden and guide_only.
+  string data_scope_summary = 11;
+  string denial_message = 12;
+}
+
+message GetPermissionCatalogRequest {}
+
+message GetPermissionCatalogResponse {
+  repeated PermissionItem permissions = 1;
+  repeated AiCapability ai_capabilities = 2;
+}
+
+message AuditLogEntry {
+  int64 id = 1;
+  string workspace_id = 2;
+  string actor_id = 3;
+  string action = 4;
+  string resource = 5;
+  string target_id = 6;
+  string request_id = 7;
+  bytes metadata_json = 8;
+  string created_at = 9;
+  string actor_email = 10;
+  string actor_display_name = 11;
+  repeated string actor_roles = 12;
+}
+
+message ListAuditLogsRequest {
+  string actor_id = 1;
+  string action = 2;
+  string resource = 3;
+  string result = 4;
+  string request_id = 5;
+  string from_time = 6; // Optional UTC RFC 3339
+  string to_time = 7; // Optional UTC RFC 3339
+  int32 page = 8;
+  int32 page_size = 9;
+  string role_code = 10; // Optional role code filter (actor role or affected role)
+}
+
+message ListAuditLogsResponse {
+  repeated AuditLogEntry items = 1;
+  int64 total = 2;
+}
+
+message ResourceFieldMeta {
+  string name = 1;
+  string label = 2;
+  string type = 3; // text, longtext, integer, decimal, boolean, date, datetime, enum, json
+  string permission_key = 4;
+  bool system_managed = 5;
+  bool deprecated = 6;
+  repeated string enum_values = 7;
+}
+
+message PolicyResourceCatalog {
+  string resource = 1;
+  string display_name = 2;
+  int32 revision = 3;
+  repeated ResourceFieldMeta fields = 4;
+}
+
+message RoleFieldPolicy {
+  string resource = 1;
+  string field_name = 2;
+  bool can_read = 3;
+  bool can_write = 4;
+  string mask_strategy = 5; // none, phone, email, last4, full
+}
+
+message RoleRowPolicy {
+  string resource = 1;
+  string field_name = 2;
+  string operator = 3; // eq, neq, in
+  string values_json = 4; // JSON array of scalar values or allowed variables ($current_user_id, $current_workspace_id)
+}
+
+message GetRolePoliciesRequest {
+  string role_id = 1;
+  string resource = 2; // Optional filter for a single published resource.
+}
+
+message GetRolePoliciesResponse {
+  AdminRole role = 1;
+  repeated PolicyResourceCatalog resources = 2;
+  repeated RoleFieldPolicy field_policies = 3;
+  repeated RoleRowPolicy row_policies = 4;
+  repeated string supported_operators = 5;
+  repeated string supported_mask_strategies = 6;
+  repeated string supported_variables = 7;
+}
+
+message ReplaceRolePoliciesRequest {
+  string role_id = 1;
+  string resource = 2;
+  repeated RoleFieldPolicy field_policies = 3;
+  repeated RoleRowPolicy row_policies = 4;
+  int32 expected_version = 5;
+}
+
+message ReplaceRolePoliciesResponse {
+  AdminRole role = 1;
+  repeated RoleFieldPolicy field_policies = 2;
+  repeated RoleRowPolicy row_policies = 3;
+}
+
+message PreviewEffectivePermissionsRequest {
+  string user_id = 1;
+  string resource = 2; // Optional filter for a single published resource.
+}
+
+message EffectiveRoleSummary {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  bool is_reserved = 4;
+  bool is_protected = 5;
+  repeated string permissions = 6;
+  repeated string wildcard_permissions = 7;
+}
+
+message EffectivePermissionSource {
+  string code = 1;
+  string label = 2;
+  string category = 3; // system_admin, schema, resource, field
+  string resource = 4;
+  repeated string source_role_codes = 5;
+  bool via_wildcard = 6;
+  repeated string wildcard_role_codes = 7;
+}
+
+message FieldPolicySource {
+  string role_code = 1;
+  bool can_read = 2;
+  bool can_write = 3;
+  string mask_strategy = 4;
+}
+
+message EffectiveFieldAccess {
+  string field_name = 1;
+  string label = 2;
+  string type = 3;
+  string permission_key = 4;
+  bool system_managed = 5;
+  bool can_read = 6;
+  bool can_write = 7;
+  bool can_filter_sort_aggregate = 8;
+  string effective_mask_strategy = 9; // none, phone, email, last4, full
+  string mask_resolution = 10; // default_plaintext, masked, unmasked_by_merge, denied_by_sensitive_grant, hidden_by_field_policy, denied_by_resource
+  string explanation = 11;
+  repeated FieldPolicySource role_sources = 12;
+}
+
+message EffectiveRowRule {
+  string field_name = 1;
+  string operator = 2;
+  string values_json = 3;
+  string resolved_values_json = 4;
+}
+
+message EffectiveRowGroup {
+  string role_code = 1;
+  string kind = 2; // granting or restriction
+  repeated EffectiveRowRule rules = 3;
+}
+
+message EffectiveRowScope {
+  string mode = 1; // unrestricted, restricted, denied, fail_closed
+  string summary = 2;
+  repeated string unrestricted_by_roles = 3;
+  repeated EffectiveRowGroup granting_groups = 4;
+  repeated EffectiveRowGroup restriction_groups = 5;
+}
+
+message EffectiveResourceAccess {
+  string resource = 1;
+  string display_name = 2;
+  int32 revision = 3;
+  bool can_read = 4;
+  bool can_create = 5;
+  bool can_update = 6;
+  bool can_delete = 7;
+  bool can_export = 8;
+  bool can_ai_query = 9;
+  repeated EffectiveFieldAccess fields = 10;
+  EffectiveRowScope row_scope = 11;
+}
+
+message EffectiveAiCapability {
+  string capability_id = 1;
+  string label = 2;
+  string category = 3; // system_admin or business
+  string resource = 4;
+  string action_id = 5;
+  string ai_mode = 6;
+  string delegation_scope = 7;
+  bool allowed = 8;
+  repeated string required_permissions = 9;
+  repeated string missing_permissions = 10;
+  repeated string source_role_codes = 11;
+  string data_scope_summary = 12;
+  string reason = 13;
+}
+
+message PreviewEffectivePermissionsResponse {
+  AdminUser user = 1;
+  bool account_active = 2;
+  bool issued_target_token = 3; // Always false: preview never issues tokens for target user.
+  bool queried_business_rows = 4; // Always false: preview never queries business data tables.
+  repeated EffectiveRoleSummary roles = 5;
+  repeated EffectivePermissionSource permissions = 6;
+  repeated EffectiveResourceAccess resources = 7;
+  repeated EffectiveAiCapability ai_capabilities = 8;
+}
+
+// =============================================================================
+// CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+// =============================================================================
+// Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+// Admins and super_admins cannot read or mutate other users' chat histories.
+// Never registered as an AI model tool and never callable with AI delegations.
+service CopilotThreadService {
+  rpc ListCopilotThreads(ListCopilotThreadsRequest) returns (ListCopilotThreadsResponse);
+  rpc GetCopilotThread(GetCopilotThreadRequest) returns (GetCopilotThreadResponse);
+  rpc CreateCopilotThread(CreateCopilotThreadRequest) returns (CreateCopilotThreadResponse);
+  rpc UpdateCopilotThread(UpdateCopilotThreadRequest) returns (UpdateCopilotThreadResponse);
+  rpc DeleteCopilotThread(DeleteCopilotThreadRequest) returns (DeleteCopilotThreadResponse);
+  rpc ClearCopilotThreads(ClearCopilotThreadsRequest) returns (ClearCopilotThreadsResponse);
+  rpc ListCopilotTurns(ListCopilotTurnsRequest) returns (ListCopilotTurnsResponse);
+  rpc BeginCopilotTurn(BeginCopilotTurnRequest) returns (BeginCopilotTurnResponse);
+  rpc CompleteCopilotTurn(CompleteCopilotTurnRequest) returns (CompleteCopilotTurnResponse);
+  rpc GetCopilotTurn(GetCopilotTurnRequest) returns (GetCopilotTurnResponse);
+  rpc BindCopilotSession(BindCopilotSessionRequest) returns (BindCopilotSessionResponse);
+  rpc GetCopilotContext(GetCopilotContextRequest) returns (GetCopilotContextResponse);
+  rpc RunCopilotCleanup(RunCopilotCleanupRequest) returns (RunCopilotCleanupResponse);
+  rpc GetCopilotRetentionPolicy(GetCopilotRetentionPolicyRequest) returns (GetCopilotRetentionPolicyResponse);
+  rpc UpdateCopilotRetentionPolicy(UpdateCopilotRetentionPolicyRequest) returns (UpdateCopilotRetentionPolicyResponse);
+}
+
+message CopilotThread {
+  string thread_id = 1;
+  string title = 2;
+  string title_source = 3; // auto or manual
+  string status = 4; // active, archived, deleted
+  bool pinned = 5;
+  string pinned_at = 6;
+  string archived_at = 7;
+  string expires_at = 8;
+  string last_active_at = 9;
+  string last_resource = 10;
+  string current_session_id = 11;
+  int32 version = 12;
+  int32 message_count = 13;
+  string created_at = 14;
+  string updated_at = 15;
+  bool redacted = 16;
+}
+
+message CopilotTurn {
+  string turn_id = 1;
+  string thread_id = 2;
+  int64 seq = 3;
+  string turn_key = 4;
+  string request_id = 5;
+  string session_id = 6;
+  string status = 7; // running, done, cancelled, error
+  string intent = 8; // query, change, clarify, refuse or empty
+  string resource = 9;
+  int32 resource_revision = 10;
+  string user_content = 11;
+  string assistant_content = 12;
+  bytes query_spec_json = 13;
+  string proposal_id = 14;
+  string error_code = 15;
+  string error_message = 16;
+  bytes sensitivity_flags_json = 17;
+  bytes events_json = 18;
+  bool redacted = 19;
+  string redaction_message = 20;
+  string created_at = 21;
+  string updated_at = 22;
+  string completed_at = 23;
+}
+
+message CopilotContextMessage {
+  string role = 1; // user or assistant
+  string content = 2;
+  string intent = 3;
+  string resource = 4;
+  int64 seq = 5;
+}
+
+message ListCopilotThreadsRequest {
+  string status = 1; // active (default) or archived
+  string cursor = 2;
+  int32 limit = 3;
+  string query = 4; // optional search keyword (P1)
+}
+
+message ListCopilotThreadsResponse {
+  repeated CopilotThread threads = 1;
+  string next_cursor = 2;
+}
+
+message GetCopilotThreadRequest {
+  string thread_id = 1;
+}
+
+message GetCopilotThreadResponse {
+  CopilotThread thread = 1;
+}
+
+message CreateCopilotThreadRequest {
+  string title = 1;
+  string current_session_id = 2;
+}
+
+message CreateCopilotThreadResponse {
+  CopilotThread thread = 1;
+}
+
+message UpdateCopilotThreadRequest {
+  string thread_id = 1;
+  int32 expected_version = 2;
+  optional string title = 3;
+  optional bool pinned = 4;
+  optional string status = 5; // active or archived
+}
+
+message UpdateCopilotThreadResponse {
+  CopilotThread thread = 1;
+}
+
+message DeleteCopilotThreadRequest {
+  string thread_id = 1;
+}
+
+message DeleteCopilotThreadResponse {
+  bool deleted = 1;
+  string closed_session_id = 2;
+}
+
+message ClearCopilotThreadsRequest {
+  string status = 1; // optional filter: active, archived, or empty for all
+}
+
+message ClearCopilotThreadsResponse {
+  int32 deleted_count = 1;
+}
+
+message ListCopilotTurnsRequest {
+  string thread_id = 1;
+  int64 before_seq = 2;
+  int32 limit = 3;
+}
+
+message ListCopilotTurnsResponse {
+  CopilotThread thread = 1;
+  repeated CopilotTurn turns = 2;
+  bool has_more = 3;
+  int64 oldest_seq = 4;
+}
+
+message BeginCopilotTurnRequest {
+  string thread_id = 1; // Empty creates a new persistent thread atomically with first turn.
+  string turn_key = 2;
+  string fingerprint = 3; // 64-char hex SHA-256 of normalized request payload
+  string user_content = 4;
+  string session_id = 5;
+  string initial_title = 6;
+}
+
+message BeginCopilotTurnResponse {
+  CopilotThread thread = 1;
+  CopilotTurn turn = 2;
+  bool deduplicated = 3; // True when replaying an existing turn with identical key & fingerprint.
+}
+
+message CompleteCopilotTurnRequest {
+  string thread_id = 1;
+  string turn_key = 2;
+  string status = 3; // done, cancelled, error
+  string intent = 4;
+  string resource = 5;
+  int32 resource_revision = 6;
+  string assistant_content = 7;
+  bytes query_spec_json = 8;
+  string proposal_id = 9;
+  string error_code = 10;
+  string error_message = 11;
+  bytes sensitivity_flags_json = 12;
+  bytes events_json = 13;
+  string auto_title = 14;
+}
+
+message CompleteCopilotTurnResponse {
+  CopilotThread thread = 1;
+  CopilotTurn turn = 2;
+}
+
+message GetCopilotTurnRequest {
+  string thread_id = 1;
+  string turn_key = 2;
+}
+
+message GetCopilotTurnResponse {
+  CopilotThread thread = 1;
+  CopilotTurn turn = 2;
+}
+
+message BindCopilotSessionRequest {
+  string thread_id = 1;
+  string session_id = 2;
+}
+
+message BindCopilotSessionResponse {
+  CopilotThread thread = 1;
+}
+
+message GetCopilotContextRequest {
+  string thread_id = 1;
+  int32 max_messages = 2; // Default and cap = 12 in P0.
+}
+
+message GetCopilotContextResponse {
+  CopilotThread thread = 1;
+  repeated CopilotContextMessage messages = 2;
+  bool truncated = 3;
+  string summary_text = 4;
+  repeated int64 summary_source_seqs = 5;
+  int32 context_chars = 6;
+  bool summary_rebuilt = 7;
+}
+
+message RunCopilotCleanupRequest {
+  int32 batch_limit = 1;
+}
+
+message RunCopilotCleanupResponse {
+  int32 expired_sessions_deleted = 1;
+  int32 expired_threads_marked = 2;
+  int32 tombstones_purged = 3;
+}
+
+message CopilotRetentionPolicy {
+  int32 normal_retention_days = 1;
+  int32 archive_retention_days = 2;
+  int32 enterprise_max_days = 3;
+  int32 execution_session_ttl_hours = 4;
+  string updated_at = 5;
+}
+
+message GetCopilotRetentionPolicyRequest {}
+
+message GetCopilotRetentionPolicyResponse {
+  CopilotRetentionPolicy policy = 1;
+}
+
+message UpdateCopilotRetentionPolicyRequest {
+  int32 normal_retention_days = 1;
+  int32 archive_retention_days = 2;
+  int32 enterprise_max_days = 3;
+}
+
+message UpdateCopilotRetentionPolicyResponse {
+  CopilotRetentionPolicy policy = 1;
+}

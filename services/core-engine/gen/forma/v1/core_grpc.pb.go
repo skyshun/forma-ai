@@ -1618,3 +1618,1373 @@ var ModelService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "forma/v1/core.proto",
 }
+
+const (
+	AdminService_ListUsers_FullMethodName                   = "/forma.v1.AdminService/ListUsers"
+	AdminService_CreateUser_FullMethodName                  = "/forma.v1.AdminService/CreateUser"
+	AdminService_UpdateUserProfile_FullMethodName           = "/forma.v1.AdminService/UpdateUserProfile"
+	AdminService_SetUserStatus_FullMethodName               = "/forma.v1.AdminService/SetUserStatus"
+	AdminService_ResetUserPassword_FullMethodName           = "/forma.v1.AdminService/ResetUserPassword"
+	AdminService_AssignUserRoles_FullMethodName             = "/forma.v1.AdminService/AssignUserRoles"
+	AdminService_ChangePrivilegedRole_FullMethodName        = "/forma.v1.AdminService/ChangePrivilegedRole"
+	AdminService_VerifyReauth_FullMethodName                = "/forma.v1.AdminService/VerifyReauth"
+	AdminService_ListRoles_FullMethodName                   = "/forma.v1.AdminService/ListRoles"
+	AdminService_CreateRole_FullMethodName                  = "/forma.v1.AdminService/CreateRole"
+	AdminService_UpdateRole_FullMethodName                  = "/forma.v1.AdminService/UpdateRole"
+	AdminService_DeleteRole_FullMethodName                  = "/forma.v1.AdminService/DeleteRole"
+	AdminService_GetRolePolicies_FullMethodName             = "/forma.v1.AdminService/GetRolePolicies"
+	AdminService_ReplaceRolePolicies_FullMethodName         = "/forma.v1.AdminService/ReplaceRolePolicies"
+	AdminService_GetPermissionCatalog_FullMethodName        = "/forma.v1.AdminService/GetPermissionCatalog"
+	AdminService_PreviewEffectivePermissions_FullMethodName = "/forma.v1.AdminService/PreviewEffectivePermissions"
+	AdminService_ListAuditLogs_FullMethodName               = "/forma.v1.AdminService/ListAuditLogs"
+)
+
+// AdminServiceClient is the client API for AdminService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// =============================================================================
+// AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+// Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+// =============================================================================
+type AdminServiceClient interface {
+	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersResponse, error)
+	CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*CreateUserResponse, error)
+	UpdateUserProfile(ctx context.Context, in *UpdateUserProfileRequest, opts ...grpc.CallOption) (*UpdateUserProfileResponse, error)
+	SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*SetUserStatusResponse, error)
+	ResetUserPassword(ctx context.Context, in *ResetUserPasswordRequest, opts ...grpc.CallOption) (*ResetUserPasswordResponse, error)
+	AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*AssignUserRolesResponse, error)
+	// Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding.
+	ChangePrivilegedRole(ctx context.Context, in *ChangePrivilegedRoleRequest, opts ...grpc.CallOption) (*ChangePrivilegedRoleResponse, error)
+	VerifyReauth(ctx context.Context, in *VerifyReauthRequest, opts ...grpc.CallOption) (*VerifyReauthResponse, error)
+	ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesResponse, error)
+	CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleResponse, error)
+	UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*UpdateRoleResponse, error)
+	DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*DeleteRoleResponse, error)
+	GetRolePolicies(ctx context.Context, in *GetRolePoliciesRequest, opts ...grpc.CallOption) (*GetRolePoliciesResponse, error)
+	ReplaceRolePolicies(ctx context.Context, in *ReplaceRolePoliciesRequest, opts ...grpc.CallOption) (*ReplaceRolePoliciesResponse, error)
+	GetPermissionCatalog(ctx context.Context, in *GetPermissionCatalogRequest, opts ...grpc.CallOption) (*GetPermissionCatalogResponse, error)
+	PreviewEffectivePermissions(ctx context.Context, in *PreviewEffectivePermissionsRequest, opts ...grpc.CallOption) (*PreviewEffectivePermissionsResponse, error)
+	ListAuditLogs(ctx context.Context, in *ListAuditLogsRequest, opts ...grpc.CallOption) (*ListAuditLogsResponse, error)
+}
+
+type adminServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewAdminServiceClient(cc grpc.ClientConnInterface) AdminServiceClient {
+	return &adminServiceClient{cc}
+}
+
+func (c *adminServiceClient) ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUsersResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) CreateUser(ctx context.Context, in *CreateUserRequest, opts ...grpc.CallOption) (*CreateUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateUserResponse)
+	err := c.cc.Invoke(ctx, AdminService_CreateUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) UpdateUserProfile(ctx context.Context, in *UpdateUserProfileRequest, opts ...grpc.CallOption) (*UpdateUserProfileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateUserProfileResponse)
+	err := c.cc.Invoke(ctx, AdminService_UpdateUserProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) SetUserStatus(ctx context.Context, in *SetUserStatusRequest, opts ...grpc.CallOption) (*SetUserStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetUserStatusResponse)
+	err := c.cc.Invoke(ctx, AdminService_SetUserStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ResetUserPassword(ctx context.Context, in *ResetUserPasswordRequest, opts ...grpc.CallOption) (*ResetUserPasswordResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResetUserPasswordResponse)
+	err := c.cc.Invoke(ctx, AdminService_ResetUserPassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) AssignUserRoles(ctx context.Context, in *AssignUserRolesRequest, opts ...grpc.CallOption) (*AssignUserRolesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AssignUserRolesResponse)
+	err := c.cc.Invoke(ctx, AdminService_AssignUserRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ChangePrivilegedRole(ctx context.Context, in *ChangePrivilegedRoleRequest, opts ...grpc.CallOption) (*ChangePrivilegedRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangePrivilegedRoleResponse)
+	err := c.cc.Invoke(ctx, AdminService_ChangePrivilegedRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) VerifyReauth(ctx context.Context, in *VerifyReauthRequest, opts ...grpc.CallOption) (*VerifyReauthResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifyReauthResponse)
+	err := c.cc.Invoke(ctx, AdminService_VerifyReauth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRolesResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListRoles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateRoleResponse)
+	err := c.cc.Invoke(ctx, AdminService_CreateRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*UpdateRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateRoleResponse)
+	err := c.cc.Invoke(ctx, AdminService_UpdateRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*DeleteRoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteRoleResponse)
+	err := c.cc.Invoke(ctx, AdminService_DeleteRole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) GetRolePolicies(ctx context.Context, in *GetRolePoliciesRequest, opts ...grpc.CallOption) (*GetRolePoliciesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetRolePoliciesResponse)
+	err := c.cc.Invoke(ctx, AdminService_GetRolePolicies_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ReplaceRolePolicies(ctx context.Context, in *ReplaceRolePoliciesRequest, opts ...grpc.CallOption) (*ReplaceRolePoliciesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReplaceRolePoliciesResponse)
+	err := c.cc.Invoke(ctx, AdminService_ReplaceRolePolicies_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) GetPermissionCatalog(ctx context.Context, in *GetPermissionCatalogRequest, opts ...grpc.CallOption) (*GetPermissionCatalogResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPermissionCatalogResponse)
+	err := c.cc.Invoke(ctx, AdminService_GetPermissionCatalog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) PreviewEffectivePermissions(ctx context.Context, in *PreviewEffectivePermissionsRequest, opts ...grpc.CallOption) (*PreviewEffectivePermissionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PreviewEffectivePermissionsResponse)
+	err := c.cc.Invoke(ctx, AdminService_PreviewEffectivePermissions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListAuditLogs(ctx context.Context, in *ListAuditLogsRequest, opts ...grpc.CallOption) (*ListAuditLogsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAuditLogsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListAuditLogs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AdminServiceServer is the server API for AdminService service.
+// All implementations must embed UnimplementedAdminServiceServer
+// for forward compatibility.
+//
+// =============================================================================
+// AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+// Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+// =============================================================================
+type AdminServiceServer interface {
+	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
+	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
+	UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error)
+	SetUserStatus(context.Context, *SetUserStatusRequest) (*SetUserStatusResponse, error)
+	ResetUserPassword(context.Context, *ResetUserPasswordRequest) (*ResetUserPasswordResponse, error)
+	AssignUserRoles(context.Context, *AssignUserRolesRequest) (*AssignUserRolesResponse, error)
+	// Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding.
+	ChangePrivilegedRole(context.Context, *ChangePrivilegedRoleRequest) (*ChangePrivilegedRoleResponse, error)
+	VerifyReauth(context.Context, *VerifyReauthRequest) (*VerifyReauthResponse, error)
+	ListRoles(context.Context, *ListRolesRequest) (*ListRolesResponse, error)
+	CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleResponse, error)
+	UpdateRole(context.Context, *UpdateRoleRequest) (*UpdateRoleResponse, error)
+	DeleteRole(context.Context, *DeleteRoleRequest) (*DeleteRoleResponse, error)
+	GetRolePolicies(context.Context, *GetRolePoliciesRequest) (*GetRolePoliciesResponse, error)
+	ReplaceRolePolicies(context.Context, *ReplaceRolePoliciesRequest) (*ReplaceRolePoliciesResponse, error)
+	GetPermissionCatalog(context.Context, *GetPermissionCatalogRequest) (*GetPermissionCatalogResponse, error)
+	PreviewEffectivePermissions(context.Context, *PreviewEffectivePermissionsRequest) (*PreviewEffectivePermissionsResponse, error)
+	ListAuditLogs(context.Context, *ListAuditLogsRequest) (*ListAuditLogsResponse, error)
+	mustEmbedUnimplementedAdminServiceServer()
+}
+
+// UnimplementedAdminServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedAdminServiceServer struct{}
+
+func (UnimplementedAdminServiceServer) ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListUsers not implemented")
+}
+func (UnimplementedAdminServiceServer) CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateUser not implemented")
+}
+func (UnimplementedAdminServiceServer) UpdateUserProfile(context.Context, *UpdateUserProfileRequest) (*UpdateUserProfileResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateUserProfile not implemented")
+}
+func (UnimplementedAdminServiceServer) SetUserStatus(context.Context, *SetUserStatusRequest) (*SetUserStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetUserStatus not implemented")
+}
+func (UnimplementedAdminServiceServer) ResetUserPassword(context.Context, *ResetUserPasswordRequest) (*ResetUserPasswordResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResetUserPassword not implemented")
+}
+func (UnimplementedAdminServiceServer) AssignUserRoles(context.Context, *AssignUserRolesRequest) (*AssignUserRolesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AssignUserRoles not implemented")
+}
+func (UnimplementedAdminServiceServer) ChangePrivilegedRole(context.Context, *ChangePrivilegedRoleRequest) (*ChangePrivilegedRoleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ChangePrivilegedRole not implemented")
+}
+func (UnimplementedAdminServiceServer) VerifyReauth(context.Context, *VerifyReauthRequest) (*VerifyReauthResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method VerifyReauth not implemented")
+}
+func (UnimplementedAdminServiceServer) ListRoles(context.Context, *ListRolesRequest) (*ListRolesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRoles not implemented")
+}
+func (UnimplementedAdminServiceServer) CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateRole not implemented")
+}
+func (UnimplementedAdminServiceServer) UpdateRole(context.Context, *UpdateRoleRequest) (*UpdateRoleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateRole not implemented")
+}
+func (UnimplementedAdminServiceServer) DeleteRole(context.Context, *DeleteRoleRequest) (*DeleteRoleResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteRole not implemented")
+}
+func (UnimplementedAdminServiceServer) GetRolePolicies(context.Context, *GetRolePoliciesRequest) (*GetRolePoliciesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRolePolicies not implemented")
+}
+func (UnimplementedAdminServiceServer) ReplaceRolePolicies(context.Context, *ReplaceRolePoliciesRequest) (*ReplaceRolePoliciesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplaceRolePolicies not implemented")
+}
+func (UnimplementedAdminServiceServer) GetPermissionCatalog(context.Context, *GetPermissionCatalogRequest) (*GetPermissionCatalogResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPermissionCatalog not implemented")
+}
+func (UnimplementedAdminServiceServer) PreviewEffectivePermissions(context.Context, *PreviewEffectivePermissionsRequest) (*PreviewEffectivePermissionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewEffectivePermissions not implemented")
+}
+func (UnimplementedAdminServiceServer) ListAuditLogs(context.Context, *ListAuditLogsRequest) (*ListAuditLogsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAuditLogs not implemented")
+}
+func (UnimplementedAdminServiceServer) mustEmbedUnimplementedAdminServiceServer() {}
+func (UnimplementedAdminServiceServer) testEmbeddedByValue()                      {}
+
+// UnsafeAdminServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to AdminServiceServer will
+// result in compilation errors.
+type UnsafeAdminServiceServer interface {
+	mustEmbedUnimplementedAdminServiceServer()
+}
+
+func RegisterAdminServiceServer(s grpc.ServiceRegistrar, srv AdminServiceServer) {
+	// If the following call pancis, it indicates UnimplementedAdminServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&AdminService_ServiceDesc, srv)
+}
+
+func _AdminService_ListUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListUsers(ctx, req.(*ListUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_CreateUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).CreateUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_CreateUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).CreateUser(ctx, req.(*CreateUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_UpdateUserProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUserProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).UpdateUserProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_UpdateUserProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).UpdateUserProfile(ctx, req.(*UpdateUserProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_SetUserStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetUserStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).SetUserStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_SetUserStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).SetUserStatus(ctx, req.(*SetUserStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ResetUserPassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetUserPasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ResetUserPassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ResetUserPassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ResetUserPassword(ctx, req.(*ResetUserPasswordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_AssignUserRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AssignUserRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).AssignUserRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_AssignUserRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).AssignUserRoles(ctx, req.(*AssignUserRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ChangePrivilegedRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangePrivilegedRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ChangePrivilegedRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ChangePrivilegedRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ChangePrivilegedRole(ctx, req.(*ChangePrivilegedRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_VerifyReauth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyReauthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).VerifyReauth(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_VerifyReauth_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).VerifyReauth(ctx, req.(*VerifyReauthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRolesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListRoles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListRoles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListRoles(ctx, req.(*ListRolesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_CreateRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).CreateRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_CreateRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).CreateRole(ctx, req.(*CreateRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_UpdateRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).UpdateRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_UpdateRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).UpdateRole(ctx, req.(*UpdateRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_DeleteRole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteRoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).DeleteRole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_DeleteRole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).DeleteRole(ctx, req.(*DeleteRoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_GetRolePolicies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRolePoliciesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).GetRolePolicies(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_GetRolePolicies_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).GetRolePolicies(ctx, req.(*GetRolePoliciesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ReplaceRolePolicies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaceRolePoliciesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ReplaceRolePolicies(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ReplaceRolePolicies_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ReplaceRolePolicies(ctx, req.(*ReplaceRolePoliciesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_GetPermissionCatalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPermissionCatalogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).GetPermissionCatalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_GetPermissionCatalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).GetPermissionCatalog(ctx, req.(*GetPermissionCatalogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_PreviewEffectivePermissions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewEffectivePermissionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).PreviewEffectivePermissions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_PreviewEffectivePermissions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).PreviewEffectivePermissions(ctx, req.(*PreviewEffectivePermissionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListAuditLogs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAuditLogsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListAuditLogs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListAuditLogs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListAuditLogs(ctx, req.(*ListAuditLogsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// AdminService_ServiceDesc is the grpc.ServiceDesc for AdminService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var AdminService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "forma.v1.AdminService",
+	HandlerType: (*AdminServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListUsers",
+			Handler:    _AdminService_ListUsers_Handler,
+		},
+		{
+			MethodName: "CreateUser",
+			Handler:    _AdminService_CreateUser_Handler,
+		},
+		{
+			MethodName: "UpdateUserProfile",
+			Handler:    _AdminService_UpdateUserProfile_Handler,
+		},
+		{
+			MethodName: "SetUserStatus",
+			Handler:    _AdminService_SetUserStatus_Handler,
+		},
+		{
+			MethodName: "ResetUserPassword",
+			Handler:    _AdminService_ResetUserPassword_Handler,
+		},
+		{
+			MethodName: "AssignUserRoles",
+			Handler:    _AdminService_AssignUserRoles_Handler,
+		},
+		{
+			MethodName: "ChangePrivilegedRole",
+			Handler:    _AdminService_ChangePrivilegedRole_Handler,
+		},
+		{
+			MethodName: "VerifyReauth",
+			Handler:    _AdminService_VerifyReauth_Handler,
+		},
+		{
+			MethodName: "ListRoles",
+			Handler:    _AdminService_ListRoles_Handler,
+		},
+		{
+			MethodName: "CreateRole",
+			Handler:    _AdminService_CreateRole_Handler,
+		},
+		{
+			MethodName: "UpdateRole",
+			Handler:    _AdminService_UpdateRole_Handler,
+		},
+		{
+			MethodName: "DeleteRole",
+			Handler:    _AdminService_DeleteRole_Handler,
+		},
+		{
+			MethodName: "GetRolePolicies",
+			Handler:    _AdminService_GetRolePolicies_Handler,
+		},
+		{
+			MethodName: "ReplaceRolePolicies",
+			Handler:    _AdminService_ReplaceRolePolicies_Handler,
+		},
+		{
+			MethodName: "GetPermissionCatalog",
+			Handler:    _AdminService_GetPermissionCatalog_Handler,
+		},
+		{
+			MethodName: "PreviewEffectivePermissions",
+			Handler:    _AdminService_PreviewEffectivePermissions_Handler,
+		},
+		{
+			MethodName: "ListAuditLogs",
+			Handler:    _AdminService_ListAuditLogs_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "forma/v1/core.proto",
+}
+
+const (
+	CopilotThreadService_ListCopilotThreads_FullMethodName           = "/forma.v1.CopilotThreadService/ListCopilotThreads"
+	CopilotThreadService_GetCopilotThread_FullMethodName             = "/forma.v1.CopilotThreadService/GetCopilotThread"
+	CopilotThreadService_CreateCopilotThread_FullMethodName          = "/forma.v1.CopilotThreadService/CreateCopilotThread"
+	CopilotThreadService_UpdateCopilotThread_FullMethodName          = "/forma.v1.CopilotThreadService/UpdateCopilotThread"
+	CopilotThreadService_DeleteCopilotThread_FullMethodName          = "/forma.v1.CopilotThreadService/DeleteCopilotThread"
+	CopilotThreadService_ClearCopilotThreads_FullMethodName          = "/forma.v1.CopilotThreadService/ClearCopilotThreads"
+	CopilotThreadService_ListCopilotTurns_FullMethodName             = "/forma.v1.CopilotThreadService/ListCopilotTurns"
+	CopilotThreadService_BeginCopilotTurn_FullMethodName             = "/forma.v1.CopilotThreadService/BeginCopilotTurn"
+	CopilotThreadService_CompleteCopilotTurn_FullMethodName          = "/forma.v1.CopilotThreadService/CompleteCopilotTurn"
+	CopilotThreadService_GetCopilotTurn_FullMethodName               = "/forma.v1.CopilotThreadService/GetCopilotTurn"
+	CopilotThreadService_BindCopilotSession_FullMethodName           = "/forma.v1.CopilotThreadService/BindCopilotSession"
+	CopilotThreadService_GetCopilotContext_FullMethodName            = "/forma.v1.CopilotThreadService/GetCopilotContext"
+	CopilotThreadService_RunCopilotCleanup_FullMethodName            = "/forma.v1.CopilotThreadService/RunCopilotCleanup"
+	CopilotThreadService_GetCopilotRetentionPolicy_FullMethodName    = "/forma.v1.CopilotThreadService/GetCopilotRetentionPolicy"
+	CopilotThreadService_UpdateCopilotRetentionPolicy_FullMethodName = "/forma.v1.CopilotThreadService/UpdateCopilotRetentionPolicy"
+)
+
+// CopilotThreadServiceClient is the client API for CopilotThreadService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// =============================================================================
+// CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+// =============================================================================
+// Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+// Admins and super_admins cannot read or mutate other users' chat histories.
+// Never registered as an AI model tool and never callable with AI delegations.
+type CopilotThreadServiceClient interface {
+	ListCopilotThreads(ctx context.Context, in *ListCopilotThreadsRequest, opts ...grpc.CallOption) (*ListCopilotThreadsResponse, error)
+	GetCopilotThread(ctx context.Context, in *GetCopilotThreadRequest, opts ...grpc.CallOption) (*GetCopilotThreadResponse, error)
+	CreateCopilotThread(ctx context.Context, in *CreateCopilotThreadRequest, opts ...grpc.CallOption) (*CreateCopilotThreadResponse, error)
+	UpdateCopilotThread(ctx context.Context, in *UpdateCopilotThreadRequest, opts ...grpc.CallOption) (*UpdateCopilotThreadResponse, error)
+	DeleteCopilotThread(ctx context.Context, in *DeleteCopilotThreadRequest, opts ...grpc.CallOption) (*DeleteCopilotThreadResponse, error)
+	ClearCopilotThreads(ctx context.Context, in *ClearCopilotThreadsRequest, opts ...grpc.CallOption) (*ClearCopilotThreadsResponse, error)
+	ListCopilotTurns(ctx context.Context, in *ListCopilotTurnsRequest, opts ...grpc.CallOption) (*ListCopilotTurnsResponse, error)
+	BeginCopilotTurn(ctx context.Context, in *BeginCopilotTurnRequest, opts ...grpc.CallOption) (*BeginCopilotTurnResponse, error)
+	CompleteCopilotTurn(ctx context.Context, in *CompleteCopilotTurnRequest, opts ...grpc.CallOption) (*CompleteCopilotTurnResponse, error)
+	GetCopilotTurn(ctx context.Context, in *GetCopilotTurnRequest, opts ...grpc.CallOption) (*GetCopilotTurnResponse, error)
+	BindCopilotSession(ctx context.Context, in *BindCopilotSessionRequest, opts ...grpc.CallOption) (*BindCopilotSessionResponse, error)
+	GetCopilotContext(ctx context.Context, in *GetCopilotContextRequest, opts ...grpc.CallOption) (*GetCopilotContextResponse, error)
+	RunCopilotCleanup(ctx context.Context, in *RunCopilotCleanupRequest, opts ...grpc.CallOption) (*RunCopilotCleanupResponse, error)
+	GetCopilotRetentionPolicy(ctx context.Context, in *GetCopilotRetentionPolicyRequest, opts ...grpc.CallOption) (*GetCopilotRetentionPolicyResponse, error)
+	UpdateCopilotRetentionPolicy(ctx context.Context, in *UpdateCopilotRetentionPolicyRequest, opts ...grpc.CallOption) (*UpdateCopilotRetentionPolicyResponse, error)
+}
+
+type copilotThreadServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewCopilotThreadServiceClient(cc grpc.ClientConnInterface) CopilotThreadServiceClient {
+	return &copilotThreadServiceClient{cc}
+}
+
+func (c *copilotThreadServiceClient) ListCopilotThreads(ctx context.Context, in *ListCopilotThreadsRequest, opts ...grpc.CallOption) (*ListCopilotThreadsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCopilotThreadsResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_ListCopilotThreads_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) GetCopilotThread(ctx context.Context, in *GetCopilotThreadRequest, opts ...grpc.CallOption) (*GetCopilotThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCopilotThreadResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_GetCopilotThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) CreateCopilotThread(ctx context.Context, in *CreateCopilotThreadRequest, opts ...grpc.CallOption) (*CreateCopilotThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateCopilotThreadResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_CreateCopilotThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) UpdateCopilotThread(ctx context.Context, in *UpdateCopilotThreadRequest, opts ...grpc.CallOption) (*UpdateCopilotThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateCopilotThreadResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_UpdateCopilotThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) DeleteCopilotThread(ctx context.Context, in *DeleteCopilotThreadRequest, opts ...grpc.CallOption) (*DeleteCopilotThreadResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteCopilotThreadResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_DeleteCopilotThread_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) ClearCopilotThreads(ctx context.Context, in *ClearCopilotThreadsRequest, opts ...grpc.CallOption) (*ClearCopilotThreadsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClearCopilotThreadsResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_ClearCopilotThreads_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) ListCopilotTurns(ctx context.Context, in *ListCopilotTurnsRequest, opts ...grpc.CallOption) (*ListCopilotTurnsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCopilotTurnsResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_ListCopilotTurns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) BeginCopilotTurn(ctx context.Context, in *BeginCopilotTurnRequest, opts ...grpc.CallOption) (*BeginCopilotTurnResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BeginCopilotTurnResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_BeginCopilotTurn_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) CompleteCopilotTurn(ctx context.Context, in *CompleteCopilotTurnRequest, opts ...grpc.CallOption) (*CompleteCopilotTurnResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteCopilotTurnResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_CompleteCopilotTurn_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) GetCopilotTurn(ctx context.Context, in *GetCopilotTurnRequest, opts ...grpc.CallOption) (*GetCopilotTurnResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCopilotTurnResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_GetCopilotTurn_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) BindCopilotSession(ctx context.Context, in *BindCopilotSessionRequest, opts ...grpc.CallOption) (*BindCopilotSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BindCopilotSessionResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_BindCopilotSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) GetCopilotContext(ctx context.Context, in *GetCopilotContextRequest, opts ...grpc.CallOption) (*GetCopilotContextResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCopilotContextResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_GetCopilotContext_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) RunCopilotCleanup(ctx context.Context, in *RunCopilotCleanupRequest, opts ...grpc.CallOption) (*RunCopilotCleanupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RunCopilotCleanupResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_RunCopilotCleanup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) GetCopilotRetentionPolicy(ctx context.Context, in *GetCopilotRetentionPolicyRequest, opts ...grpc.CallOption) (*GetCopilotRetentionPolicyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCopilotRetentionPolicyResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_GetCopilotRetentionPolicy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *copilotThreadServiceClient) UpdateCopilotRetentionPolicy(ctx context.Context, in *UpdateCopilotRetentionPolicyRequest, opts ...grpc.CallOption) (*UpdateCopilotRetentionPolicyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateCopilotRetentionPolicyResponse)
+	err := c.cc.Invoke(ctx, CopilotThreadService_UpdateCopilotRetentionPolicy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CopilotThreadServiceServer is the server API for CopilotThreadService service.
+// All implementations must embed UnimplementedCopilotThreadServiceServer
+// for forward compatibility.
+//
+// =============================================================================
+// CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+// =============================================================================
+// Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+// Admins and super_admins cannot read or mutate other users' chat histories.
+// Never registered as an AI model tool and never callable with AI delegations.
+type CopilotThreadServiceServer interface {
+	ListCopilotThreads(context.Context, *ListCopilotThreadsRequest) (*ListCopilotThreadsResponse, error)
+	GetCopilotThread(context.Context, *GetCopilotThreadRequest) (*GetCopilotThreadResponse, error)
+	CreateCopilotThread(context.Context, *CreateCopilotThreadRequest) (*CreateCopilotThreadResponse, error)
+	UpdateCopilotThread(context.Context, *UpdateCopilotThreadRequest) (*UpdateCopilotThreadResponse, error)
+	DeleteCopilotThread(context.Context, *DeleteCopilotThreadRequest) (*DeleteCopilotThreadResponse, error)
+	ClearCopilotThreads(context.Context, *ClearCopilotThreadsRequest) (*ClearCopilotThreadsResponse, error)
+	ListCopilotTurns(context.Context, *ListCopilotTurnsRequest) (*ListCopilotTurnsResponse, error)
+	BeginCopilotTurn(context.Context, *BeginCopilotTurnRequest) (*BeginCopilotTurnResponse, error)
+	CompleteCopilotTurn(context.Context, *CompleteCopilotTurnRequest) (*CompleteCopilotTurnResponse, error)
+	GetCopilotTurn(context.Context, *GetCopilotTurnRequest) (*GetCopilotTurnResponse, error)
+	BindCopilotSession(context.Context, *BindCopilotSessionRequest) (*BindCopilotSessionResponse, error)
+	GetCopilotContext(context.Context, *GetCopilotContextRequest) (*GetCopilotContextResponse, error)
+	RunCopilotCleanup(context.Context, *RunCopilotCleanupRequest) (*RunCopilotCleanupResponse, error)
+	GetCopilotRetentionPolicy(context.Context, *GetCopilotRetentionPolicyRequest) (*GetCopilotRetentionPolicyResponse, error)
+	UpdateCopilotRetentionPolicy(context.Context, *UpdateCopilotRetentionPolicyRequest) (*UpdateCopilotRetentionPolicyResponse, error)
+	mustEmbedUnimplementedCopilotThreadServiceServer()
+}
+
+// UnimplementedCopilotThreadServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedCopilotThreadServiceServer struct{}
+
+func (UnimplementedCopilotThreadServiceServer) ListCopilotThreads(context.Context, *ListCopilotThreadsRequest) (*ListCopilotThreadsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCopilotThreads not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) GetCopilotThread(context.Context, *GetCopilotThreadRequest) (*GetCopilotThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCopilotThread not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) CreateCopilotThread(context.Context, *CreateCopilotThreadRequest) (*CreateCopilotThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateCopilotThread not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) UpdateCopilotThread(context.Context, *UpdateCopilotThreadRequest) (*UpdateCopilotThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateCopilotThread not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) DeleteCopilotThread(context.Context, *DeleteCopilotThreadRequest) (*DeleteCopilotThreadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteCopilotThread not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) ClearCopilotThreads(context.Context, *ClearCopilotThreadsRequest) (*ClearCopilotThreadsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ClearCopilotThreads not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) ListCopilotTurns(context.Context, *ListCopilotTurnsRequest) (*ListCopilotTurnsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCopilotTurns not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) BeginCopilotTurn(context.Context, *BeginCopilotTurnRequest) (*BeginCopilotTurnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BeginCopilotTurn not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) CompleteCopilotTurn(context.Context, *CompleteCopilotTurnRequest) (*CompleteCopilotTurnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CompleteCopilotTurn not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) GetCopilotTurn(context.Context, *GetCopilotTurnRequest) (*GetCopilotTurnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCopilotTurn not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) BindCopilotSession(context.Context, *BindCopilotSessionRequest) (*BindCopilotSessionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BindCopilotSession not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) GetCopilotContext(context.Context, *GetCopilotContextRequest) (*GetCopilotContextResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCopilotContext not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) RunCopilotCleanup(context.Context, *RunCopilotCleanupRequest) (*RunCopilotCleanupResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RunCopilotCleanup not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) GetCopilotRetentionPolicy(context.Context, *GetCopilotRetentionPolicyRequest) (*GetCopilotRetentionPolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCopilotRetentionPolicy not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) UpdateCopilotRetentionPolicy(context.Context, *UpdateCopilotRetentionPolicyRequest) (*UpdateCopilotRetentionPolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateCopilotRetentionPolicy not implemented")
+}
+func (UnimplementedCopilotThreadServiceServer) mustEmbedUnimplementedCopilotThreadServiceServer() {}
+func (UnimplementedCopilotThreadServiceServer) testEmbeddedByValue()                              {}
+
+// UnsafeCopilotThreadServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to CopilotThreadServiceServer will
+// result in compilation errors.
+type UnsafeCopilotThreadServiceServer interface {
+	mustEmbedUnimplementedCopilotThreadServiceServer()
+}
+
+func RegisterCopilotThreadServiceServer(s grpc.ServiceRegistrar, srv CopilotThreadServiceServer) {
+	// If the following call pancis, it indicates UnimplementedCopilotThreadServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&CopilotThreadService_ServiceDesc, srv)
+}
+
+func _CopilotThreadService_ListCopilotThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCopilotThreadsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).ListCopilotThreads(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_ListCopilotThreads_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).ListCopilotThreads(ctx, req.(*ListCopilotThreadsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_GetCopilotThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCopilotThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).GetCopilotThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_GetCopilotThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).GetCopilotThread(ctx, req.(*GetCopilotThreadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_CreateCopilotThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCopilotThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).CreateCopilotThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_CreateCopilotThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).CreateCopilotThread(ctx, req.(*CreateCopilotThreadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_UpdateCopilotThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCopilotThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).UpdateCopilotThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_UpdateCopilotThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).UpdateCopilotThread(ctx, req.(*UpdateCopilotThreadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_DeleteCopilotThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCopilotThreadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).DeleteCopilotThread(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_DeleteCopilotThread_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).DeleteCopilotThread(ctx, req.(*DeleteCopilotThreadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_ClearCopilotThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearCopilotThreadsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).ClearCopilotThreads(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_ClearCopilotThreads_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).ClearCopilotThreads(ctx, req.(*ClearCopilotThreadsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_ListCopilotTurns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCopilotTurnsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).ListCopilotTurns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_ListCopilotTurns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).ListCopilotTurns(ctx, req.(*ListCopilotTurnsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_BeginCopilotTurn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BeginCopilotTurnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).BeginCopilotTurn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_BeginCopilotTurn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).BeginCopilotTurn(ctx, req.(*BeginCopilotTurnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_CompleteCopilotTurn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteCopilotTurnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).CompleteCopilotTurn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_CompleteCopilotTurn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).CompleteCopilotTurn(ctx, req.(*CompleteCopilotTurnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_GetCopilotTurn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCopilotTurnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).GetCopilotTurn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_GetCopilotTurn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).GetCopilotTurn(ctx, req.(*GetCopilotTurnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_BindCopilotSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BindCopilotSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).BindCopilotSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_BindCopilotSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).BindCopilotSession(ctx, req.(*BindCopilotSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_GetCopilotContext_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCopilotContextRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).GetCopilotContext(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_GetCopilotContext_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).GetCopilotContext(ctx, req.(*GetCopilotContextRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_RunCopilotCleanup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RunCopilotCleanupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).RunCopilotCleanup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_RunCopilotCleanup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).RunCopilotCleanup(ctx, req.(*RunCopilotCleanupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_GetCopilotRetentionPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCopilotRetentionPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).GetCopilotRetentionPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_GetCopilotRetentionPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).GetCopilotRetentionPolicy(ctx, req.(*GetCopilotRetentionPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CopilotThreadService_UpdateCopilotRetentionPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCopilotRetentionPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CopilotThreadServiceServer).UpdateCopilotRetentionPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CopilotThreadService_UpdateCopilotRetentionPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CopilotThreadServiceServer).UpdateCopilotRetentionPolicy(ctx, req.(*UpdateCopilotRetentionPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// CopilotThreadService_ServiceDesc is the grpc.ServiceDesc for CopilotThreadService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var CopilotThreadService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "forma.v1.CopilotThreadService",
+	HandlerType: (*CopilotThreadServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListCopilotThreads",
+			Handler:    _CopilotThreadService_ListCopilotThreads_Handler,
+		},
+		{
+			MethodName: "GetCopilotThread",
+			Handler:    _CopilotThreadService_GetCopilotThread_Handler,
+		},
+		{
+			MethodName: "CreateCopilotThread",
+			Handler:    _CopilotThreadService_CreateCopilotThread_Handler,
+		},
+		{
+			MethodName: "UpdateCopilotThread",
+			Handler:    _CopilotThreadService_UpdateCopilotThread_Handler,
+		},
+		{
+			MethodName: "DeleteCopilotThread",
+			Handler:    _CopilotThreadService_DeleteCopilotThread_Handler,
+		},
+		{
+			MethodName: "ClearCopilotThreads",
+			Handler:    _CopilotThreadService_ClearCopilotThreads_Handler,
+		},
+		{
+			MethodName: "ListCopilotTurns",
+			Handler:    _CopilotThreadService_ListCopilotTurns_Handler,
+		},
+		{
+			MethodName: "BeginCopilotTurn",
+			Handler:    _CopilotThreadService_BeginCopilotTurn_Handler,
+		},
+		{
+			MethodName: "CompleteCopilotTurn",
+			Handler:    _CopilotThreadService_CompleteCopilotTurn_Handler,
+		},
+		{
+			MethodName: "GetCopilotTurn",
+			Handler:    _CopilotThreadService_GetCopilotTurn_Handler,
+		},
+		{
+			MethodName: "BindCopilotSession",
+			Handler:    _CopilotThreadService_BindCopilotSession_Handler,
+		},
+		{
+			MethodName: "GetCopilotContext",
+			Handler:    _CopilotThreadService_GetCopilotContext_Handler,
+		},
+		{
+			MethodName: "RunCopilotCleanup",
+			Handler:    _CopilotThreadService_RunCopilotCleanup_Handler,
+		},
+		{
+			MethodName: "GetCopilotRetentionPolicy",
+			Handler:    _CopilotThreadService_GetCopilotRetentionPolicy_Handler,
+		},
+		{
+			MethodName: "UpdateCopilotRetentionPolicy",
+			Handler:    _CopilotThreadService_UpdateCopilotRetentionPolicy_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "forma/v1/core.proto",
+}

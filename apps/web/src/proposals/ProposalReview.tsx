@@ -11,6 +11,7 @@ interface Props {
   backLabel?: string;
   onBack?: () => void;
   onApplied: (resource: string) => void;
+  onProposalChange?: (updated: ChangeProposalType) => void;
 }
 
 const statuses = { pending: '待审批', applied: '已应用', rejected: '已驳回', approved: '已批准', rolled_back: '已回退' };
@@ -73,7 +74,9 @@ function Plan({ proposal, expired }: { proposal: ChangeProposalType; expired: bo
   );
 }
 
-export function ProposalReview({ api, initial, canApprove, backLabel, onBack, onApplied }: Props) {
+export function ProposalReview({
+  api, initial, canApprove, backLabel, onBack, onApplied, onProposalChange,
+}: Props) {
   const [proposal, setProposal] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
@@ -82,6 +85,16 @@ export function ProposalReview({ api, initial, canApprove, backLabel, onBack, on
   const { proposalId, resource, baseRevision, planHash, status, expiresAt } = proposal;
   const deadline = Date.parse(expiresAt);
   const [expired, setExpired] = useState(deadline <= Date.now());
+
+  useEffect(() => {
+    setProposal((prev) =>
+      prev.proposalId === initial.proposalId &&
+      prev.status === initial.status &&
+      prev.resultRevision === initial.resultRevision
+        ? prev
+        : initial,
+    );
+  }, [initial]);
 
   useEffect(() => {
     if (status !== 'pending') return;
@@ -121,7 +134,10 @@ export function ProposalReview({ api, initial, canApprove, backLabel, onBack, on
         updated = parsed.data;
       }
       setProposal(updated);
-      if (updated.status === 'applied' && status !== 'applied') onApplied(resource);
+      onProposalChange?.(updated);
+      if (action === 'approve' && updated.status === 'applied' && status !== 'applied') {
+        onApplied(resource);
+      }
     } catch (err) {
       // Do not replay a decision after a network error. Require an explicit status read first.
       setError((err instanceof Error ? err.message : '请求失败。') + ' 请刷新状态后再操作。');

@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "gen:json-schema": "tsx scripts/gen-json-schema.ts",
     "validate:examples": "tsx scripts/validate-examples.ts",
-    "test": "tsx --test tests/schema.test.ts"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "zod": "^3.24.2"

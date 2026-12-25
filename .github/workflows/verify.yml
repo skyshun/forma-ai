@@ -69,7 +69,7 @@ jobs:
           pg=$("${compose[@]}" port postgres 5432)
           export FORMA_TEST_ADMIN_URL="postgres://forma_admin:${POSTGRES_PASSWORD}@${pg}/forma?sslmode=disable"
           export FORMA_TEST_REDIS_ADDR=$("${compose[@]}" port redis 6379)
-          (cd services/core-engine && go test -race -count=1 ./migrations ./internal/platform ./internal/gateway ./internal/aisession ./internal/models ./internal/registry ./internal/proposal ./internal/ddl ./internal/crud)
+          (cd services/core-engine && go test -race -count=1 ./migrations ./internal/platform ./internal/gateway ./internal/adminsvc ./internal/aisession ./internal/models ./internal/registry ./internal/proposal ./internal/ddl ./internal/crud ./internal/readquery ./internal/asyncjobs)
           export FORMA_OPERATOR_EMAIL=operator@example.test
           FORMA_TEST_PASSWORD=$(openssl rand -hex 32)
           export FORMA_TEST_PASSWORD
@@ -78,3 +78,5 @@ jobs:
           export CORE_BFF_KEY=$(sed -n 's/^CORE_BFF_KEY=//p' .env)
           export CORE_AI_KEY=$(sed -n 's/^CORE_AI_KEY=//p' .env)
           (cd services/ai-orchestrator && .venv/bin/python -m pytest -q tests/core_auth_smoke.py)
+      - name: M5 permissions end-to-end acceptance (A01-A10)
+        run: pnpm run test:permissions

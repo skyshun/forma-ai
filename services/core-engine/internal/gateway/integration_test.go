@@ -94,7 +94,7 @@ func TestGatewayIntegration(t *testing.T) {
 	verify := &pb.VerifyTokenRequest{AccessToken: session.AccessToken}
 	me, err := auth.VerifyToken(caller(bff, ""), verify)
 	expect(err, codes.OK)
-	if !me.Valid || me.WorkspaceId != workspace || len(me.Roles) != 1 || me.Roles[0] != "admin" {
+	if !me.Valid || me.WorkspaceId != workspace || len(me.Roles) != 1 || me.Roles[0] != "super_admin" {
 		t.Fatal("bad principal")
 	}
 	human := caller(bff, session.AccessToken)
@@ -159,6 +159,23 @@ func TestGatewayIntegration(t *testing.T) {
 	expect(err, codes.PermissionDenied)
 	_, err = proposals.CreateProposal(agent, &pb.CreateProposalRequest{})
 	expect(err, codes.PermissionDenied)
+	// Disabling the sole active super_admin must be rejected (M5-02 anti-lockout).
+	if err = SetEnabled(ctx, db, email, false); err == nil {
+		t.Fatal("disabled the last active super_admin")
+	}
+	// Add a backup active super_admin so disabling/re-enabling `email` can be verified without lockout.
+	if _, err = admin.Exec(ctx, `
+		WITH u AS (
+			INSERT INTO forma_sys.sys_users(workspace_id,email,password_hash,display_name)
+			SELECT workspace_id,'backup-sa@example.test',password_hash,'Backup SuperAdmin'
+			FROM forma_sys.sys_users WHERE lower(email)=$1 RETURNING id
+		), r AS (
+			SELECT id FROM forma_sys.sys_roles WHERE workspace_id=$2 AND code='super_admin'
+		)
+		INSERT INTO forma_sys.sys_user_roles(workspace_id,user_id,role_id)
+		SELECT $2, u.id, r.id FROM u CROSS JOIN r`, email, workspace); err != nil {
+		t.Fatal(err)
+	}
 	if err = SetEnabled(ctx, db, email, false); err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +207,7 @@ func TestGatewayIntegration(t *testing.T) {
 		t.Fatal("committed without audit")
 	}
 	var active bool
-	if err = admin.QueryRow(ctx, "SELECT status='active' FROM forma_sys.sys_users").Scan(&active); err != nil || !active {
+	if err = admin.QueryRow(ctx, "SELECT status='active' FROM forma_sys.sys_users WHERE lower(email)=$1", email).Scan(&active); err != nil || !active {
 		t.Fatal("failed to roll back", err)
 	}
 	_, err = auth.Login(caller(bff, ""), login)

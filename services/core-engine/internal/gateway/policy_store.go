@@ -78,60 +78,84 @@ func loadPolicies(ctx context.Context, q queryable, workspaceID string, roleIDs 
 	return fields, rows, nil
 }
 
-// SetUserRoles atomically replaces a user's workspace roles and bumps auth_version,
-// immediately invalidating every previously issued human JWT and delegation token.
-func SetUserRoles(ctx context.Context, db *pgxpool.Pool, workspaceID, userID string, roleCodes []string) error {
-	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		var exists bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(
-			SELECT 1 FROM forma_sys.sys_users WHERE workspace_id=$1 AND id=$2::uuid FOR UPDATE
-		)`, workspaceID, userID).Scan(&exists); err != nil {
+func applyUserRolesTx(ctx context.Context, tx pgx.Tx, workspaceID, userID string, roleCodes []string) error {
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(
+		SELECT 1 FROM forma_sys.sys_users WHERE workspace_id=$1 AND id=$2::uuid FOR UPDATE
+	)`, workspaceID, userID).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		return status.Error(codes.NotFound, "user not found")
+	}
+	uniqueCodes := slices.Clone(roleCodes)
+	slices.Sort(uniqueCodes)
+	uniqueCodes = slices.Compact(uniqueCodes)
+
+	roleIDs := make([]string, 0, len(uniqueCodes))
+	if len(uniqueCodes) > 0 {
+		rows, err := tx.Query(ctx, `SELECT id::text FROM forma_sys.sys_roles
+			WHERE workspace_id=$1 AND code = ANY($2::text[]) FOR SHARE`, workspaceID, uniqueCodes)
+		if err != nil {
 			return err
 		}
-		if !exists {
-			return status.Error(codes.NotFound, "user not found")
+		defer rows.Close()
+		for rows.Next() {
+			var rid string
+			if err := rows.Scan(&rid); err != nil {
+				return err
+			}
+			roleIDs = append(roleIDs, rid)
 		}
-		uniqueCodes := slices.Clone(roleCodes)
-		slices.Sort(uniqueCodes)
-		uniqueCodes = slices.Compact(uniqueCodes)
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if len(roleIDs) != len(uniqueCodes) {
+			return status.Error(codes.InvalidArgument, "unknown role code")
+		}
+	}
 
-		roleIDs := make([]string, 0, len(uniqueCodes))
-		if len(uniqueCodes) > 0 {
-			rows, err := tx.Query(ctx, `SELECT id::text FROM forma_sys.sys_roles
-				WHERE workspace_id=$1 AND code = ANY($2::text[]) FOR SHARE`, workspaceID, uniqueCodes)
+	if _, err := tx.Exec(ctx, `DELETE FROM forma_sys.sys_user_roles
+		WHERE workspace_id=$1 AND user_id=$2::uuid`, workspaceID, userID); err != nil {
+		return err
+	}
+	for _, rid := range roleIDs {
+		if _, err := tx.Exec(ctx, `INSERT INTO forma_sys.sys_user_roles(workspace_id, user_id, role_id)
+			VALUES($1, $2::uuid, $3::uuid)`, workspaceID, userID, rid); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE forma_sys.sys_users
+		SET auth_version = auth_version + 1, version = version + 1, updated_at = now()
+		WHERE workspace_id=$1 AND id=$2::uuid`, workspaceID, userID); err != nil {
+		return err
+	}
+	return nil
+}
+
+// SetUserRoles atomically replaces a user's workspace roles and bumps auth_version,
+// immediately invalidating every previously issued human JWT and delegation token.
+// Enforces the workspace last-super_admin anti-lockout invariant under advisory lock.
+func SetUserRoles(ctx context.Context, db *pgxpool.Pool, workspaceID, userID string, roleCodes []string) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if err := lockWorkspaceAuth(ctx, tx, workspaceID); err != nil {
+			return err
+		}
+		totalActiveBefore, _, err := countActiveSuperAdmins(ctx, tx, workspaceID, nil)
+		if err != nil {
+			return err
+		}
+		if err := applyUserRolesTx(ctx, tx, workspaceID, userID, roleCodes); err != nil {
+			return err
+		}
+		if totalActiveBefore > 0 {
+			afterActive, _, err := countActiveSuperAdmins(ctx, tx, workspaceID, nil)
 			if err != nil {
 				return err
 			}
-			defer rows.Close()
-			for rows.Next() {
-				var rid string
-				if err := rows.Scan(&rid); err != nil {
-					return err
-				}
-				roleIDs = append(roleIDs, rid)
+			if afterActive < 1 {
+				return ErrLastSuperAdmin
 			}
-			if err := rows.Err(); err != nil {
-				return err
-			}
-			if len(roleIDs) != len(uniqueCodes) {
-				return status.Error(codes.InvalidArgument, "unknown role code")
-			}
-		}
-
-		if _, err := tx.Exec(ctx, `DELETE FROM forma_sys.sys_user_roles
-			WHERE workspace_id=$1 AND user_id=$2::uuid`, workspaceID, userID); err != nil {
-			return err
-		}
-		for _, rid := range roleIDs {
-			if _, err := tx.Exec(ctx, `INSERT INTO forma_sys.sys_user_roles(workspace_id, user_id, role_id)
-				VALUES($1, $2::uuid, $3::uuid)`, workspaceID, userID, rid); err != nil {
-				return err
-			}
-		}
-		if _, err := tx.Exec(ctx, `UPDATE forma_sys.sys_users
-			SET auth_version = auth_version + 1
-			WHERE workspace_id=$1 AND id=$2::uuid`, workspaceID, userID); err != nil {
-			return err
 		}
 		return nil
 	})

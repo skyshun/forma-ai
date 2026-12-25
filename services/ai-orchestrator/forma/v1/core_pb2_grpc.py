@@ -1480,3 +1480,1468 @@ class ModelService(object):
             timeout,
             metadata,
             _registered_method=True)
+
+
+class AdminServiceStub(object):
+    """=============================================================================
+    AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+    Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+    =============================================================================
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.ListUsers = channel.unary_unary(
+                '/forma.v1.AdminService/ListUsers',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListUsersRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListUsersResponse.FromString,
+                _registered_method=True)
+        self.CreateUser = channel.unary_unary(
+                '/forma.v1.AdminService/CreateUser',
+                request_serializer=forma_dot_v1_dot_core__pb2.CreateUserRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CreateUserResponse.FromString,
+                _registered_method=True)
+        self.UpdateUserProfile = channel.unary_unary(
+                '/forma.v1.AdminService/UpdateUserProfile',
+                request_serializer=forma_dot_v1_dot_core__pb2.UpdateUserProfileRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.UpdateUserProfileResponse.FromString,
+                _registered_method=True)
+        self.SetUserStatus = channel.unary_unary(
+                '/forma.v1.AdminService/SetUserStatus',
+                request_serializer=forma_dot_v1_dot_core__pb2.SetUserStatusRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.SetUserStatusResponse.FromString,
+                _registered_method=True)
+        self.ResetUserPassword = channel.unary_unary(
+                '/forma.v1.AdminService/ResetUserPassword',
+                request_serializer=forma_dot_v1_dot_core__pb2.ResetUserPasswordRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ResetUserPasswordResponse.FromString,
+                _registered_method=True)
+        self.AssignUserRoles = channel.unary_unary(
+                '/forma.v1.AdminService/AssignUserRoles',
+                request_serializer=forma_dot_v1_dot_core__pb2.AssignUserRolesRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.AssignUserRolesResponse.FromString,
+                _registered_method=True)
+        self.ChangePrivilegedRole = channel.unary_unary(
+                '/forma.v1.AdminService/ChangePrivilegedRole',
+                request_serializer=forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleResponse.FromString,
+                _registered_method=True)
+        self.VerifyReauth = channel.unary_unary(
+                '/forma.v1.AdminService/VerifyReauth',
+                request_serializer=forma_dot_v1_dot_core__pb2.VerifyReauthRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.VerifyReauthResponse.FromString,
+                _registered_method=True)
+        self.ListRoles = channel.unary_unary(
+                '/forma.v1.AdminService/ListRoles',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListRolesRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListRolesResponse.FromString,
+                _registered_method=True)
+        self.CreateRole = channel.unary_unary(
+                '/forma.v1.AdminService/CreateRole',
+                request_serializer=forma_dot_v1_dot_core__pb2.CreateRoleRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CreateRoleResponse.FromString,
+                _registered_method=True)
+        self.UpdateRole = channel.unary_unary(
+                '/forma.v1.AdminService/UpdateRole',
+                request_serializer=forma_dot_v1_dot_core__pb2.UpdateRoleRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.UpdateRoleResponse.FromString,
+                _registered_method=True)
+        self.DeleteRole = channel.unary_unary(
+                '/forma.v1.AdminService/DeleteRole',
+                request_serializer=forma_dot_v1_dot_core__pb2.DeleteRoleRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.DeleteRoleResponse.FromString,
+                _registered_method=True)
+        self.GetRolePolicies = channel.unary_unary(
+                '/forma.v1.AdminService/GetRolePolicies',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetRolePoliciesRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetRolePoliciesResponse.FromString,
+                _registered_method=True)
+        self.ReplaceRolePolicies = channel.unary_unary(
+                '/forma.v1.AdminService/ReplaceRolePolicies',
+                request_serializer=forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesResponse.FromString,
+                _registered_method=True)
+        self.GetPermissionCatalog = channel.unary_unary(
+                '/forma.v1.AdminService/GetPermissionCatalog',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetPermissionCatalogRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetPermissionCatalogResponse.FromString,
+                _registered_method=True)
+        self.PreviewEffectivePermissions = channel.unary_unary(
+                '/forma.v1.AdminService/PreviewEffectivePermissions',
+                request_serializer=forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsResponse.FromString,
+                _registered_method=True)
+        self.ListAuditLogs = channel.unary_unary(
+                '/forma.v1.AdminService/ListAuditLogs',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListAuditLogsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListAuditLogsResponse.FromString,
+                _registered_method=True)
+
+
+class AdminServiceServicer(object):
+    """=============================================================================
+    AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+    Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+    =============================================================================
+    """
+
+    def ListUsers(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateUser(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateUserProfile(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SetUserStatus(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ResetUserPassword(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def AssignUserRoles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ChangePrivilegedRole(self, request, context):
+        """Dedicated privileged identity RPC: super_admin only + re-auth token + confirmation binding.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def VerifyReauth(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListRoles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateRole(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateRole(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteRole(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetRolePolicies(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReplaceRolePolicies(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetPermissionCatalog(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def PreviewEffectivePermissions(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListAuditLogs(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_AdminServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'ListUsers': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListUsers,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListUsersRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListUsersResponse.SerializeToString,
+            ),
+            'CreateUser': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateUser,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CreateUserRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CreateUserResponse.SerializeToString,
+            ),
+            'UpdateUserProfile': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateUserProfile,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.UpdateUserProfileRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.UpdateUserProfileResponse.SerializeToString,
+            ),
+            'SetUserStatus': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetUserStatus,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.SetUserStatusRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.SetUserStatusResponse.SerializeToString,
+            ),
+            'ResetUserPassword': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResetUserPassword,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ResetUserPasswordRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ResetUserPasswordResponse.SerializeToString,
+            ),
+            'AssignUserRoles': grpc.unary_unary_rpc_method_handler(
+                    servicer.AssignUserRoles,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.AssignUserRolesRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.AssignUserRolesResponse.SerializeToString,
+            ),
+            'ChangePrivilegedRole': grpc.unary_unary_rpc_method_handler(
+                    servicer.ChangePrivilegedRole,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleResponse.SerializeToString,
+            ),
+            'VerifyReauth': grpc.unary_unary_rpc_method_handler(
+                    servicer.VerifyReauth,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.VerifyReauthRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.VerifyReauthResponse.SerializeToString,
+            ),
+            'ListRoles': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListRoles,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListRolesRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListRolesResponse.SerializeToString,
+            ),
+            'CreateRole': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateRole,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CreateRoleRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CreateRoleResponse.SerializeToString,
+            ),
+            'UpdateRole': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateRole,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.UpdateRoleRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.UpdateRoleResponse.SerializeToString,
+            ),
+            'DeleteRole': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteRole,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.DeleteRoleRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.DeleteRoleResponse.SerializeToString,
+            ),
+            'GetRolePolicies': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetRolePolicies,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetRolePoliciesRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetRolePoliciesResponse.SerializeToString,
+            ),
+            'ReplaceRolePolicies': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReplaceRolePolicies,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesResponse.SerializeToString,
+            ),
+            'GetPermissionCatalog': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPermissionCatalog,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetPermissionCatalogRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetPermissionCatalogResponse.SerializeToString,
+            ),
+            'PreviewEffectivePermissions': grpc.unary_unary_rpc_method_handler(
+                    servicer.PreviewEffectivePermissions,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsResponse.SerializeToString,
+            ),
+            'ListAuditLogs': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListAuditLogs,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListAuditLogsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListAuditLogsResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.AdminService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.AdminService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class AdminService(object):
+    """=============================================================================
+    AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
+    Strictly forbidden for ALL AI delegations regardless of scope or caller roles.
+    =============================================================================
+    """
+
+    @staticmethod
+    def ListUsers(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ListUsers',
+            forma_dot_v1_dot_core__pb2.ListUsersRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListUsersResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateUser(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/CreateUser',
+            forma_dot_v1_dot_core__pb2.CreateUserRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CreateUserResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateUserProfile(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/UpdateUserProfile',
+            forma_dot_v1_dot_core__pb2.UpdateUserProfileRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.UpdateUserProfileResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SetUserStatus(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/SetUserStatus',
+            forma_dot_v1_dot_core__pb2.SetUserStatusRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.SetUserStatusResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResetUserPassword(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ResetUserPassword',
+            forma_dot_v1_dot_core__pb2.ResetUserPasswordRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ResetUserPasswordResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def AssignUserRoles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/AssignUserRoles',
+            forma_dot_v1_dot_core__pb2.AssignUserRolesRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.AssignUserRolesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ChangePrivilegedRole(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ChangePrivilegedRole',
+            forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ChangePrivilegedRoleResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def VerifyReauth(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/VerifyReauth',
+            forma_dot_v1_dot_core__pb2.VerifyReauthRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.VerifyReauthResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListRoles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ListRoles',
+            forma_dot_v1_dot_core__pb2.ListRolesRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListRolesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateRole(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/CreateRole',
+            forma_dot_v1_dot_core__pb2.CreateRoleRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CreateRoleResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateRole(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/UpdateRole',
+            forma_dot_v1_dot_core__pb2.UpdateRoleRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.UpdateRoleResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteRole(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/DeleteRole',
+            forma_dot_v1_dot_core__pb2.DeleteRoleRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.DeleteRoleResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetRolePolicies(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/GetRolePolicies',
+            forma_dot_v1_dot_core__pb2.GetRolePoliciesRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetRolePoliciesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReplaceRolePolicies(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ReplaceRolePolicies',
+            forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ReplaceRolePoliciesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetPermissionCatalog(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/GetPermissionCatalog',
+            forma_dot_v1_dot_core__pb2.GetPermissionCatalogRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetPermissionCatalogResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def PreviewEffectivePermissions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/PreviewEffectivePermissions',
+            forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.PreviewEffectivePermissionsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListAuditLogs(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.AdminService/ListAuditLogs',
+            forma_dot_v1_dot_core__pb2.ListAuditLogsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListAuditLogsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class CopilotThreadServiceStub(object):
+    """=============================================================================
+    CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+    =============================================================================
+    Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+    Admins and super_admins cannot read or mutate other users' chat histories.
+    Never registered as an AI model tool and never callable with AI delegations.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.ListCopilotThreads = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/ListCopilotThreads',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListCopilotThreadsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListCopilotThreadsResponse.FromString,
+                _registered_method=True)
+        self.GetCopilotThread = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/GetCopilotThread',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetCopilotThreadRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotThreadResponse.FromString,
+                _registered_method=True)
+        self.CreateCopilotThread = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/CreateCopilotThread',
+                request_serializer=forma_dot_v1_dot_core__pb2.CreateCopilotThreadRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CreateCopilotThreadResponse.FromString,
+                _registered_method=True)
+        self.UpdateCopilotThread = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/UpdateCopilotThread',
+                request_serializer=forma_dot_v1_dot_core__pb2.UpdateCopilotThreadRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.UpdateCopilotThreadResponse.FromString,
+                _registered_method=True)
+        self.DeleteCopilotThread = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/DeleteCopilotThread',
+                request_serializer=forma_dot_v1_dot_core__pb2.DeleteCopilotThreadRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.DeleteCopilotThreadResponse.FromString,
+                _registered_method=True)
+        self.ClearCopilotThreads = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/ClearCopilotThreads',
+                request_serializer=forma_dot_v1_dot_core__pb2.ClearCopilotThreadsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ClearCopilotThreadsResponse.FromString,
+                _registered_method=True)
+        self.ListCopilotTurns = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/ListCopilotTurns',
+                request_serializer=forma_dot_v1_dot_core__pb2.ListCopilotTurnsRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ListCopilotTurnsResponse.FromString,
+                _registered_method=True)
+        self.BeginCopilotTurn = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/BeginCopilotTurn',
+                request_serializer=forma_dot_v1_dot_core__pb2.BeginCopilotTurnRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.BeginCopilotTurnResponse.FromString,
+                _registered_method=True)
+        self.CompleteCopilotTurn = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/CompleteCopilotTurn',
+                request_serializer=forma_dot_v1_dot_core__pb2.CompleteCopilotTurnRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CompleteCopilotTurnResponse.FromString,
+                _registered_method=True)
+        self.GetCopilotTurn = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/GetCopilotTurn',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetCopilotTurnRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotTurnResponse.FromString,
+                _registered_method=True)
+        self.BindCopilotSession = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/BindCopilotSession',
+                request_serializer=forma_dot_v1_dot_core__pb2.BindCopilotSessionRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.BindCopilotSessionResponse.FromString,
+                _registered_method=True)
+        self.GetCopilotContext = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/GetCopilotContext',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetCopilotContextRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotContextResponse.FromString,
+                _registered_method=True)
+        self.RunCopilotCleanup = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/RunCopilotCleanup',
+                request_serializer=forma_dot_v1_dot_core__pb2.RunCopilotCleanupRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.RunCopilotCleanupResponse.FromString,
+                _registered_method=True)
+        self.GetCopilotRetentionPolicy = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/GetCopilotRetentionPolicy',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyResponse.FromString,
+                _registered_method=True)
+        self.UpdateCopilotRetentionPolicy = channel.unary_unary(
+                '/forma.v1.CopilotThreadService/UpdateCopilotRetentionPolicy',
+                request_serializer=forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyResponse.FromString,
+                _registered_method=True)
+
+
+class CopilotThreadServiceServicer(object):
+    """=============================================================================
+    CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+    =============================================================================
+    Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+    Admins and super_admins cannot read or mutate other users' chat histories.
+    Never registered as an AI model tool and never callable with AI delegations.
+    """
+
+    def ListCopilotThreads(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetCopilotThread(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateCopilotThread(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateCopilotThread(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteCopilotThread(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ClearCopilotThreads(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListCopilotTurns(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def BeginCopilotTurn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CompleteCopilotTurn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetCopilotTurn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def BindCopilotSession(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetCopilotContext(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RunCopilotCleanup(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetCopilotRetentionPolicy(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateCopilotRetentionPolicy(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_CopilotThreadServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'ListCopilotThreads': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListCopilotThreads,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListCopilotThreadsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListCopilotThreadsResponse.SerializeToString,
+            ),
+            'GetCopilotThread': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCopilotThread,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotThreadRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetCopilotThreadResponse.SerializeToString,
+            ),
+            'CreateCopilotThread': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateCopilotThread,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CreateCopilotThreadRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CreateCopilotThreadResponse.SerializeToString,
+            ),
+            'UpdateCopilotThread': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateCopilotThread,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.UpdateCopilotThreadRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.UpdateCopilotThreadResponse.SerializeToString,
+            ),
+            'DeleteCopilotThread': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteCopilotThread,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.DeleteCopilotThreadRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.DeleteCopilotThreadResponse.SerializeToString,
+            ),
+            'ClearCopilotThreads': grpc.unary_unary_rpc_method_handler(
+                    servicer.ClearCopilotThreads,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ClearCopilotThreadsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ClearCopilotThreadsResponse.SerializeToString,
+            ),
+            'ListCopilotTurns': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListCopilotTurns,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ListCopilotTurnsRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ListCopilotTurnsResponse.SerializeToString,
+            ),
+            'BeginCopilotTurn': grpc.unary_unary_rpc_method_handler(
+                    servicer.BeginCopilotTurn,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.BeginCopilotTurnRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.BeginCopilotTurnResponse.SerializeToString,
+            ),
+            'CompleteCopilotTurn': grpc.unary_unary_rpc_method_handler(
+                    servicer.CompleteCopilotTurn,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CompleteCopilotTurnRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CompleteCopilotTurnResponse.SerializeToString,
+            ),
+            'GetCopilotTurn': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCopilotTurn,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotTurnRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetCopilotTurnResponse.SerializeToString,
+            ),
+            'BindCopilotSession': grpc.unary_unary_rpc_method_handler(
+                    servicer.BindCopilotSession,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.BindCopilotSessionRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.BindCopilotSessionResponse.SerializeToString,
+            ),
+            'GetCopilotContext': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCopilotContext,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotContextRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetCopilotContextResponse.SerializeToString,
+            ),
+            'RunCopilotCleanup': grpc.unary_unary_rpc_method_handler(
+                    servicer.RunCopilotCleanup,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.RunCopilotCleanupRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.RunCopilotCleanupResponse.SerializeToString,
+            ),
+            'GetCopilotRetentionPolicy': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetCopilotRetentionPolicy,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyResponse.SerializeToString,
+            ),
+            'UpdateCopilotRetentionPolicy': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateCopilotRetentionPolicy,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.CopilotThreadService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.CopilotThreadService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class CopilotThreadService(object):
+    """=============================================================================
+    CopilotThreadService (M6): Owner-Scoped Long-Term Copilot Threads & Turns
+    =============================================================================
+    Human BFF sessions only. Strictly isolated by (workspace_id, owner_id).
+    Admins and super_admins cannot read or mutate other users' chat histories.
+    Never registered as an AI model tool and never callable with AI delegations.
+    """
+
+    @staticmethod
+    def ListCopilotThreads(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/ListCopilotThreads',
+            forma_dot_v1_dot_core__pb2.ListCopilotThreadsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListCopilotThreadsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetCopilotThread(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/GetCopilotThread',
+            forma_dot_v1_dot_core__pb2.GetCopilotThreadRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetCopilotThreadResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateCopilotThread(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/CreateCopilotThread',
+            forma_dot_v1_dot_core__pb2.CreateCopilotThreadRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CreateCopilotThreadResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateCopilotThread(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/UpdateCopilotThread',
+            forma_dot_v1_dot_core__pb2.UpdateCopilotThreadRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.UpdateCopilotThreadResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteCopilotThread(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/DeleteCopilotThread',
+            forma_dot_v1_dot_core__pb2.DeleteCopilotThreadRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.DeleteCopilotThreadResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ClearCopilotThreads(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/ClearCopilotThreads',
+            forma_dot_v1_dot_core__pb2.ClearCopilotThreadsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ClearCopilotThreadsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListCopilotTurns(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/ListCopilotTurns',
+            forma_dot_v1_dot_core__pb2.ListCopilotTurnsRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ListCopilotTurnsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def BeginCopilotTurn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/BeginCopilotTurn',
+            forma_dot_v1_dot_core__pb2.BeginCopilotTurnRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.BeginCopilotTurnResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CompleteCopilotTurn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/CompleteCopilotTurn',
+            forma_dot_v1_dot_core__pb2.CompleteCopilotTurnRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CompleteCopilotTurnResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetCopilotTurn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/GetCopilotTurn',
+            forma_dot_v1_dot_core__pb2.GetCopilotTurnRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetCopilotTurnResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def BindCopilotSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/BindCopilotSession',
+            forma_dot_v1_dot_core__pb2.BindCopilotSessionRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.BindCopilotSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetCopilotContext(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/GetCopilotContext',
+            forma_dot_v1_dot_core__pb2.GetCopilotContextRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetCopilotContextResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RunCopilotCleanup(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/RunCopilotCleanup',
+            forma_dot_v1_dot_core__pb2.RunCopilotCleanupRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.RunCopilotCleanupResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetCopilotRetentionPolicy(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/GetCopilotRetentionPolicy',
+            forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetCopilotRetentionPolicyResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateCopilotRetentionPolicy(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.CopilotThreadService/UpdateCopilotRetentionPolicy',
+            forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.UpdateCopilotRetentionPolicyResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)

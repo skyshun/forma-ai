@@ -136,7 +136,7 @@ func TestModelIntegration(t *testing.T) {
 	if actual.Model.Id != a.Model.Id {
 		t.Fatal("default changed after failed audit")
 	}
-	_, err = admin.Exec(ctx, `UPDATE forma_sys.sys_roles SET code='reader' WHERE code='admin'`)
+	_, err = admin.Exec(ctx, `UPDATE forma_sys.sys_roles SET code='reader', permissions=ARRAY['app:customers:read'] WHERE code IN ('super_admin','admin')`)
 	check(err)
 	_, err = api.ListModels(human, &pb.ListModelsRequest{})
 	expect(err, codes.PermissionDenied)

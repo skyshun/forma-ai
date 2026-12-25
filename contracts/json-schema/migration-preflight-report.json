@@ -1,0 +1,163 @@
+{
+  "$ref": "#/definitions/MigrationPreflightReport",
+  "definitions": {
+    "MigrationPreflightReport": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "blocked"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fresh_bootstrap",
+            "legacy_upgrade",
+            "already_upgraded"
+          ]
+        },
+        "designatedSuperAdminId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activeSuperAdminCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legacyAdmins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disabled"
+                ]
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{1,48}$"
+                }
+              }
+            },
+            "required": [
+              "userId",
+              "email",
+              "status",
+              "roles"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "wildcardRoles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "roleId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{1,48}$"
+              },
+              "wildcardPermissions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 160
+                },
+                "minItems": 1
+              },
+              "coveredResources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                }
+              },
+              "memberCount": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "roleId",
+              "code",
+              "wildcardPermissions",
+              "coveredResources",
+              "memberCount"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "blockingReasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "remediationSteps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "workspaceId",
+        "checkedAt",
+        "status",
+        "mode",
+        "designatedSuperAdminId",
+        "activeSuperAdminCount",
+        "legacyAdmins",
+        "wildcardRoles",
+        "blockingReasons",
+        "remediationSteps"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

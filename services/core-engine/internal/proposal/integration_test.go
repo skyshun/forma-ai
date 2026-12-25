@@ -326,11 +326,11 @@ func (s *proposalTest) testRevokedWhileWaiting(p *pb.ProposalSummary) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	_, err = tx.Exec(s.ctx, `UPDATE forma_sys.sys_roles
-		SET permissions=array_remove(permissions,'sys:schema:approve') WHERE code='admin'`)
+		SET permissions=array_remove(permissions,'sys:schema:approve') WHERE code IN ('super_admin','admin')`)
 	s.check(err)
 	s.check(tx.Commit(s.ctx))
 	s.expect(<-done, codes.PermissionDenied)
-	s.exec(`UPDATE forma_sys.sys_roles SET permissions=array_append(permissions,'sys:schema:approve') WHERE code='admin'`)
+	s.exec(`UPDATE forma_sys.sys_roles SET permissions=array_append(permissions,'sys:schema:approve') WHERE code IN ('super_admin','admin')`)
 }
 
 func (s *proposalTest) testDecisionRace() {

@@ -67,7 +67,7 @@ type InvokeResponse struct {
 }
 
 func requireAdmin(p gateway.Principal) error {
-	if p.Service != "bff" || p.Scope != "human" || !slices.Contains(p.Roles, "admin") {
+	if p.Service != "bff" || p.Scope != "human" || (!slices.Contains(p.Roles, "admin") && !slices.Contains(p.Roles, "super_admin")) {
 		return status.Error(codes.PermissionDenied, "admin role required for plugin management")
 	}
 	return nil

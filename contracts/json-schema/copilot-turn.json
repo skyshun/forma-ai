@@ -1,0 +1,207 @@
+{
+  "$ref": "#/definitions/CopilotTurn",
+  "definitions": {
+    "CopilotTurn": {
+      "type": "object",
+      "properties": {
+        "turnId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "threadId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "turnKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "done",
+            "cancelled",
+            "error"
+          ]
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "",
+            "query",
+            "change",
+            "clarify",
+            "refuse"
+          ]
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,62}$"
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "resourceRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "userContent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "assistantContent": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "querySpec": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "resource": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "visualization": {
+                  "type": "string",
+                  "enum": [
+                    "table",
+                    "metric",
+                    "bar"
+                  ]
+                },
+                "queriedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "sensitiveFields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,62}$"
+                  },
+                  "maxItems": 64,
+                  "default": []
+                }
+              },
+              "required": [
+                "resource",
+                "revision",
+                "question",
+                "queriedAt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "errorCode": {
+          "type": "string",
+          "maxLength": 64,
+          "default": ""
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 512,
+          "default": ""
+        },
+        "redacted": {
+          "type": "boolean",
+          "default": false
+        },
+        "redactionMessage": {
+          "type": "string",
+          "maxLength": 256,
+          "default": ""
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "turnId",
+        "threadId",
+        "seq",
+        "turnKey",
+        "requestId",
+        "status",
+        "intent",
+        "resource",
+        "resourceRevision",
+        "userContent",
+        "assistantContent",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

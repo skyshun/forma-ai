@@ -114,7 +114,8 @@ func TestAsyncExportLifecycleDeliveryCrashRetryRevocationAndCleanup(t *testing.T
 			FROM forma_sys.sys_users WHERE email=$3 RETURNING id
 		), r2 AS (
 			INSERT INTO forma_sys.sys_roles(workspace_id,code,name,permissions)
-			VALUES ('default','viewer','Viewer',ARRAY['app:customers:read']) RETURNING id
+			VALUES ('default','viewer','Viewer',ARRAY['app:customers:read'])
+			ON CONFLICT (workspace_id, code) DO UPDATE SET permissions = EXCLUDED.permissions RETURNING id
 		)
 		INSERT INTO forma_sys.sys_user_roles(workspace_id,user_id,role_id)
 		SELECT 'default',u1.id,r1.id FROM u1 CROSS JOIN r1

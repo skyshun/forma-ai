@@ -23,9 +23,18 @@ func validateSemantics(s Snapshot) error {
 	return fields.validateActions(s.Action)
 }
 
+var reservedPlatformResources = map[string]bool{
+	"system": true, "admin": true, "super_admin": true, "users": true, "roles": true,
+	"permissions": true, "audit_logs": true, "models": true, "auth": true, "login": true,
+	"plugins": true, "proposals": true, "copilot": true,
+}
+
 func validateIdentifier(path, name string) error {
 	if strings.HasPrefix(name, "pg_") || strings.HasPrefix(name, "sys_") {
 		return fmt.Errorf("%s: reserved identifier", path)
+	}
+	if (path == "resource" || path == "data.resource") && reservedPlatformResources[name] {
+		return fmt.Errorf("%s: reserved platform module identifier", path)
 	}
 	return nil
 }

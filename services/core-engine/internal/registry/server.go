@@ -57,7 +57,7 @@ func (s *Server) ListResources(ctx context.Context, _ *pb.ListResourcesRequest) 
 		if err := rows.Scan(&item.Resource, &item.DisplayName, &item.Description, &item.Revision); err != nil {
 			return nil, unavailable
 		}
-		if p.Allows("app:" + item.Resource + ":read") {
+		if p.Allows("app:"+item.Resource+":read") && (!p.CanQuery() || p.Allows("app:"+item.Resource+":ai_query")) {
 			if item.Revision < 1 {
 				return nil, invalidSnapshot
 			}
@@ -76,7 +76,7 @@ func (s *Server) GetResourceSchemas(ctx context.Context, req *pb.GetResourceSche
 		return nil, status.Error(codes.Unauthenticated, "authentication required")
 	}
 	resource := req.GetResource()
-	if !p.Allows("app:" + resource + ":read") {
+	if !p.Allows("app:"+resource+":read") || (p.CanQuery() && !p.Allows("app:"+resource+":ai_query")) {
 		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
 	revision, data, err := s.load(ctx, p.WorkspaceID, resource)

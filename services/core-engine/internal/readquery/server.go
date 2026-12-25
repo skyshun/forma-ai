@@ -33,7 +33,7 @@ func New(db, readonly *pgxpool.Pool, validator *registry.Validator) *Server {
 
 func (s *Server) ExecuteReadQuery(ctx context.Context, req *pb.ExecuteReadQueryRequest) (*pb.ExecuteReadQueryResponse, error) {
 	p, ok := gateway.FromContext(ctx)
-	if !ok || !p.CanQuery() || !p.Allows("app:"+req.Resource+":read") {
+	if !ok || !p.CanQuery() || !p.Allows("app:"+req.Resource+":read") || !p.Allows("app:"+req.Resource+":ai_query") {
 		return nil, status.Error(codes.PermissionDenied, "query access denied")
 	}
 	var sessionUUID pgtype.UUID
@@ -62,7 +62,7 @@ func (s *Server) ExecuteReadQuery(ctx context.Context, req *pb.ExecuteReadQueryR
 		if err != nil {
 			return err
 		}
-		if !current.CanQuery() || !current.Allows("app:"+req.Resource+":read") {
+		if !current.CanQuery() || !current.Allows("app:"+req.Resource+":read") || !current.Allows("app:"+req.Resource+":ai_query") {
 			return status.Error(codes.PermissionDenied, "query access denied")
 		}
 		var matches bool

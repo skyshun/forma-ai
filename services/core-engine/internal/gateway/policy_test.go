@@ -165,7 +165,7 @@ func TestQueryDelegation(t *testing.T) {
 	if !readerHuman.authorize(issue) {
 		t.Fatal("human reader should be able to issue query delegation")
 	}
-	querier := Principal{Service: ai, Scope: "query", Permissions: []string{"app:customers:read"}}
+	querier := Principal{Service: ai, Scope: "query", Permissions: []string{"app:customers:read", "app:customers:ai_query"}}
 	for _, req := range []any{
 		&pb.GetSessionRequest{}, &pb.ListResourcesRequest{}, &pb.GetResourceSchemasRequest{Resource: "customers"},
 		&pb.ResolveModelRequest{}, &pb.ExecuteReadQueryRequest{Resource: "customers"},
@@ -173,6 +173,15 @@ func TestQueryDelegation(t *testing.T) {
 		if !querier.authorize(req) {
 			t.Fatalf("query delegation denied for %T", req)
 		}
+	}
+	// M5-04 A05: page read without ai_query denies ExecuteReadQuery; ai_query without read also denies!
+	pageOnly := Principal{Service: ai, Scope: "query", Permissions: []string{"app:customers:read"}}
+	aiOnly := Principal{Service: ai, Scope: "query", Permissions: []string{"app:customers:ai_query"}}
+	if pageOnly.authorize(&pb.ExecuteReadQueryRequest{Resource: "customers"}) {
+		t.Fatal("ExecuteReadQuery must be denied without app:customers:ai_query")
+	}
+	if aiOnly.authorize(&pb.ExecuteReadQueryRequest{Resource: "customers"}) {
+		t.Fatal("ExecuteReadQuery must be denied without app:customers:read")
 	}
 	if querier.authorize(&pb.ExecuteReadQueryRequest{Resource: "orders"}) ||
 		querier.authorize(&pb.ExecuteReadQueryRequest{Resource: "sys_users"}) ||

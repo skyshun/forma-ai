@@ -1,22 +1,60 @@
-import { ChangeProposalSchema, SafeIdentifierSchema, type ChangeProposalType } from '@forma-ai/schema';
+import { createHash } from 'node:crypto';
+import {
+  ChangeProposalSchema,
+  CopilotRetentionPolicySchema,
+  SafeIdentifierSchema,
+  UpdateCopilotThreadInput,
+  type ChangeProposalType,
+  type CopilotThread,
+  type CopilotTurn,
+} from '@forma-ai/schema';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import {
   AuthServiceService as auth,
+  CopilotThreadServiceService as copilotThreads,
   ProposalServiceService as proposals,
+  type CopilotThread as ProtoCopilotThread,
+  type CopilotTurn as ProtoCopilotTurn,
 } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, invalid, parse } from './http.js';
 
 const sessionIdSchema = z.string().uuid();
 const turnKeySchema = z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/);
 const sessionPath = z.object({ sessionId: sessionIdSchema }).strict();
+const threadPath = z.object({ threadId: sessionIdSchema }).strict();
+const threadTurnPath = z.object({ threadId: sessionIdSchema, turnKey: turnKeySchema }).strict();
 const turnPath = z.object({ sessionId: sessionIdSchema, turnKey: turnKeySchema }).strict();
 const emptyBody = z.object({}).strict();
+const clearThreadsBody = z.object({
+  confirm: z.literal(true),
+  status: z.enum(['active', 'archived', '']).optional().default(''),
+}).strict();
+const listThreadsQuery = z.object({
+  status: z.enum(['active', 'archived']).optional().default('active'),
+  cursor: z.string().max(256).optional().default(''),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+  q: z.string().trim().max(120).optional().default(''),
+}).strict();
+const listTurnsQuery = z.object({
+  beforeSeq: z.coerce.number().int().min(0).optional().default(0),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+}).strict();
 
+type HistoryItem = {
+  role: 'user' | 'assistant';
+  content: string;
+  intent?: 'query' | 'change' | 'clarify' | 'refuse' | '';
+  resource?: string;
+};
+
+// M6-04: Client-supplied history is strictly rejected by .strict() — server rebuilds context from Core only.
 const messageBody = z.object({
   question: z.string().trim().min(1).max(2000),
   expectedSeq: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   targetResource: SafeIdentifierSchema.or(z.literal('')).optional().default(''),
+  threadId: sessionIdSchema.or(z.literal('')).optional(),
+  ephemeral: z.boolean().optional().default(false),
 }).strict();
 
 const aiSessionSchema = z.object({
@@ -111,7 +149,7 @@ export type CopilotSessionSummary = {
 };
 
 type SseEvent = {
-  event: 'meta' | 'status' | 'session' | 'text' | 'answer' | 'proposal' | 'error' | 'done';
+  event: 'meta' | 'status' | 'session' | 'thread' | 'text' | 'answer' | 'proposal' | 'error' | 'done';
   data: unknown;
 };
 
@@ -119,11 +157,13 @@ type TurnRecord = {
   turnKey: string;
   userId: string;
   sessionId: string;
+  threadId?: string;
   fingerprint: string;
   status: 'running' | 'done' | 'cancelled' | 'error';
   createdAt: number;
   events: SseEvent[];
   session?: CopilotSessionSummary;
+  thread?: CopilotThread;
   proposalId?: string;
   proposal?: ChangeProposalType;
   controller: AbortController;
@@ -133,6 +173,67 @@ type TurnRecord = {
 const MAX_TURNS = 256;
 const TURN_TTL_MS = 15 * 60_000;
 const encoder = new TextEncoder();
+
+function sha256Hex(raw: string): string {
+  return createHash('sha256').update(raw, 'utf8').digest('hex');
+}
+
+function toThread(raw: ProtoCopilotThread): CopilotThread {
+  return {
+    threadId: raw.threadId,
+    title: raw.title,
+    titleSource: raw.titleSource === 'manual' ? 'manual' : 'auto',
+    status: raw.status === 'archived' ? 'archived' : raw.status === 'deleted' ? 'deleted' : 'active',
+    pinned: raw.pinned,
+    pinnedAt: raw.pinnedAt || null,
+    archivedAt: raw.archivedAt || null,
+    expiresAt: raw.expiresAt,
+    lastActiveAt: raw.lastActiveAt,
+    lastResource: raw.lastResource,
+    currentSessionId: raw.currentSessionId || '',
+    version: raw.version,
+    messageCount: raw.messageCount,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    redacted: raw.redacted,
+  };
+}
+
+function safeParseJsonBytes(bytes?: Uint8Array): unknown {
+  if (!bytes || bytes.length === 0) return null;
+  try {
+    return JSON.parse(Buffer.from(bytes).toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function toTurn(raw: ProtoCopilotTurn): CopilotTurn {
+  const querySpec = safeParseJsonBytes(raw.querySpecJson);
+  return {
+    turnId: raw.turnId,
+    threadId: raw.threadId,
+    seq: Number(raw.seq),
+    turnKey: raw.turnKey,
+    requestId: raw.requestId,
+    sessionId: raw.sessionId || '',
+    status: (raw.status as CopilotTurn['status']) || 'done',
+    intent: (raw.intent as CopilotTurn['intent']) || '',
+    resource: raw.resource,
+    resourceRevision: raw.resourceRevision,
+    userContent: raw.userContent,
+    assistantContent: raw.assistantContent,
+    querySpec: querySpec && typeof querySpec === 'object' ? (querySpec as CopilotTurn['querySpec']) : null,
+    proposalId: raw.proposalId || '',
+    errorCode: raw.errorCode || '',
+    errorMessage: raw.errorMessage || '',
+    redacted: raw.redacted,
+    redactionMessage: raw.redactionMessage || '',
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    completedAt: raw.completedAt || null,
+  };
+}
 
 function toSession(raw: z.output<typeof aiSessionSchema>): CopilotSessionSummary {
   return {
@@ -248,7 +349,218 @@ function mapStreamError(err: unknown): { code: string; message: string; retryabl
 
 export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number) {
   const turns = new Map<string, TurnRecord>();
-  const sseTimeout = timeoutMs < 30_000 ? timeoutMs : 65_000;
+  const sseTimeout = timeoutMs < 30_000 ? timeoutMs : 105_000;
+
+  function abortThreadTurns(userId: string, threadId?: string) {
+    for (const item of turns.values()) {
+      if (item.userId !== userId) continue;
+      if (threadId && item.threadId !== threadId) continue;
+      if (item.status === 'running') {
+        item.controller.abort();
+      }
+    }
+  }
+
+  async function fetchAuthoritativeProposal(c: Context<Env>, proposalId: string): Promise<ChangeProposalType | null> {
+    if (!proposalId) return null;
+    try {
+      const latest = await call(c, proposals.getProposal, { proposalId });
+      if (!latest.proposal) return null;
+      return ChangeProposalSchema.parse(decodeJson(latest.proposal.proposalJson));
+    } catch {
+      return null;
+    }
+  }
+
+  // --- M6 Owner-scoped long-term thread management (human BFF session only, no-store) ---
+  app.get('/api/copilot/threads', async (c) => {
+    const q = parse(listThreadsQuery, c.req.query());
+    const res = await call(c, copilotThreads.listCopilotThreads, {
+      status: q.status,
+      cursor: q.cursor,
+      limit: q.limit,
+      query: q.q,
+    });
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      threads: (res.threads ?? []).map(toThread),
+      nextCursor: res.nextCursor || '',
+    });
+  });
+
+  app.get('/api/copilot/threads/:threadId', async (c) => {
+    const { threadId } = parse(threadPath, c.req.param());
+    const res = await call(c, copilotThreads.getCopilotThread, { threadId });
+    if (!res.thread) throw new ApiError(404, 'NOT_FOUND', '会话不存在或已删除');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ thread: toThread(res.thread) });
+  });
+
+  app.patch('/api/copilot/threads/:threadId', async (c) => {
+    const { threadId } = parse(threadPath, c.req.param());
+    const input = parse(UpdateCopilotThreadInput, await body(c));
+    const res = await call(c, copilotThreads.updateCopilotThread, {
+      threadId,
+      expectedVersion: input.expectedVersion,
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+    });
+    if (!res.thread) throw new ApiError(404, 'NOT_FOUND', '会话不存在或已删除');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ thread: toThread(res.thread) });
+  });
+
+  app.delete('/api/copilot/threads/:threadId', async (c) => {
+    const { threadId } = parse(threadPath, c.req.param());
+    const userId = await resolveUser(c);
+    const res = await call(c, copilotThreads.deleteCopilotThread, { threadId });
+    abortThreadTurns(userId, threadId);
+    c.header('Cache-Control', 'no-store');
+    return c.json({ deleted: res.deleted, closedSessionId: res.closedSessionId || '' });
+  });
+
+  app.delete('/api/copilot/threads', async (c) => {
+    const input = parse(clearThreadsBody, await body(c));
+    const userId = await resolveUser(c);
+    const res = await call(c, copilotThreads.clearCopilotThreads, { status: input.status });
+    abortThreadTurns(userId);
+    c.header('Cache-Control', 'no-store');
+    return c.json({ deletedCount: res.deletedCount });
+  });
+
+  app.get('/api/copilot/threads/:threadId/messages', async (c) => {
+    const { threadId } = parse(threadPath, c.req.param());
+    const q = parse(listTurnsQuery, c.req.query());
+    const res = await call(c, copilotThreads.listCopilotTurns, {
+      threadId,
+      beforeSeq: String(q.beforeSeq),
+      limit: q.limit,
+    });
+    if (!res.thread) throw new ApiError(404, 'NOT_FOUND', '会话不存在或已删除');
+    const mappedTurns = await Promise.all(
+      (res.turns ?? []).map(async (rawTurn) => {
+        const turn = toTurn(rawTurn);
+        const proposal = !turn.redacted && turn.proposalId
+          ? await fetchAuthoritativeProposal(c, turn.proposalId)
+          : null;
+        return { ...turn, proposal };
+      }),
+    );
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      thread: toThread(res.thread),
+      turns: mappedTurns,
+      hasMore: res.hasMore,
+      oldestSeq: Number(res.oldestSeq),
+    });
+  });
+
+  app.post('/api/copilot/threads/:threadId/sessions', async (c) => {
+    const { threadId } = parse(threadPath, c.req.param());
+    parse(emptyBody, await body(c));
+    // Verify thread exists & belongs to caller before creating a fresh 24h execution session.
+    const existing = await call(c, copilotThreads.getCopilotThread, { threadId });
+    if (!existing.thread || existing.thread.status !== 'active') {
+      throw new ApiError(404, 'NOT_FOUND', '会话不存在或不可续聊');
+    }
+    const token = await issueScope(c, 'route');
+    const created = await callAiJson(
+      aiUrl, '/internal/ai/sessions', token, c.get('requestId'), c.get('signal'), aiSessionSchema,
+    );
+    const bound = await call(c, copilotThreads.bindCopilotSession, {
+      threadId,
+      sessionId: created.session_id,
+    });
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      session: toSession(created),
+      thread: bound.thread ? toThread(bound.thread) : toThread(existing.thread),
+    }, 201);
+  });
+
+  app.get('/api/copilot/threads/:threadId/turns/:turnKey', async (c) => {
+    const { threadId, turnKey } = parse(threadTurnPath, c.req.param());
+    const userId = await resolveUser(c);
+    // Prefer live in-memory record if still running in this process, otherwise recover from Core DB.
+    for (const item of turns.values()) {
+      if (item.userId === userId && item.threadId === threadId && item.turnKey === turnKey) {
+        const proposal = item.proposalId
+          ? (await fetchAuthoritativeProposal(c, item.proposalId)) ?? item.proposal ?? null
+          : item.proposal ?? null;
+        c.header('Cache-Control', 'no-store');
+        return c.json({
+          turnKey: item.turnKey,
+          sessionId: item.sessionId,
+          threadId,
+          status: item.status,
+          session: item.session ?? null,
+          thread: item.thread ?? null,
+          proposalId: item.proposalId ?? null,
+          proposal,
+          events: item.events,
+        });
+      }
+    }
+    const stored = await call(c, copilotThreads.getCopilotTurn, { threadId, turnKey });
+    if (!stored.turn) throw new ApiError(404, 'NOT_FOUND', '未找到该轮对话记录');
+    const turn = toTurn(stored.turn);
+    const proposal = !turn.redacted && turn.proposalId
+      ? await fetchAuthoritativeProposal(c, turn.proposalId)
+      : null;
+    const rawEvents = safeParseJsonBytes(stored.turn.eventsJson);
+    const events = !turn.redacted && Array.isArray(rawEvents) ? rawEvents : [];
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      turnKey: turn.turnKey,
+      sessionId: turn.sessionId || '',
+      threadId: turn.threadId,
+      status: turn.status,
+      session: null,
+      thread: stored.thread ? toThread(stored.thread) : null,
+      proposalId: turn.proposalId || null,
+      proposal,
+      events,
+      turn,
+    });
+  });
+
+  app.get('/api/copilot/retention-policy', async (c) => {
+    const res = await call(c, copilotThreads.getCopilotRetentionPolicy, {});
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      policy: res.policy
+        ? {
+            normalRetentionDays: res.policy.normalRetentionDays,
+            archiveRetentionDays: res.policy.archiveRetentionDays,
+            enterpriseMaxDays: res.policy.enterpriseMaxDays,
+            executionSessionTtlHours: res.policy.executionSessionTtlHours,
+            updatedAt: res.policy.updatedAt || null,
+          }
+        : { normalRetentionDays: 90, archiveRetentionDays: 180, enterpriseMaxDays: 365, executionSessionTtlHours: 24, updatedAt: null },
+    });
+  });
+
+  app.put('/api/copilot/retention-policy', async (c) => {
+    const input = parse(CopilotRetentionPolicySchema, await body(c));
+    const res = await call(c, copilotThreads.updateCopilotRetentionPolicy, {
+      normalRetentionDays: input.normalRetentionDays,
+      archiveRetentionDays: input.archiveRetentionDays,
+      enterpriseMaxDays: input.enterpriseMaxDays,
+    });
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      policy: res.policy
+        ? {
+            normalRetentionDays: res.policy.normalRetentionDays,
+            archiveRetentionDays: res.policy.archiveRetentionDays,
+            enterpriseMaxDays: res.policy.enterpriseMaxDays,
+            executionSessionTtlHours: res.policy.executionSessionTtlHours,
+            updatedAt: res.policy.updatedAt || null,
+          }
+        : input,
+    });
+  });
 
   app.post('/api/copilot/sessions', async (c) => {
     parse(emptyBody, await body(c));
@@ -286,25 +598,48 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
     const key = `${userId}:${sessionId}:${turnKey}`;
     const turn = turns.get(key);
     if (!turn) {
+      const threadIdParam = c.req.query('threadId');
+      if (threadIdParam && sessionIdSchema.safeParse(threadIdParam).success) {
+        const stored = await call(c, copilotThreads.getCopilotTurn, { threadId: threadIdParam, turnKey });
+        if (stored.turn) {
+          const mapped = toTurn(stored.turn);
+          const proposal = !mapped.redacted && mapped.proposalId
+            ? await fetchAuthoritativeProposal(c, mapped.proposalId)
+            : null;
+          const rawEvents = safeParseJsonBytes(stored.turn.eventsJson);
+          c.header('Cache-Control', 'no-store');
+          return c.json({
+            turnKey: mapped.turnKey,
+            sessionId: mapped.sessionId || sessionId,
+            threadId: mapped.threadId,
+            status: mapped.status,
+            session: null,
+            thread: stored.thread ? toThread(stored.thread) : null,
+            proposalId: mapped.proposalId || null,
+            proposal,
+            events: !mapped.redacted && Array.isArray(rawEvents) ? rawEvents : [],
+            turn: mapped,
+          });
+        }
+      }
       throw new ApiError(404, 'NOT_FOUND', '未找到该轮对话记录');
     }
     let proposal = turn.proposal;
     if (turn.proposalId) {
-      try {
-        const latest = await call(c, proposals.getProposal, { proposalId: turn.proposalId });
-        if (latest.proposal) {
-          proposal = ChangeProposalSchema.parse(decodeJson(latest.proposal.proposalJson));
-          turn.proposal = proposal;
-        }
-      } catch {
-        // Return the last verified proposal snapshot if Core is transiently unavailable.
+      const latest = await fetchAuthoritativeProposal(c, turn.proposalId);
+      if (latest) {
+        proposal = latest;
+        turn.proposal = proposal;
       }
     }
+    c.header('Cache-Control', 'no-store');
     return c.json({
       turnKey: turn.turnKey,
       sessionId: turn.sessionId,
+      threadId: turn.threadId ?? null,
       status: turn.status,
       session: turn.session ?? null,
+      thread: turn.thread ?? null,
       proposalId: turn.proposalId ?? null,
       proposal: proposal ?? null,
       events: turn.events,
@@ -336,29 +671,99 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
 
     pruneTurns(turns);
     const key = `${userId}:${sessionId}:${rawKey}`;
-    const fingerprint = JSON.stringify([input.question, input.expectedSeq, input.targetResource]);
+    const fingerprint = JSON.stringify([input.question, input.expectedSeq, input.targetResource, input.threadId ?? '']);
+    const fingerprintHash = sha256Hex(fingerprint);
+    const persistThread = input.threadId !== undefined && !input.ephemeral;
     let turn = turns.get(key);
     let started = false;
+    let persistedThread: CopilotThread | undefined;
+    let persistedReplayTurn: ProtoCopilotTurn | undefined;
 
     if (turn) {
       if (turn.fingerprint !== fingerprint) {
         throw new ApiError(409, 'ALREADY_EXISTS', '重复的请求幂等键对应了不同的对话内容');
       }
     } else {
+      if (persistThread) {
+        const begun = await call(c, copilotThreads.beginCopilotTurn, {
+          threadId: input.threadId ?? '',
+          turnKey: rawKey,
+          fingerprint: fingerprintHash,
+          userContent: input.question,
+          sessionId,
+          initialTitle: '',
+        });
+        if (begun.thread) persistedThread = toThread(begun.thread);
+        if (begun.deduplicated && begun.turn) {
+          persistedReplayTurn = begun.turn;
+        }
+      }
       const controller = new AbortController();
       turn = {
         turnKey: rawKey,
         userId,
         sessionId,
+        threadId: persistedThread?.threadId,
         fingerprint,
-        status: 'running',
+        status: persistedReplayTurn
+          ? (persistedReplayTurn.status as TurnRecord['status'])
+          : 'running',
         createdAt: Date.now(),
         events: [],
+        thread: persistedThread,
+        proposalId: persistedReplayTurn?.proposalId || undefined,
         controller,
         listeners: new Set(),
       };
+      if (persistedReplayTurn) {
+        const mapped = toTurn(persistedReplayTurn);
+        if (persistedThread) {
+          turn.events.push({ event: 'thread', data: persistedThread });
+        }
+        if (mapped.status === 'running') {
+          // Cross-process restart with in-flight unknown outcome: do NOT re-invoke LLM (H05).
+          turn.status = 'error';
+          turn.events.push({
+            event: 'error',
+            data: {
+              code: 'RESULT_UNKNOWN',
+              message: '服务重启导致该轮状态待确认，请核对历史记录或刷新提案状态，系统未重复提交。',
+              retryable: false,
+              ...(mapped.proposalId ? { proposalId: mapped.proposalId } : {}),
+            },
+          });
+          turn.events.push({ event: 'done', data: { turnKey: rawKey, status: 'error', session: null, thread: persistedThread ?? null } });
+        } else {
+          const savedEvents = !mapped.redacted ? safeParseJsonBytes(persistedReplayTurn.eventsJson) : null;
+          if (Array.isArray(savedEvents) && savedEvents.length > 0) {
+            for (const ev of savedEvents) {
+              if (ev && typeof ev === 'object' && 'event' in ev && 'data' in ev) {
+                turn.events.push(ev as SseEvent);
+              }
+            }
+          } else {
+            turn.events.push({
+              event: 'text',
+              data: {
+                intent: mapped.intent || 'clarify',
+                message: mapped.redacted ? mapped.redactionMessage : mapped.assistantContent,
+                resource: mapped.resource,
+                revision: mapped.resourceRevision,
+              },
+            });
+            turn.events.push({ event: 'done', data: { turnKey: rawKey, status: mapped.status, session: null, thread: persistedThread ?? null } });
+          }
+          if (!mapped.redacted && mapped.proposalId) {
+            const liveProposal = await fetchAuthoritativeProposal(c, mapped.proposalId);
+            if (liveProposal) {
+              turn.proposal = liveProposal;
+            }
+          }
+        }
+      } else {
+        started = true;
+      }
       turns.set(key, turn);
-      started = true;
     }
 
     const activeTurn = turn;
@@ -372,10 +777,83 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
       c.set('deadline', Math.max(prevDeadline, Date.now() + sseTimeout));
       c.set('signal', pipelineSignal);
 
-      void (async () => {
-        emit(activeTurn, { event: 'meta', data: { turnKey: rawKey, requestId, sessionId } });
+      const persistCompletion = async (payload: {
+        status: 'done' | 'cancelled' | 'error';
+        intent?: string;
+        resource?: string;
+        resourceRevision?: number;
+        assistantContent?: string;
+        querySpec?: unknown;
+        proposalId?: string;
+        errorCode?: string;
+        errorMessage?: string;
+        sensitivityFlags?: unknown;
+        autoTitle?: string;
+      }) => {
+        if (!persistThread || !activeTurn.threadId) return;
         try {
-          emit(activeTurn, { event: 'status', data: { step: 'routing', label: '正在识别意图与授权目录…' } });
+          // Persist sanitized events (omit raw ChatBI data rows from persisted SSE log).
+          const safeEvents = activeTurn.events.filter((ev) => ev.event !== 'answer');
+          const res = await call(c, copilotThreads.completeCopilotTurn, {
+            threadId: activeTurn.threadId,
+            turnKey: rawKey,
+            status: payload.status,
+            intent: payload.intent ?? '',
+            resource: payload.resource ?? '',
+            resourceRevision: payload.resourceRevision ?? 0,
+            assistantContent: payload.assistantContent ?? '',
+            querySpecJson: payload.querySpec ? Buffer.from(JSON.stringify(payload.querySpec)) : new Uint8Array(),
+            proposalId: payload.proposalId ?? '',
+            errorCode: payload.errorCode ?? '',
+            errorMessage: payload.errorMessage ?? '',
+            sensitivityFlagsJson: payload.sensitivityFlags
+              ? Buffer.from(JSON.stringify(payload.sensitivityFlags))
+              : new Uint8Array(),
+            eventsJson: Buffer.from(JSON.stringify(safeEvents)),
+            autoTitle: payload.autoTitle ?? '',
+          });
+          if (res.thread) {
+            activeTurn.thread = toThread(res.thread);
+            emit(activeTurn, { event: 'thread', data: activeTurn.thread });
+          }
+        } catch {
+          // Thread may have been deleted while generating; do not resurrect deleted content.
+        }
+      };
+
+      void (async () => {
+        emit(activeTurn, {
+          event: 'meta',
+          data: { turnKey: rawKey, requestId, sessionId, ...(activeTurn.threadId ? { threadId: activeTurn.threadId } : {}) },
+        });
+        if (activeTurn.thread) {
+          emit(activeTurn, { event: 'thread', data: activeTurn.thread });
+        }
+
+        // M6-04 / M6-05 / M6-08: Rebuild conversation context + grounded summary strictly from Core.
+        let priorHistory: HistoryItem[] = [];
+        let contextSummary = '';
+        if (persistThread && activeTurn.threadId) {
+          try {
+            const ctxRes = await call(c, copilotThreads.getCopilotContext, {
+              threadId: activeTurn.threadId,
+              maxMessages: 12,
+            });
+            priorHistory = (ctxRes.messages ?? []).map((m) => ({
+              role: m.role === 'assistant' ? 'assistant' : 'user',
+              content: m.content,
+              intent: (m.intent as HistoryItem['intent']) || '',
+              resource: m.resource || '',
+            }));
+            contextSummary = (ctxRes.summaryText ?? '').trim();
+          } catch {
+            priorHistory = [];
+            contextSummary = '';
+          }
+        }
+
+        try {
+          emit(activeTurn, { event: 'status', data: { step: 'routing', label: '正在结合系统全局信息与上下文理解意图…' } });
           const routeToken = await issueScope(c, 'route');
           const routed = await callAiJson(
             aiUrl,
@@ -384,7 +862,12 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
             requestId,
             pipelineSignal,
             aiRouteSchema,
-            { question: input.question, expected_seq: input.expectedSeq },
+            {
+              question: input.question,
+              expected_seq: input.expectedSeq,
+              ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+              ...(contextSummary ? { context_summary: contextSummary } : {}),
+            },
           );
           activeTurn.session = toSession(routed.session);
           emit(activeTurn, { event: 'session', data: activeTurn.session });
@@ -395,7 +878,16 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               data: { intent: routed.intent, message: routed.message, resource: routed.resource, revision: routed.revision },
             });
             activeTurn.status = 'done';
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session } });
+            await persistCompletion({
+              status: 'done',
+              intent: routed.intent,
+              resource: routed.resource,
+              resourceRevision: routed.revision,
+              assistantContent: routed.message,
+              sensitivityFlags: { resource: routed.resource, fields: [], containsSensitiveQuery: false },
+              autoTitle: routed.intent === 'refuse' ? '' : input.question,
+            });
+            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
@@ -414,6 +906,8 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
                 resource: routed.resource,
                 expected_revision: routed.revision,
                 expected_seq: activeTurn.session.lastSeq,
+                ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+                ...(contextSummary ? { context_summary: contextSummary } : {}),
               },
             );
             if (answered.intent === 'clarify') {
@@ -421,15 +915,50 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
                 event: 'text',
                 data: { intent: 'clarify', message: answered.message, resource: answered.resource, revision: answered.revision },
               });
+              activeTurn.status = 'done';
+              await persistCompletion({
+                status: 'done',
+                intent: 'clarify',
+                resource: answered.resource,
+                resourceRevision: answered.revision,
+                assistantContent: answered.message,
+                sensitivityFlags: { resource: answered.resource, fields: [], containsSensitiveQuery: false },
+                autoTitle: input.question,
+              });
             } else {
+              const queriedFields = answered.table.columns
+                .map((col) => col.key)
+                .filter((k) => /^[a-z][a-z0-9_]{1,62}$/.test(k));
               emit(activeTurn, {
                 event: 'text',
                 data: { intent: 'query', message: answered.summary, resource: answered.resource, revision: answered.revision },
               });
               emit(activeTurn, { event: 'answer', data: answered });
+              activeTurn.status = 'done';
+              // M6 Section 3.2 #3: persist controlled query spec & timestamp instead of raw rows.
+              await persistCompletion({
+                status: 'done',
+                intent: 'query',
+                resource: answered.resource,
+                resourceRevision: answered.revision,
+                assistantContent: answered.summary,
+                querySpec: {
+                  resource: answered.resource,
+                  revision: answered.revision,
+                  question: input.question,
+                  visualization: answered.visualization,
+                  queriedAt: new Date().toISOString(),
+                  sensitiveFields: queriedFields,
+                },
+                sensitivityFlags: {
+                  resource: answered.resource,
+                  fields: queriedFields,
+                  containsSensitiveQuery: true,
+                },
+                autoTitle: input.question,
+              });
             }
-            activeTurn.status = 'done';
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session } });
+            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
@@ -448,6 +977,8 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               resource: routed.resource || input.targetResource,
               base_revision: routed.revision,
               expected_seq: activeTurn.session.lastSeq,
+              ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+              ...(contextSummary ? { context_summary: contextSummary } : {}),
             },
           );
           if (generated.intent === 'clarify') {
@@ -456,7 +987,16 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               data: { intent: 'clarify', message: generated.message, resource: routed.resource, revision: routed.revision },
             });
             activeTurn.status = 'done';
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session } });
+            await persistCompletion({
+              status: 'done',
+              intent: 'clarify',
+              resource: routed.resource,
+              resourceRevision: routed.revision,
+              assistantContent: generated.message,
+              sensitivityFlags: { resource: routed.resource, fields: [], containsSensitiveQuery: false },
+              autoTitle: input.question,
+            });
+            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
@@ -476,7 +1016,17 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
           });
           emit(activeTurn, { event: 'proposal', data: trusted });
           activeTurn.status = 'done';
-          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session } });
+          await persistCompletion({
+            status: 'done',
+            intent: 'change',
+            resource: trusted.resource,
+            resourceRevision: trusted.baseRevision,
+            assistantContent: `${generated.message}（${trusted.impact}）`,
+            proposalId: trusted.proposalId,
+            sensitivityFlags: { resource: trusted.resource, fields: [], containsSensitiveQuery: false },
+            autoTitle: input.question,
+          });
+          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
         } catch (err) {
           if (activeTurn.controller.signal.aborted) {
             activeTurn.status = 'cancelled';
@@ -484,7 +1034,13 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               event: 'error',
               data: { code: 'CANCELLED', message: '请求已取消', retryable: false, proposalId: activeTurn.proposalId },
             });
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'cancelled', session: activeTurn.session } });
+            await persistCompletion({
+              status: 'cancelled',
+              errorCode: 'CANCELLED',
+              errorMessage: '请求已取消',
+              proposalId: activeTurn.proposalId,
+            });
+            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'cancelled', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
           const mapped = pipelineSignal.aborted
@@ -495,7 +1051,13 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
             event: 'error',
             data: { ...mapped, ...(activeTurn.proposalId ? { proposalId: activeTurn.proposalId } : {}) },
           });
-          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'error', session: activeTurn.session } });
+          await persistCompletion({
+            status: 'error',
+            errorCode: mapped.code,
+            errorMessage: mapped.message,
+            proposalId: activeTurn.proposalId,
+          });
+          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'error', session: activeTurn.session, thread: activeTurn.thread ?? null } });
         }
       })();
     }

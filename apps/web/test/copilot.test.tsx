@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createElement } from 'react';
 import type { Api, RequestOptions } from '../src/api.js';
 import { CopilotPanel } from '../src/copilot/CopilotPanel.js';
+import { groupThreadsByDate } from '../src/copilot/threads.js';
 
 afterEach(cleanup);
 
@@ -242,4 +243,225 @@ test('Copilot recovers trusted proposal after SSE disconnect without re-submitti
     assert.equal(abortedUpstream, true);
     assert.equal(cancelCalled, true);
   });
+});
+
+test('M6-03/05/06 Copilot server-backed threads: single thread visible, legacy cache cleaned, redacted & re-query turns, proposal refresh never jumps', async () => {
+  const THREAD_ID = '33333333-3333-4333-8333-333333333333';
+  const NOW = new Date().toISOString();
+  // Seed legacy browser cache + unrelated app key to verify H10 safe selective cleanup.
+  window.localStorage.setItem('forma.copilot.threads.v1:default:u1', JSON.stringify({ threads: [{ title: '旧缓存' }] }));
+  window.localStorage.setItem('unrelated.app.preference', 'keep-me');
+
+  const applied: string[] = [];
+  const sentBodies: unknown[] = [];
+  let approved = true;
+
+  const threadSummary = {
+    threadId: THREAD_ID,
+    title: '客户表导出按钮',
+    titleSource: 'auto' as const,
+    status: 'active' as const,
+    pinned: false,
+    pinnedAt: null,
+    archivedAt: null,
+    expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    lastActiveAt: NOW,
+    lastResource: 'customers',
+    currentSessionId: '',
+    version: 1,
+    messageCount: 3,
+    createdAt: NOW,
+    updatedAt: NOW,
+    redacted: false,
+  };
+
+  const api: Api = async <T,>(path: string, options?: { method?: string; body?: unknown }) => {
+    if (path.startsWith('/api/copilot/threads?')) {
+      return { threads: [threadSummary], nextCursor: '' } as T;
+    }
+    if (path.startsWith(`/api/copilot/threads/${THREAD_ID}/messages`)) {
+      return {
+        thread: threadSummary,
+        hasMore: false,
+        oldestSeq: 1,
+        turns: [
+          {
+            turnId: '44444444-4444-4444-8444-444444444441',
+            threadId: THREAD_ID,
+            seq: 1,
+            turnKey: 'turn-m6-q1',
+            requestId: 'req-1',
+            sessionId: '',
+            status: 'done',
+            intent: 'query',
+            resource: 'customers',
+            resourceRevision: 1,
+            userContent: '按客户状态统计人数',
+            assistantContent: '历史统计摘要：共 2 组',
+            querySpec: {
+              resource: 'customers',
+              revision: 1,
+              question: '按客户状态统计人数',
+              visualization: 'bar',
+              queriedAt: NOW,
+              sensitiveFields: [],
+            },
+            proposalId: '',
+            proposal: null,
+            errorCode: '',
+            errorMessage: '',
+            redacted: false,
+            redactionMessage: '',
+            createdAt: NOW,
+            updatedAt: NOW,
+            completedAt: NOW,
+          },
+          {
+            turnId: '44444444-4444-4444-8444-444444444442',
+            threadId: THREAD_ID,
+            seq: 2,
+            turnKey: 'turn-m6-redacted',
+            requestId: 'req-2',
+            sessionId: '',
+            status: 'done',
+            intent: 'query',
+            resource: 'customers',
+            resourceRevision: 1,
+            userContent: '权限已变化，部分历史内容已隐藏',
+            assistantContent: '权限已变化，部分历史内容已隐藏',
+            querySpec: null,
+            proposalId: '',
+            proposal: null,
+            errorCode: '',
+            errorMessage: '',
+            redacted: true,
+            redactionMessage: '权限已变化，部分历史内容已隐藏',
+            createdAt: NOW,
+            updatedAt: NOW,
+            completedAt: NOW,
+          },
+          {
+            turnId: '44444444-4444-4444-8444-444444444443',
+            threadId: THREAD_ID,
+            seq: 3,
+            turnKey: 'turn-m6-prop',
+            requestId: 'req-3',
+            sessionId: '',
+            status: 'done',
+            intent: 'change',
+            resource: 'customers',
+            resourceRevision: 1,
+            userContent: '客户表增加导出 Excel 按钮',
+            assistantContent: '提案已生成',
+            querySpec: null,
+            proposalId: PROPOSAL_ID,
+            proposal: { ...sampleProposal, status: 'applied', resultRevision: 2 },
+            errorCode: '',
+            errorMessage: '',
+            redacted: false,
+            redactionMessage: '',
+            createdAt: NOW,
+            updatedAt: NOW,
+            completedAt: NOW,
+          },
+        ],
+      } as T;
+    }
+    if (path === `/api/copilot/threads/${THREAD_ID}/sessions` && options?.method === 'POST') {
+      return {
+        session: {
+          sessionId: SESSION_ID,
+          status: 'open',
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+          lastSeq: 0,
+          lastResource: '',
+        },
+        thread: { ...threadSummary, currentSessionId: SESSION_ID },
+      } as T;
+    }
+    if (path === `/api/copilot/sessions/${SESSION_ID}/messages`) {
+      sentBodies.push(options?.body);
+      return sseResponse([
+        { event: 'text', data: { intent: 'query', message: '最新统计完成', resource: 'customers', revision: 2 } },
+        { event: 'done', data: { turnKey: 'turn-requery', status: 'done' } },
+      ]) as T;
+    }
+    if (path === `/api/proposals/${PROPOSAL_ID}`) {
+      return {
+        proposal: approved
+          ? { ...sampleProposal, status: 'applied', resultRevision: 2 }
+          : sampleProposal,
+      } as T;
+    }
+    throw new Error('Unexpected call: ' + path);
+  };
+
+  render(createElement(CopilotPanel, {
+    api,
+    permissions: ['app:customers:read', 'sys:schema:propose', 'sys:schema:approve'],
+    onApplied: (res) => applied.push(res),
+  }));
+
+  // 1. Legacy browser cache cleaned selectively, unrelated storage preserved, notice displayed (H10).
+  await screen.findByText(/会话记录已升级至服务端安全存储/);
+  assert.equal(window.localStorage.getItem('forma.copilot.threads.v1:default:u1'), null);
+  assert.equal(window.localStorage.getItem('unrelated.app.preference'), 'keep-me');
+
+  // 2. Even with only 1 thread, sidebar displays it immediately under 今天 (H01).
+  const threadBtn = await screen.findByRole('button', { name: '客户表导出按钮' });
+  fireEvent.click(threadBtn);
+
+  // 3. Restored messages show redacted notice (H06), live applied proposal (H08), and ChatBI re-query control.
+  const redactedEls = await screen.findAllByText('权限已变化，部分历史内容已隐藏');
+  assert.ok(redactedEls.length >= 1);
+  await screen.findByText('已应用');
+  assert.equal(screen.queryByRole('button', { name: '批准并应用' }), null);
+
+  // 4. Clicking 刷新状态 refreshes proposal without calling onApplied / jumping pages.
+  fireEvent.click(screen.getByRole('button', { name: '刷新状态' }));
+  await waitFor(() => assert.deepEqual(applied, []));
+
+  // 5. Clicking 按当前数据重新查询 transparently binds fresh execution session (H03) and sends NO client history!
+  fireEvent.click(screen.getByRole('button', { name: '按当前数据重新查询' }));
+  const freshTexts = await screen.findAllByText('最新统计完成');
+  assert.ok(freshTexts.length >= 1);
+  assert.equal(sentBodies.length, 1);
+  assert.equal('history' in (sentBodies[0] as Record<string, unknown>), false);
+  window.localStorage.removeItem('unrelated.app.preference');
+});
+
+test('M6-03 & M6-07 groupThreadsByDate partitions pinned and local date groups cleanly', () => {
+  const now = new Date(2026, 11, 25, 15, 0, 0);
+  const mk = (id: string, daysAgo: number, pinned = false) => ({
+    threadId: id,
+    title: id,
+    titleSource: 'auto' as const,
+    status: 'active' as const,
+    pinned,
+    pinnedAt: pinned ? now.toISOString() : null,
+    archivedAt: null,
+    expiresAt: now.toISOString(),
+    lastActiveAt: new Date(2026, 11, 25 - daysAgo, 10, 0, 0).toISOString(),
+    lastResource: '',
+    currentSessionId: '',
+    version: 1,
+    messageCount: 1,
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    redacted: false,
+  });
+  const groups = groupThreadsByDate(
+    [mk('tp', 10, true), mk('t0', 0), mk('t1', 1), mk('t3', 3), mk('t6', 6), mk('t10', 10)],
+    now,
+  );
+  assert.deepEqual(
+    groups.map((g) => [g.label, g.items.map((i) => i.threadId)]),
+    [
+      ['已置顶', ['tp']],
+      ['今天', ['t0']],
+      ['昨天', ['t1']],
+      ['近七天', ['t3', 't6']],
+      ['更早', ['t10']],
+    ],
+  );
 });

@@ -3708,6 +3708,5977 @@ func (*ReportModelTestResponse) Descriptor() ([]byte, []int) {
 	return file_forma_v1_core_proto_rawDescGZIP(), []int{61}
 }
 
+type AdminUser struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"` // active or disabled
+	Roles         []string               `protobuf:"bytes,6,rep,name=roles,proto3" json:"roles,omitempty"`
+	AuthVersion   int64                  `protobuf:"varint,7,opt,name=auth_version,json=authVersion,proto3" json:"auth_version,omitempty"`
+	Version       int32                  `protobuf:"varint,8,opt,name=version,proto3" json:"version,omitempty"`
+	IsProtected   bool                   `protobuf:"varint,9,opt,name=is_protected,json=isProtected,proto3" json:"is_protected,omitempty"` // true for super_admin or privileged administrators
+	CreatedAt     string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminUser) Reset() {
+	*x = AdminUser{}
+	mi := &file_forma_v1_core_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminUser) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminUser) ProtoMessage() {}
+
+func (x *AdminUser) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminUser.ProtoReflect.Descriptor instead.
+func (*AdminUser) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *AdminUser) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AdminUser) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *AdminUser) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *AdminUser) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *AdminUser) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *AdminUser) GetRoles() []string {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+func (x *AdminUser) GetAuthVersion() int64 {
+	if x != nil {
+		return x.AuthVersion
+	}
+	return 0
+}
+
+func (x *AdminUser) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *AdminUser) GetIsProtected() bool {
+	if x != nil {
+		return x.IsProtected
+	}
+	return false
+}
+
+func (x *AdminUser) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type ListUsersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	RoleCode      string                 `protobuf:"bytes,2,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Page          int32                  `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUsersRequest) Reset() {
+	*x = ListUsersRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUsersRequest) ProtoMessage() {}
+
+func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUsersRequest.ProtoReflect.Descriptor instead.
+func (*ListUsersRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *ListUsersRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ListUsersRequest) GetRoleCode() string {
+	if x != nil {
+		return x.RoleCode
+	}
+	return ""
+}
+
+func (x *ListUsersRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ListUsersRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListUsersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListUsersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []*AdminUser           `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListUsersResponse) Reset() {
+	*x = ListUsersResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListUsersResponse) ProtoMessage() {}
+
+func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListUsersResponse.ProtoReflect.Descriptor instead.
+func (*ListUsersResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *ListUsersResponse) GetUsers() []*AdminUser {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+func (x *ListUsersResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type CreateUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Password      string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`                    // Never echoed or audited.
+	RoleCodes     []string               `protobuf:"bytes,4,rep,name=role_codes,json=roleCodes,proto3" json:"role_codes,omitempty"` // Non-reserved roles only.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserRequest) Reset() {
+	*x = CreateUserRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserRequest) ProtoMessage() {}
+
+func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
+func (*CreateUserRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *CreateUserRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetRoleCodes() []string {
+	if x != nil {
+		return x.RoleCodes
+	}
+	return nil
+}
+
+type CreateUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserResponse) Reset() {
+	*x = CreateUserResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserResponse) ProtoMessage() {}
+
+func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
+func (*CreateUserResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *CreateUserResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// Strictly profile fields only; roles, status, permissions, and password are forbidden here.
+type UpdateUserProfileRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	DisplayName     string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateUserProfileRequest) Reset() {
+	*x = UpdateUserProfileRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserProfileRequest) ProtoMessage() {}
+
+func (x *UpdateUserProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateUserProfileRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *UpdateUserProfileRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *UpdateUserProfileRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type UpdateUserProfileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUserProfileResponse) Reset() {
+	*x = UpdateUserProfileResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserProfileResponse) ProtoMessage() {}
+
+func (x *UpdateUserProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserProfileResponse.ProtoReflect.Descriptor instead.
+func (*UpdateUserProfileResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *UpdateUserProfileResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type SetUserStatusRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Status          string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"` // active or disabled
+	ExpectedVersion int32                  `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	ReauthToken     string                 `protobuf:"bytes,4,opt,name=reauth_token,json=reauthToken,proto3" json:"reauth_token,omitempty"` // Required when target is a protected administrator.
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetUserStatusRequest) Reset() {
+	*x = SetUserStatusRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserStatusRequest) ProtoMessage() {}
+
+func (x *SetUserStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserStatusRequest.ProtoReflect.Descriptor instead.
+func (*SetUserStatusRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *SetUserStatusRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetUserStatusRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SetUserStatusRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *SetUserStatusRequest) GetReauthToken() string {
+	if x != nil {
+		return x.ReauthToken
+	}
+	return ""
+}
+
+type SetUserStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserStatusResponse) Reset() {
+	*x = SetUserStatusResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserStatusResponse) ProtoMessage() {}
+
+func (x *SetUserStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserStatusResponse.ProtoReflect.Descriptor instead.
+func (*SetUserStatusResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *SetUserStatusResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type ResetUserPasswordRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	NewPassword     string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"` // Never echoed or audited.
+	ExpectedVersion int32                  `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	ReauthToken     string                 `protobuf:"bytes,4,opt,name=reauth_token,json=reauthToken,proto3" json:"reauth_token,omitempty"` // Required when target is a protected administrator.
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ResetUserPasswordRequest) Reset() {
+	*x = ResetUserPasswordRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetUserPasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetUserPasswordRequest) ProtoMessage() {}
+
+func (x *ResetUserPasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetUserPasswordRequest.ProtoReflect.Descriptor instead.
+func (*ResetUserPasswordRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *ResetUserPasswordRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ResetUserPasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+func (x *ResetUserPasswordRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *ResetUserPasswordRequest) GetReauthToken() string {
+	if x != nil {
+		return x.ReauthToken
+	}
+	return ""
+}
+
+type ResetUserPasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetUserPasswordResponse) Reset() {
+	*x = ResetUserPasswordResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetUserPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetUserPasswordResponse) ProtoMessage() {}
+
+func (x *ResetUserPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetUserPasswordResponse.ProtoReflect.Descriptor instead.
+func (*ResetUserPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *ResetUserPasswordResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// Assigns non-reserved roles only; cannot grant or revoke super_admin or modify self.
+type AssignUserRolesRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	RoleCodes       []string               `protobuf:"bytes,2,rep,name=role_codes,json=roleCodes,proto3" json:"role_codes,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AssignUserRolesRequest) Reset() {
+	*x = AssignUserRolesRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssignUserRolesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssignUserRolesRequest) ProtoMessage() {}
+
+func (x *AssignUserRolesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssignUserRolesRequest.ProtoReflect.Descriptor instead.
+func (*AssignUserRolesRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *AssignUserRolesRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *AssignUserRolesRequest) GetRoleCodes() []string {
+	if x != nil {
+		return x.RoleCodes
+	}
+	return nil
+}
+
+func (x *AssignUserRolesRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type AssignUserRolesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AssignUserRolesResponse) Reset() {
+	*x = AssignUserRolesResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssignUserRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssignUserRolesResponse) ProtoMessage() {}
+
+func (x *AssignUserRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssignUserRolesResponse.ProtoReflect.Descriptor instead.
+func (*AssignUserRolesResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *AssignUserRolesResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// Dedicated super_admin-only endpoint for granting/revoking platform administrator roles.
+type ChangePrivilegedRoleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TargetUserId    string                 `protobuf:"bytes,1,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	RoleCode        string                 `protobuf:"bytes,2,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"` // e.g. super_admin or admin
+	Operation       string                 `protobuf:"bytes,3,opt,name=operation,proto3" json:"operation,omitempty"`               // grant or revoke
+	ExpectedVersion int32                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	ReauthToken     string                 `protobuf:"bytes,5,opt,name=reauth_token,json=reauthToken,proto3" json:"reauth_token,omitempty"` // One-time token bound to actor, target, operation, and version.
+	Reason          string                 `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ChangePrivilegedRoleRequest) Reset() {
+	*x = ChangePrivilegedRoleRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePrivilegedRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePrivilegedRoleRequest) ProtoMessage() {}
+
+func (x *ChangePrivilegedRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePrivilegedRoleRequest.ProtoReflect.Descriptor instead.
+func (*ChangePrivilegedRoleRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *ChangePrivilegedRoleRequest) GetTargetUserId() string {
+	if x != nil {
+		return x.TargetUserId
+	}
+	return ""
+}
+
+func (x *ChangePrivilegedRoleRequest) GetRoleCode() string {
+	if x != nil {
+		return x.RoleCode
+	}
+	return ""
+}
+
+func (x *ChangePrivilegedRoleRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *ChangePrivilegedRoleRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *ChangePrivilegedRoleRequest) GetReauthToken() string {
+	if x != nil {
+		return x.ReauthToken
+	}
+	return ""
+}
+
+func (x *ChangePrivilegedRoleRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type ChangePrivilegedRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *AdminUser             `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePrivilegedRoleResponse) Reset() {
+	*x = ChangePrivilegedRoleResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePrivilegedRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePrivilegedRoleResponse) ProtoMessage() {}
+
+func (x *ChangePrivilegedRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePrivilegedRoleResponse.ProtoReflect.Descriptor instead.
+func (*ChangePrivilegedRoleResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *ChangePrivilegedRoleResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type VerifyReauthRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Password        string                 `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"` // Current operator password; never logged or audited.
+	Action          string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`     // e.g. change_privileged_role, disable_protected_user, reset_protected_password
+	TargetUserId    string                 `protobuf:"bytes,3,opt,name=target_user_id,json=targetUserId,proto3" json:"target_user_id,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *VerifyReauthRequest) Reset() {
+	*x = VerifyReauthRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyReauthRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyReauthRequest) ProtoMessage() {}
+
+func (x *VerifyReauthRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyReauthRequest.ProtoReflect.Descriptor instead.
+func (*VerifyReauthRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *VerifyReauthRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *VerifyReauthRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *VerifyReauthRequest) GetTargetUserId() string {
+	if x != nil {
+		return x.TargetUserId
+	}
+	return ""
+}
+
+func (x *VerifyReauthRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type VerifyReauthResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ReauthToken   string                 `protobuf:"bytes,1,opt,name=reauth_token,json=reauthToken,proto3" json:"reauth_token,omitempty"`
+	ExpiresAt     string                 `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyReauthResponse) Reset() {
+	*x = VerifyReauthResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyReauthResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyReauthResponse) ProtoMessage() {}
+
+func (x *VerifyReauthResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyReauthResponse.ProtoReflect.Descriptor instead.
+func (*VerifyReauthResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *VerifyReauthResponse) GetReauthToken() string {
+	if x != nil {
+		return x.ReauthToken
+	}
+	return ""
+}
+
+func (x *VerifyReauthResponse) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+type AdminRole struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Permissions   []string               `protobuf:"bytes,5,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	IsReserved    bool                   `protobuf:"varint,6,opt,name=is_reserved,json=isReserved,proto3" json:"is_reserved,omitempty"`
+	IsProtected   bool                   `protobuf:"varint,7,opt,name=is_protected,json=isProtected,proto3" json:"is_protected,omitempty"`
+	MemberCount   int32                  `protobuf:"varint,8,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`
+	Version       int32                  `protobuf:"varint,9,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminRole) Reset() {
+	*x = AdminRole{}
+	mi := &file_forma_v1_core_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminRole) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminRole) ProtoMessage() {}
+
+func (x *AdminRole) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminRole.ProtoReflect.Descriptor instead.
+func (*AdminRole) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *AdminRole) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AdminRole) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *AdminRole) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *AdminRole) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AdminRole) GetPermissions() []string {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *AdminRole) GetIsReserved() bool {
+	if x != nil {
+		return x.IsReserved
+	}
+	return false
+}
+
+func (x *AdminRole) GetIsProtected() bool {
+	if x != nil {
+		return x.IsProtected
+	}
+	return false
+}
+
+func (x *AdminRole) GetMemberCount() int32 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
+func (x *AdminRole) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ListRolesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRolesRequest) Reset() {
+	*x = ListRolesRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRolesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRolesRequest) ProtoMessage() {}
+
+func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRolesRequest.ProtoReflect.Descriptor instead.
+func (*ListRolesRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{80}
+}
+
+type ListRolesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Roles         []*AdminRole           `protobuf:"bytes,1,rep,name=roles,proto3" json:"roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRolesResponse) Reset() {
+	*x = ListRolesResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRolesResponse) ProtoMessage() {}
+
+func (x *ListRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRolesResponse.ProtoReflect.Descriptor instead.
+func (*ListRolesResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *ListRolesResponse) GetRoles() []*AdminRole {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+type CreateRoleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Permissions   []string               `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"` // Wildcards and sys:super_admin:manage are rejected.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoleRequest) Reset() {
+	*x = CreateRoleRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoleRequest) ProtoMessage() {}
+
+func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoleRequest.ProtoReflect.Descriptor instead.
+func (*CreateRoleRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *CreateRoleRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *CreateRoleRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateRoleRequest) GetPermissions() []string {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+type CreateRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          *AdminRole             `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoleResponse) Reset() {
+	*x = CreateRoleResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoleResponse) ProtoMessage() {}
+
+func (x *CreateRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoleResponse.ProtoReflect.Descriptor instead.
+func (*CreateRoleResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *CreateRoleResponse) GetRole() *AdminRole {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+type UpdateRoleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RoleId          string                 `protobuf:"bytes,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Permissions     []string               `protobuf:"bytes,3,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateRoleRequest) Reset() {
+	*x = UpdateRoleRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRoleRequest) ProtoMessage() {}
+
+func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRoleRequest.ProtoReflect.Descriptor instead.
+func (*UpdateRoleRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *UpdateRoleRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *UpdateRoleRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateRoleRequest) GetPermissions() []string {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *UpdateRoleRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type UpdateRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          *AdminRole             `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRoleResponse) Reset() {
+	*x = UpdateRoleResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[85]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRoleResponse) ProtoMessage() {}
+
+func (x *UpdateRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[85]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRoleResponse.ProtoReflect.Descriptor instead.
+func (*UpdateRoleResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{85}
+}
+
+func (x *UpdateRoleResponse) GetRole() *AdminRole {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+type DeleteRoleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RoleId          string                 `protobuf:"bytes,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteRoleRequest) Reset() {
+	*x = DeleteRoleRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[86]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteRoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteRoleRequest) ProtoMessage() {}
+
+func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[86]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteRoleRequest.ProtoReflect.Descriptor instead.
+func (*DeleteRoleRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{86}
+}
+
+func (x *DeleteRoleRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *DeleteRoleRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type DeleteRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteRoleResponse) Reset() {
+	*x = DeleteRoleResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[87]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteRoleResponse) ProtoMessage() {}
+
+func (x *DeleteRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[87]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteRoleResponse.ProtoReflect.Descriptor instead.
+func (*DeleteRoleResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{87}
+}
+
+type PermissionItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Category      string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"` // system_admin, schema, resource, field
+	Resource      string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	ReservedOnly  bool                   `protobuf:"varint,5,opt,name=reserved_only,json=reservedOnly,proto3" json:"reserved_only,omitempty"`
+	Delegatable   bool                   `protobuf:"varint,6,opt,name=delegatable,proto3" json:"delegatable,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PermissionItem) Reset() {
+	*x = PermissionItem{}
+	mi := &file_forma_v1_core_proto_msgTypes[88]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionItem) ProtoMessage() {}
+
+func (x *PermissionItem) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[88]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionItem.ProtoReflect.Descriptor instead.
+func (*PermissionItem) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{88}
+}
+
+func (x *PermissionItem) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *PermissionItem) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *PermissionItem) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *PermissionItem) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *PermissionItem) GetReservedOnly() bool {
+	if x != nil {
+		return x.ReservedOnly
+	}
+	return false
+}
+
+func (x *PermissionItem) GetDelegatable() bool {
+	if x != nil {
+		return x.Delegatable
+	}
+	return false
+}
+
+type AiCapability struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	CapabilityId        string                 `protobuf:"bytes,1,opt,name=capability_id,json=capabilityId,proto3" json:"capability_id,omitempty"`
+	Label               string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Category            string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"` // system_admin or business
+	Resource            string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	ActionId            string                 `protobuf:"bytes,5,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Revision            int32                  `protobuf:"varint,6,opt,name=revision,proto3" json:"revision,omitempty"`
+	BusinessSummary     string                 `protobuf:"bytes,7,opt,name=business_summary,json=businessSummary,proto3" json:"business_summary,omitempty"`
+	AiMode              string                 `protobuf:"bytes,8,opt,name=ai_mode,json=aiMode,proto3" json:"ai_mode,omitempty"` // forbidden, guide_only, read_query, controlled_export, business_proposal
+	RequiredPermissions []string               `protobuf:"bytes,9,rep,name=required_permissions,json=requiredPermissions,proto3" json:"required_permissions,omitempty"`
+	DelegationScope     string                 `protobuf:"bytes,10,opt,name=delegation_scope,json=delegationScope,proto3" json:"delegation_scope,omitempty"` // Empty for forbidden and guide_only.
+	DataScopeSummary    string                 `protobuf:"bytes,11,opt,name=data_scope_summary,json=dataScopeSummary,proto3" json:"data_scope_summary,omitempty"`
+	DenialMessage       string                 `protobuf:"bytes,12,opt,name=denial_message,json=denialMessage,proto3" json:"denial_message,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *AiCapability) Reset() {
+	*x = AiCapability{}
+	mi := &file_forma_v1_core_proto_msgTypes[89]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AiCapability) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AiCapability) ProtoMessage() {}
+
+func (x *AiCapability) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[89]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AiCapability.ProtoReflect.Descriptor instead.
+func (*AiCapability) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{89}
+}
+
+func (x *AiCapability) GetCapabilityId() string {
+	if x != nil {
+		return x.CapabilityId
+	}
+	return ""
+}
+
+func (x *AiCapability) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *AiCapability) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *AiCapability) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *AiCapability) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *AiCapability) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *AiCapability) GetBusinessSummary() string {
+	if x != nil {
+		return x.BusinessSummary
+	}
+	return ""
+}
+
+func (x *AiCapability) GetAiMode() string {
+	if x != nil {
+		return x.AiMode
+	}
+	return ""
+}
+
+func (x *AiCapability) GetRequiredPermissions() []string {
+	if x != nil {
+		return x.RequiredPermissions
+	}
+	return nil
+}
+
+func (x *AiCapability) GetDelegationScope() string {
+	if x != nil {
+		return x.DelegationScope
+	}
+	return ""
+}
+
+func (x *AiCapability) GetDataScopeSummary() string {
+	if x != nil {
+		return x.DataScopeSummary
+	}
+	return ""
+}
+
+func (x *AiCapability) GetDenialMessage() string {
+	if x != nil {
+		return x.DenialMessage
+	}
+	return ""
+}
+
+type GetPermissionCatalogRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPermissionCatalogRequest) Reset() {
+	*x = GetPermissionCatalogRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPermissionCatalogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPermissionCatalogRequest) ProtoMessage() {}
+
+func (x *GetPermissionCatalogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPermissionCatalogRequest.ProtoReflect.Descriptor instead.
+func (*GetPermissionCatalogRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{90}
+}
+
+type GetPermissionCatalogResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Permissions    []*PermissionItem      `protobuf:"bytes,1,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	AiCapabilities []*AiCapability        `protobuf:"bytes,2,rep,name=ai_capabilities,json=aiCapabilities,proto3" json:"ai_capabilities,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetPermissionCatalogResponse) Reset() {
+	*x = GetPermissionCatalogResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPermissionCatalogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPermissionCatalogResponse) ProtoMessage() {}
+
+func (x *GetPermissionCatalogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPermissionCatalogResponse.ProtoReflect.Descriptor instead.
+func (*GetPermissionCatalogResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *GetPermissionCatalogResponse) GetPermissions() []*PermissionItem {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *GetPermissionCatalogResponse) GetAiCapabilities() []*AiCapability {
+	if x != nil {
+		return x.AiCapabilities
+	}
+	return nil
+}
+
+type AuditLogEntry struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	WorkspaceId      string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	ActorId          string                 `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	Action           string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Resource         string                 `protobuf:"bytes,5,opt,name=resource,proto3" json:"resource,omitempty"`
+	TargetId         string                 `protobuf:"bytes,6,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	RequestId        string                 `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	MetadataJson     []byte                 `protobuf:"bytes,8,opt,name=metadata_json,json=metadataJson,proto3" json:"metadata_json,omitempty"`
+	CreatedAt        string                 `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ActorEmail       string                 `protobuf:"bytes,10,opt,name=actor_email,json=actorEmail,proto3" json:"actor_email,omitempty"`
+	ActorDisplayName string                 `protobuf:"bytes,11,opt,name=actor_display_name,json=actorDisplayName,proto3" json:"actor_display_name,omitempty"`
+	ActorRoles       []string               `protobuf:"bytes,12,rep,name=actor_roles,json=actorRoles,proto3" json:"actor_roles,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AuditLogEntry) Reset() {
+	*x = AuditLogEntry{}
+	mi := &file_forma_v1_core_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditLogEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditLogEntry) ProtoMessage() {}
+
+func (x *AuditLogEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditLogEntry.ProtoReflect.Descriptor instead.
+func (*AuditLogEntry) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *AuditLogEntry) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AuditLogEntry) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetMetadataJson() []byte {
+	if x != nil {
+		return x.MetadataJson
+	}
+	return nil
+}
+
+func (x *AuditLogEntry) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetActorEmail() string {
+	if x != nil {
+		return x.ActorEmail
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetActorDisplayName() string {
+	if x != nil {
+		return x.ActorDisplayName
+	}
+	return ""
+}
+
+func (x *AuditLogEntry) GetActorRoles() []string {
+	if x != nil {
+		return x.ActorRoles
+	}
+	return nil
+}
+
+type ListAuditLogsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ActorId       string                 `protobuf:"bytes,1,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	Resource      string                 `protobuf:"bytes,3,opt,name=resource,proto3" json:"resource,omitempty"`
+	Result        string                 `protobuf:"bytes,4,opt,name=result,proto3" json:"result,omitempty"`
+	RequestId     string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	FromTime      string                 `protobuf:"bytes,6,opt,name=from_time,json=fromTime,proto3" json:"from_time,omitempty"` // Optional UTC RFC 3339
+	ToTime        string                 `protobuf:"bytes,7,opt,name=to_time,json=toTime,proto3" json:"to_time,omitempty"`       // Optional UTC RFC 3339
+	Page          int32                  `protobuf:"varint,8,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,9,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	RoleCode      string                 `protobuf:"bytes,10,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"` // Optional role code filter (actor role or affected role)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuditLogsRequest) Reset() {
+	*x = ListAuditLogsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditLogsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditLogsRequest) ProtoMessage() {}
+
+func (x *ListAuditLogsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditLogsRequest.ProtoReflect.Descriptor instead.
+func (*ListAuditLogsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *ListAuditLogsRequest) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetResult() string {
+	if x != nil {
+		return x.Result
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetFromTime() string {
+	if x != nil {
+		return x.FromTime
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetToTime() string {
+	if x != nil {
+		return x.ToTime
+	}
+	return ""
+}
+
+func (x *ListAuditLogsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListAuditLogsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAuditLogsRequest) GetRoleCode() string {
+	if x != nil {
+		return x.RoleCode
+	}
+	return ""
+}
+
+type ListAuditLogsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*AuditLogEntry       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuditLogsResponse) Reset() {
+	*x = ListAuditLogsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditLogsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditLogsResponse) ProtoMessage() {}
+
+func (x *ListAuditLogsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditLogsResponse.ProtoReflect.Descriptor instead.
+func (*ListAuditLogsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *ListAuditLogsResponse) GetItems() []*AuditLogEntry {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListAuditLogsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type ResourceFieldMeta struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"` // text, longtext, integer, decimal, boolean, date, datetime, enum, json
+	PermissionKey string                 `protobuf:"bytes,4,opt,name=permission_key,json=permissionKey,proto3" json:"permission_key,omitempty"`
+	SystemManaged bool                   `protobuf:"varint,5,opt,name=system_managed,json=systemManaged,proto3" json:"system_managed,omitempty"`
+	Deprecated    bool                   `protobuf:"varint,6,opt,name=deprecated,proto3" json:"deprecated,omitempty"`
+	EnumValues    []string               `protobuf:"bytes,7,rep,name=enum_values,json=enumValues,proto3" json:"enum_values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResourceFieldMeta) Reset() {
+	*x = ResourceFieldMeta{}
+	mi := &file_forma_v1_core_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResourceFieldMeta) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResourceFieldMeta) ProtoMessage() {}
+
+func (x *ResourceFieldMeta) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResourceFieldMeta.ProtoReflect.Descriptor instead.
+func (*ResourceFieldMeta) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{95}
+}
+
+func (x *ResourceFieldMeta) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ResourceFieldMeta) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ResourceFieldMeta) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *ResourceFieldMeta) GetPermissionKey() string {
+	if x != nil {
+		return x.PermissionKey
+	}
+	return ""
+}
+
+func (x *ResourceFieldMeta) GetSystemManaged() bool {
+	if x != nil {
+		return x.SystemManaged
+	}
+	return false
+}
+
+func (x *ResourceFieldMeta) GetDeprecated() bool {
+	if x != nil {
+		return x.Deprecated
+	}
+	return false
+}
+
+func (x *ResourceFieldMeta) GetEnumValues() []string {
+	if x != nil {
+		return x.EnumValues
+	}
+	return nil
+}
+
+type PolicyResourceCatalog struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Resource      string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Revision      int32                  `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	Fields        []*ResourceFieldMeta   `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PolicyResourceCatalog) Reset() {
+	*x = PolicyResourceCatalog{}
+	mi := &file_forma_v1_core_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PolicyResourceCatalog) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PolicyResourceCatalog) ProtoMessage() {}
+
+func (x *PolicyResourceCatalog) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PolicyResourceCatalog.ProtoReflect.Descriptor instead.
+func (*PolicyResourceCatalog) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *PolicyResourceCatalog) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *PolicyResourceCatalog) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *PolicyResourceCatalog) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *PolicyResourceCatalog) GetFields() []*ResourceFieldMeta {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+type RoleFieldPolicy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Resource      string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	FieldName     string                 `protobuf:"bytes,2,opt,name=field_name,json=fieldName,proto3" json:"field_name,omitempty"`
+	CanRead       bool                   `protobuf:"varint,3,opt,name=can_read,json=canRead,proto3" json:"can_read,omitempty"`
+	CanWrite      bool                   `protobuf:"varint,4,opt,name=can_write,json=canWrite,proto3" json:"can_write,omitempty"`
+	MaskStrategy  string                 `protobuf:"bytes,5,opt,name=mask_strategy,json=maskStrategy,proto3" json:"mask_strategy,omitempty"` // none, phone, email, last4, full
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoleFieldPolicy) Reset() {
+	*x = RoleFieldPolicy{}
+	mi := &file_forma_v1_core_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoleFieldPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoleFieldPolicy) ProtoMessage() {}
+
+func (x *RoleFieldPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoleFieldPolicy.ProtoReflect.Descriptor instead.
+func (*RoleFieldPolicy) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{97}
+}
+
+func (x *RoleFieldPolicy) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *RoleFieldPolicy) GetFieldName() string {
+	if x != nil {
+		return x.FieldName
+	}
+	return ""
+}
+
+func (x *RoleFieldPolicy) GetCanRead() bool {
+	if x != nil {
+		return x.CanRead
+	}
+	return false
+}
+
+func (x *RoleFieldPolicy) GetCanWrite() bool {
+	if x != nil {
+		return x.CanWrite
+	}
+	return false
+}
+
+func (x *RoleFieldPolicy) GetMaskStrategy() string {
+	if x != nil {
+		return x.MaskStrategy
+	}
+	return ""
+}
+
+type RoleRowPolicy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Resource      string                 `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	FieldName     string                 `protobuf:"bytes,2,opt,name=field_name,json=fieldName,proto3" json:"field_name,omitempty"`
+	Operator      string                 `protobuf:"bytes,3,opt,name=operator,proto3" json:"operator,omitempty"`                       // eq, neq, in
+	ValuesJson    string                 `protobuf:"bytes,4,opt,name=values_json,json=valuesJson,proto3" json:"values_json,omitempty"` // JSON array of scalar values or allowed variables ($current_user_id, $current_workspace_id)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoleRowPolicy) Reset() {
+	*x = RoleRowPolicy{}
+	mi := &file_forma_v1_core_proto_msgTypes[98]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoleRowPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoleRowPolicy) ProtoMessage() {}
+
+func (x *RoleRowPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[98]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoleRowPolicy.ProtoReflect.Descriptor instead.
+func (*RoleRowPolicy) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{98}
+}
+
+func (x *RoleRowPolicy) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *RoleRowPolicy) GetFieldName() string {
+	if x != nil {
+		return x.FieldName
+	}
+	return ""
+}
+
+func (x *RoleRowPolicy) GetOperator() string {
+	if x != nil {
+		return x.Operator
+	}
+	return ""
+}
+
+func (x *RoleRowPolicy) GetValuesJson() string {
+	if x != nil {
+		return x.ValuesJson
+	}
+	return ""
+}
+
+type GetRolePoliciesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoleId        string                 `protobuf:"bytes,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"` // Optional filter for a single published resource.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRolePoliciesRequest) Reset() {
+	*x = GetRolePoliciesRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRolePoliciesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRolePoliciesRequest) ProtoMessage() {}
+
+func (x *GetRolePoliciesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRolePoliciesRequest.ProtoReflect.Descriptor instead.
+func (*GetRolePoliciesRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{99}
+}
+
+func (x *GetRolePoliciesRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *GetRolePoliciesRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+type GetRolePoliciesResponse struct {
+	state                   protoimpl.MessageState   `protogen:"open.v1"`
+	Role                    *AdminRole               `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	Resources               []*PolicyResourceCatalog `protobuf:"bytes,2,rep,name=resources,proto3" json:"resources,omitempty"`
+	FieldPolicies           []*RoleFieldPolicy       `protobuf:"bytes,3,rep,name=field_policies,json=fieldPolicies,proto3" json:"field_policies,omitempty"`
+	RowPolicies             []*RoleRowPolicy         `protobuf:"bytes,4,rep,name=row_policies,json=rowPolicies,proto3" json:"row_policies,omitempty"`
+	SupportedOperators      []string                 `protobuf:"bytes,5,rep,name=supported_operators,json=supportedOperators,proto3" json:"supported_operators,omitempty"`
+	SupportedMaskStrategies []string                 `protobuf:"bytes,6,rep,name=supported_mask_strategies,json=supportedMaskStrategies,proto3" json:"supported_mask_strategies,omitempty"`
+	SupportedVariables      []string                 `protobuf:"bytes,7,rep,name=supported_variables,json=supportedVariables,proto3" json:"supported_variables,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *GetRolePoliciesResponse) Reset() {
+	*x = GetRolePoliciesResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRolePoliciesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRolePoliciesResponse) ProtoMessage() {}
+
+func (x *GetRolePoliciesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRolePoliciesResponse.ProtoReflect.Descriptor instead.
+func (*GetRolePoliciesResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *GetRolePoliciesResponse) GetRole() *AdminRole {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetResources() []*PolicyResourceCatalog {
+	if x != nil {
+		return x.Resources
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetFieldPolicies() []*RoleFieldPolicy {
+	if x != nil {
+		return x.FieldPolicies
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetRowPolicies() []*RoleRowPolicy {
+	if x != nil {
+		return x.RowPolicies
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetSupportedOperators() []string {
+	if x != nil {
+		return x.SupportedOperators
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetSupportedMaskStrategies() []string {
+	if x != nil {
+		return x.SupportedMaskStrategies
+	}
+	return nil
+}
+
+func (x *GetRolePoliciesResponse) GetSupportedVariables() []string {
+	if x != nil {
+		return x.SupportedVariables
+	}
+	return nil
+}
+
+type ReplaceRolePoliciesRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RoleId          string                 `protobuf:"bytes,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	Resource        string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	FieldPolicies   []*RoleFieldPolicy     `protobuf:"bytes,3,rep,name=field_policies,json=fieldPolicies,proto3" json:"field_policies,omitempty"`
+	RowPolicies     []*RoleRowPolicy       `protobuf:"bytes,4,rep,name=row_policies,json=rowPolicies,proto3" json:"row_policies,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ReplaceRolePoliciesRequest) Reset() {
+	*x = ReplaceRolePoliciesRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[101]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplaceRolePoliciesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplaceRolePoliciesRequest) ProtoMessage() {}
+
+func (x *ReplaceRolePoliciesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[101]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplaceRolePoliciesRequest.ProtoReflect.Descriptor instead.
+func (*ReplaceRolePoliciesRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{101}
+}
+
+func (x *ReplaceRolePoliciesRequest) GetRoleId() string {
+	if x != nil {
+		return x.RoleId
+	}
+	return ""
+}
+
+func (x *ReplaceRolePoliciesRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *ReplaceRolePoliciesRequest) GetFieldPolicies() []*RoleFieldPolicy {
+	if x != nil {
+		return x.FieldPolicies
+	}
+	return nil
+}
+
+func (x *ReplaceRolePoliciesRequest) GetRowPolicies() []*RoleRowPolicy {
+	if x != nil {
+		return x.RowPolicies
+	}
+	return nil
+}
+
+func (x *ReplaceRolePoliciesRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+type ReplaceRolePoliciesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          *AdminRole             `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	FieldPolicies []*RoleFieldPolicy     `protobuf:"bytes,2,rep,name=field_policies,json=fieldPolicies,proto3" json:"field_policies,omitempty"`
+	RowPolicies   []*RoleRowPolicy       `protobuf:"bytes,3,rep,name=row_policies,json=rowPolicies,proto3" json:"row_policies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReplaceRolePoliciesResponse) Reset() {
+	*x = ReplaceRolePoliciesResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReplaceRolePoliciesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReplaceRolePoliciesResponse) ProtoMessage() {}
+
+func (x *ReplaceRolePoliciesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReplaceRolePoliciesResponse.ProtoReflect.Descriptor instead.
+func (*ReplaceRolePoliciesResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *ReplaceRolePoliciesResponse) GetRole() *AdminRole {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+func (x *ReplaceRolePoliciesResponse) GetFieldPolicies() []*RoleFieldPolicy {
+	if x != nil {
+		return x.FieldPolicies
+	}
+	return nil
+}
+
+func (x *ReplaceRolePoliciesResponse) GetRowPolicies() []*RoleRowPolicy {
+	if x != nil {
+		return x.RowPolicies
+	}
+	return nil
+}
+
+type PreviewEffectivePermissionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"` // Optional filter for a single published resource.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewEffectivePermissionsRequest) Reset() {
+	*x = PreviewEffectivePermissionsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewEffectivePermissionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewEffectivePermissionsRequest) ProtoMessage() {}
+
+func (x *PreviewEffectivePermissionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewEffectivePermissionsRequest.ProtoReflect.Descriptor instead.
+func (*PreviewEffectivePermissionsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{103}
+}
+
+func (x *PreviewEffectivePermissionsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *PreviewEffectivePermissionsRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+type EffectiveRoleSummary struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code                string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name                string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	IsReserved          bool                   `protobuf:"varint,4,opt,name=is_reserved,json=isReserved,proto3" json:"is_reserved,omitempty"`
+	IsProtected         bool                   `protobuf:"varint,5,opt,name=is_protected,json=isProtected,proto3" json:"is_protected,omitempty"`
+	Permissions         []string               `protobuf:"bytes,6,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	WildcardPermissions []string               `protobuf:"bytes,7,rep,name=wildcard_permissions,json=wildcardPermissions,proto3" json:"wildcard_permissions,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *EffectiveRoleSummary) Reset() {
+	*x = EffectiveRoleSummary{}
+	mi := &file_forma_v1_core_proto_msgTypes[104]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveRoleSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveRoleSummary) ProtoMessage() {}
+
+func (x *EffectiveRoleSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[104]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveRoleSummary.ProtoReflect.Descriptor instead.
+func (*EffectiveRoleSummary) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *EffectiveRoleSummary) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *EffectiveRoleSummary) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *EffectiveRoleSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EffectiveRoleSummary) GetIsReserved() bool {
+	if x != nil {
+		return x.IsReserved
+	}
+	return false
+}
+
+func (x *EffectiveRoleSummary) GetIsProtected() bool {
+	if x != nil {
+		return x.IsProtected
+	}
+	return false
+}
+
+func (x *EffectiveRoleSummary) GetPermissions() []string {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *EffectiveRoleSummary) GetWildcardPermissions() []string {
+	if x != nil {
+		return x.WildcardPermissions
+	}
+	return nil
+}
+
+type EffectivePermissionSource struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Code              string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Label             string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Category          string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"` // system_admin, schema, resource, field
+	Resource          string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	SourceRoleCodes   []string               `protobuf:"bytes,5,rep,name=source_role_codes,json=sourceRoleCodes,proto3" json:"source_role_codes,omitempty"`
+	ViaWildcard       bool                   `protobuf:"varint,6,opt,name=via_wildcard,json=viaWildcard,proto3" json:"via_wildcard,omitempty"`
+	WildcardRoleCodes []string               `protobuf:"bytes,7,rep,name=wildcard_role_codes,json=wildcardRoleCodes,proto3" json:"wildcard_role_codes,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *EffectivePermissionSource) Reset() {
+	*x = EffectivePermissionSource{}
+	mi := &file_forma_v1_core_proto_msgTypes[105]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectivePermissionSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectivePermissionSource) ProtoMessage() {}
+
+func (x *EffectivePermissionSource) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[105]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectivePermissionSource.ProtoReflect.Descriptor instead.
+func (*EffectivePermissionSource) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *EffectivePermissionSource) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *EffectivePermissionSource) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *EffectivePermissionSource) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *EffectivePermissionSource) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *EffectivePermissionSource) GetSourceRoleCodes() []string {
+	if x != nil {
+		return x.SourceRoleCodes
+	}
+	return nil
+}
+
+func (x *EffectivePermissionSource) GetViaWildcard() bool {
+	if x != nil {
+		return x.ViaWildcard
+	}
+	return false
+}
+
+func (x *EffectivePermissionSource) GetWildcardRoleCodes() []string {
+	if x != nil {
+		return x.WildcardRoleCodes
+	}
+	return nil
+}
+
+type FieldPolicySource struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoleCode      string                 `protobuf:"bytes,1,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
+	CanRead       bool                   `protobuf:"varint,2,opt,name=can_read,json=canRead,proto3" json:"can_read,omitempty"`
+	CanWrite      bool                   `protobuf:"varint,3,opt,name=can_write,json=canWrite,proto3" json:"can_write,omitempty"`
+	MaskStrategy  string                 `protobuf:"bytes,4,opt,name=mask_strategy,json=maskStrategy,proto3" json:"mask_strategy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FieldPolicySource) Reset() {
+	*x = FieldPolicySource{}
+	mi := &file_forma_v1_core_proto_msgTypes[106]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FieldPolicySource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FieldPolicySource) ProtoMessage() {}
+
+func (x *FieldPolicySource) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[106]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FieldPolicySource.ProtoReflect.Descriptor instead.
+func (*FieldPolicySource) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{106}
+}
+
+func (x *FieldPolicySource) GetRoleCode() string {
+	if x != nil {
+		return x.RoleCode
+	}
+	return ""
+}
+
+func (x *FieldPolicySource) GetCanRead() bool {
+	if x != nil {
+		return x.CanRead
+	}
+	return false
+}
+
+func (x *FieldPolicySource) GetCanWrite() bool {
+	if x != nil {
+		return x.CanWrite
+	}
+	return false
+}
+
+func (x *FieldPolicySource) GetMaskStrategy() string {
+	if x != nil {
+		return x.MaskStrategy
+	}
+	return ""
+}
+
+type EffectiveFieldAccess struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	FieldName              string                 `protobuf:"bytes,1,opt,name=field_name,json=fieldName,proto3" json:"field_name,omitempty"`
+	Label                  string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Type                   string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	PermissionKey          string                 `protobuf:"bytes,4,opt,name=permission_key,json=permissionKey,proto3" json:"permission_key,omitempty"`
+	SystemManaged          bool                   `protobuf:"varint,5,opt,name=system_managed,json=systemManaged,proto3" json:"system_managed,omitempty"`
+	CanRead                bool                   `protobuf:"varint,6,opt,name=can_read,json=canRead,proto3" json:"can_read,omitempty"`
+	CanWrite               bool                   `protobuf:"varint,7,opt,name=can_write,json=canWrite,proto3" json:"can_write,omitempty"`
+	CanFilterSortAggregate bool                   `protobuf:"varint,8,opt,name=can_filter_sort_aggregate,json=canFilterSortAggregate,proto3" json:"can_filter_sort_aggregate,omitempty"`
+	EffectiveMaskStrategy  string                 `protobuf:"bytes,9,opt,name=effective_mask_strategy,json=effectiveMaskStrategy,proto3" json:"effective_mask_strategy,omitempty"` // none, phone, email, last4, full
+	MaskResolution         string                 `protobuf:"bytes,10,opt,name=mask_resolution,json=maskResolution,proto3" json:"mask_resolution,omitempty"`                       // default_plaintext, masked, unmasked_by_merge, denied_by_sensitive_grant, hidden_by_field_policy, denied_by_resource
+	Explanation            string                 `protobuf:"bytes,11,opt,name=explanation,proto3" json:"explanation,omitempty"`
+	RoleSources            []*FieldPolicySource   `protobuf:"bytes,12,rep,name=role_sources,json=roleSources,proto3" json:"role_sources,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *EffectiveFieldAccess) Reset() {
+	*x = EffectiveFieldAccess{}
+	mi := &file_forma_v1_core_proto_msgTypes[107]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveFieldAccess) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveFieldAccess) ProtoMessage() {}
+
+func (x *EffectiveFieldAccess) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[107]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveFieldAccess.ProtoReflect.Descriptor instead.
+func (*EffectiveFieldAccess) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{107}
+}
+
+func (x *EffectiveFieldAccess) GetFieldName() string {
+	if x != nil {
+		return x.FieldName
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetPermissionKey() string {
+	if x != nil {
+		return x.PermissionKey
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetSystemManaged() bool {
+	if x != nil {
+		return x.SystemManaged
+	}
+	return false
+}
+
+func (x *EffectiveFieldAccess) GetCanRead() bool {
+	if x != nil {
+		return x.CanRead
+	}
+	return false
+}
+
+func (x *EffectiveFieldAccess) GetCanWrite() bool {
+	if x != nil {
+		return x.CanWrite
+	}
+	return false
+}
+
+func (x *EffectiveFieldAccess) GetCanFilterSortAggregate() bool {
+	if x != nil {
+		return x.CanFilterSortAggregate
+	}
+	return false
+}
+
+func (x *EffectiveFieldAccess) GetEffectiveMaskStrategy() string {
+	if x != nil {
+		return x.EffectiveMaskStrategy
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetMaskResolution() string {
+	if x != nil {
+		return x.MaskResolution
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetExplanation() string {
+	if x != nil {
+		return x.Explanation
+	}
+	return ""
+}
+
+func (x *EffectiveFieldAccess) GetRoleSources() []*FieldPolicySource {
+	if x != nil {
+		return x.RoleSources
+	}
+	return nil
+}
+
+type EffectiveRowRule struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	FieldName          string                 `protobuf:"bytes,1,opt,name=field_name,json=fieldName,proto3" json:"field_name,omitempty"`
+	Operator           string                 `protobuf:"bytes,2,opt,name=operator,proto3" json:"operator,omitempty"`
+	ValuesJson         string                 `protobuf:"bytes,3,opt,name=values_json,json=valuesJson,proto3" json:"values_json,omitempty"`
+	ResolvedValuesJson string                 `protobuf:"bytes,4,opt,name=resolved_values_json,json=resolvedValuesJson,proto3" json:"resolved_values_json,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *EffectiveRowRule) Reset() {
+	*x = EffectiveRowRule{}
+	mi := &file_forma_v1_core_proto_msgTypes[108]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveRowRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveRowRule) ProtoMessage() {}
+
+func (x *EffectiveRowRule) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[108]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveRowRule.ProtoReflect.Descriptor instead.
+func (*EffectiveRowRule) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{108}
+}
+
+func (x *EffectiveRowRule) GetFieldName() string {
+	if x != nil {
+		return x.FieldName
+	}
+	return ""
+}
+
+func (x *EffectiveRowRule) GetOperator() string {
+	if x != nil {
+		return x.Operator
+	}
+	return ""
+}
+
+func (x *EffectiveRowRule) GetValuesJson() string {
+	if x != nil {
+		return x.ValuesJson
+	}
+	return ""
+}
+
+func (x *EffectiveRowRule) GetResolvedValuesJson() string {
+	if x != nil {
+		return x.ResolvedValuesJson
+	}
+	return ""
+}
+
+type EffectiveRowGroup struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoleCode      string                 `protobuf:"bytes,1,opt,name=role_code,json=roleCode,proto3" json:"role_code,omitempty"`
+	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"` // granting or restriction
+	Rules         []*EffectiveRowRule    `protobuf:"bytes,3,rep,name=rules,proto3" json:"rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EffectiveRowGroup) Reset() {
+	*x = EffectiveRowGroup{}
+	mi := &file_forma_v1_core_proto_msgTypes[109]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveRowGroup) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveRowGroup) ProtoMessage() {}
+
+func (x *EffectiveRowGroup) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[109]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveRowGroup.ProtoReflect.Descriptor instead.
+func (*EffectiveRowGroup) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{109}
+}
+
+func (x *EffectiveRowGroup) GetRoleCode() string {
+	if x != nil {
+		return x.RoleCode
+	}
+	return ""
+}
+
+func (x *EffectiveRowGroup) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *EffectiveRowGroup) GetRules() []*EffectiveRowRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+type EffectiveRowScope struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Mode                string                 `protobuf:"bytes,1,opt,name=mode,proto3" json:"mode,omitempty"` // unrestricted, restricted, denied, fail_closed
+	Summary             string                 `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
+	UnrestrictedByRoles []string               `protobuf:"bytes,3,rep,name=unrestricted_by_roles,json=unrestrictedByRoles,proto3" json:"unrestricted_by_roles,omitempty"`
+	GrantingGroups      []*EffectiveRowGroup   `protobuf:"bytes,4,rep,name=granting_groups,json=grantingGroups,proto3" json:"granting_groups,omitempty"`
+	RestrictionGroups   []*EffectiveRowGroup   `protobuf:"bytes,5,rep,name=restriction_groups,json=restrictionGroups,proto3" json:"restriction_groups,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *EffectiveRowScope) Reset() {
+	*x = EffectiveRowScope{}
+	mi := &file_forma_v1_core_proto_msgTypes[110]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveRowScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveRowScope) ProtoMessage() {}
+
+func (x *EffectiveRowScope) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[110]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveRowScope.ProtoReflect.Descriptor instead.
+func (*EffectiveRowScope) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{110}
+}
+
+func (x *EffectiveRowScope) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *EffectiveRowScope) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *EffectiveRowScope) GetUnrestrictedByRoles() []string {
+	if x != nil {
+		return x.UnrestrictedByRoles
+	}
+	return nil
+}
+
+func (x *EffectiveRowScope) GetGrantingGroups() []*EffectiveRowGroup {
+	if x != nil {
+		return x.GrantingGroups
+	}
+	return nil
+}
+
+func (x *EffectiveRowScope) GetRestrictionGroups() []*EffectiveRowGroup {
+	if x != nil {
+		return x.RestrictionGroups
+	}
+	return nil
+}
+
+type EffectiveResourceAccess struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Resource      string                  `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
+	DisplayName   string                  `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Revision      int32                   `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	CanRead       bool                    `protobuf:"varint,4,opt,name=can_read,json=canRead,proto3" json:"can_read,omitempty"`
+	CanCreate     bool                    `protobuf:"varint,5,opt,name=can_create,json=canCreate,proto3" json:"can_create,omitempty"`
+	CanUpdate     bool                    `protobuf:"varint,6,opt,name=can_update,json=canUpdate,proto3" json:"can_update,omitempty"`
+	CanDelete     bool                    `protobuf:"varint,7,opt,name=can_delete,json=canDelete,proto3" json:"can_delete,omitempty"`
+	CanExport     bool                    `protobuf:"varint,8,opt,name=can_export,json=canExport,proto3" json:"can_export,omitempty"`
+	CanAiQuery    bool                    `protobuf:"varint,9,opt,name=can_ai_query,json=canAiQuery,proto3" json:"can_ai_query,omitempty"`
+	Fields        []*EffectiveFieldAccess `protobuf:"bytes,10,rep,name=fields,proto3" json:"fields,omitempty"`
+	RowScope      *EffectiveRowScope      `protobuf:"bytes,11,opt,name=row_scope,json=rowScope,proto3" json:"row_scope,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EffectiveResourceAccess) Reset() {
+	*x = EffectiveResourceAccess{}
+	mi := &file_forma_v1_core_proto_msgTypes[111]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveResourceAccess) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveResourceAccess) ProtoMessage() {}
+
+func (x *EffectiveResourceAccess) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[111]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveResourceAccess.ProtoReflect.Descriptor instead.
+func (*EffectiveResourceAccess) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{111}
+}
+
+func (x *EffectiveResourceAccess) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *EffectiveResourceAccess) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *EffectiveResourceAccess) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *EffectiveResourceAccess) GetCanRead() bool {
+	if x != nil {
+		return x.CanRead
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetCanCreate() bool {
+	if x != nil {
+		return x.CanCreate
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetCanUpdate() bool {
+	if x != nil {
+		return x.CanUpdate
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetCanDelete() bool {
+	if x != nil {
+		return x.CanDelete
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetCanExport() bool {
+	if x != nil {
+		return x.CanExport
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetCanAiQuery() bool {
+	if x != nil {
+		return x.CanAiQuery
+	}
+	return false
+}
+
+func (x *EffectiveResourceAccess) GetFields() []*EffectiveFieldAccess {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *EffectiveResourceAccess) GetRowScope() *EffectiveRowScope {
+	if x != nil {
+		return x.RowScope
+	}
+	return nil
+}
+
+type EffectiveAiCapability struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	CapabilityId        string                 `protobuf:"bytes,1,opt,name=capability_id,json=capabilityId,proto3" json:"capability_id,omitempty"`
+	Label               string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Category            string                 `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"` // system_admin or business
+	Resource            string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	ActionId            string                 `protobuf:"bytes,5,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	AiMode              string                 `protobuf:"bytes,6,opt,name=ai_mode,json=aiMode,proto3" json:"ai_mode,omitempty"`
+	DelegationScope     string                 `protobuf:"bytes,7,opt,name=delegation_scope,json=delegationScope,proto3" json:"delegation_scope,omitempty"`
+	Allowed             bool                   `protobuf:"varint,8,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	RequiredPermissions []string               `protobuf:"bytes,9,rep,name=required_permissions,json=requiredPermissions,proto3" json:"required_permissions,omitempty"`
+	MissingPermissions  []string               `protobuf:"bytes,10,rep,name=missing_permissions,json=missingPermissions,proto3" json:"missing_permissions,omitempty"`
+	SourceRoleCodes     []string               `protobuf:"bytes,11,rep,name=source_role_codes,json=sourceRoleCodes,proto3" json:"source_role_codes,omitempty"`
+	DataScopeSummary    string                 `protobuf:"bytes,12,opt,name=data_scope_summary,json=dataScopeSummary,proto3" json:"data_scope_summary,omitempty"`
+	Reason              string                 `protobuf:"bytes,13,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *EffectiveAiCapability) Reset() {
+	*x = EffectiveAiCapability{}
+	mi := &file_forma_v1_core_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectiveAiCapability) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectiveAiCapability) ProtoMessage() {}
+
+func (x *EffectiveAiCapability) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectiveAiCapability.ProtoReflect.Descriptor instead.
+func (*EffectiveAiCapability) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *EffectiveAiCapability) GetCapabilityId() string {
+	if x != nil {
+		return x.CapabilityId
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetAiMode() string {
+	if x != nil {
+		return x.AiMode
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetDelegationScope() string {
+	if x != nil {
+		return x.DelegationScope
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *EffectiveAiCapability) GetRequiredPermissions() []string {
+	if x != nil {
+		return x.RequiredPermissions
+	}
+	return nil
+}
+
+func (x *EffectiveAiCapability) GetMissingPermissions() []string {
+	if x != nil {
+		return x.MissingPermissions
+	}
+	return nil
+}
+
+func (x *EffectiveAiCapability) GetSourceRoleCodes() []string {
+	if x != nil {
+		return x.SourceRoleCodes
+	}
+	return nil
+}
+
+func (x *EffectiveAiCapability) GetDataScopeSummary() string {
+	if x != nil {
+		return x.DataScopeSummary
+	}
+	return ""
+}
+
+func (x *EffectiveAiCapability) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type PreviewEffectivePermissionsResponse struct {
+	state               protoimpl.MessageState       `protogen:"open.v1"`
+	User                *AdminUser                   `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	AccountActive       bool                         `protobuf:"varint,2,opt,name=account_active,json=accountActive,proto3" json:"account_active,omitempty"`
+	IssuedTargetToken   bool                         `protobuf:"varint,3,opt,name=issued_target_token,json=issuedTargetToken,proto3" json:"issued_target_token,omitempty"`       // Always false: preview never issues tokens for target user.
+	QueriedBusinessRows bool                         `protobuf:"varint,4,opt,name=queried_business_rows,json=queriedBusinessRows,proto3" json:"queried_business_rows,omitempty"` // Always false: preview never queries business data tables.
+	Roles               []*EffectiveRoleSummary      `protobuf:"bytes,5,rep,name=roles,proto3" json:"roles,omitempty"`
+	Permissions         []*EffectivePermissionSource `protobuf:"bytes,6,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	Resources           []*EffectiveResourceAccess   `protobuf:"bytes,7,rep,name=resources,proto3" json:"resources,omitempty"`
+	AiCapabilities      []*EffectiveAiCapability     `protobuf:"bytes,8,rep,name=ai_capabilities,json=aiCapabilities,proto3" json:"ai_capabilities,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *PreviewEffectivePermissionsResponse) Reset() {
+	*x = PreviewEffectivePermissionsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[113]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewEffectivePermissionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewEffectivePermissionsResponse) ProtoMessage() {}
+
+func (x *PreviewEffectivePermissionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[113]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewEffectivePermissionsResponse.ProtoReflect.Descriptor instead.
+func (*PreviewEffectivePermissionsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{113}
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetUser() *AdminUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetAccountActive() bool {
+	if x != nil {
+		return x.AccountActive
+	}
+	return false
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetIssuedTargetToken() bool {
+	if x != nil {
+		return x.IssuedTargetToken
+	}
+	return false
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetQueriedBusinessRows() bool {
+	if x != nil {
+		return x.QueriedBusinessRows
+	}
+	return false
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetRoles() []*EffectiveRoleSummary {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetPermissions() []*EffectivePermissionSource {
+	if x != nil {
+		return x.Permissions
+	}
+	return nil
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetResources() []*EffectiveResourceAccess {
+	if x != nil {
+		return x.Resources
+	}
+	return nil
+}
+
+func (x *PreviewEffectivePermissionsResponse) GetAiCapabilities() []*EffectiveAiCapability {
+	if x != nil {
+		return x.AiCapabilities
+	}
+	return nil
+}
+
+type CopilotThread struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId         string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Title            string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	TitleSource      string                 `protobuf:"bytes,3,opt,name=title_source,json=titleSource,proto3" json:"title_source,omitempty"` // auto or manual
+	Status           string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`                              // active, archived, deleted
+	Pinned           bool                   `protobuf:"varint,5,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	PinnedAt         string                 `protobuf:"bytes,6,opt,name=pinned_at,json=pinnedAt,proto3" json:"pinned_at,omitempty"`
+	ArchivedAt       string                 `protobuf:"bytes,7,opt,name=archived_at,json=archivedAt,proto3" json:"archived_at,omitempty"`
+	ExpiresAt        string                 `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	LastActiveAt     string                 `protobuf:"bytes,9,opt,name=last_active_at,json=lastActiveAt,proto3" json:"last_active_at,omitempty"`
+	LastResource     string                 `protobuf:"bytes,10,opt,name=last_resource,json=lastResource,proto3" json:"last_resource,omitempty"`
+	CurrentSessionId string                 `protobuf:"bytes,11,opt,name=current_session_id,json=currentSessionId,proto3" json:"current_session_id,omitempty"`
+	Version          int32                  `protobuf:"varint,12,opt,name=version,proto3" json:"version,omitempty"`
+	MessageCount     int32                  `protobuf:"varint,13,opt,name=message_count,json=messageCount,proto3" json:"message_count,omitempty"`
+	CreatedAt        string                 `protobuf:"bytes,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt        string                 `protobuf:"bytes,15,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Redacted         bool                   `protobuf:"varint,16,opt,name=redacted,proto3" json:"redacted,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CopilotThread) Reset() {
+	*x = CopilotThread{}
+	mi := &file_forma_v1_core_proto_msgTypes[114]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopilotThread) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopilotThread) ProtoMessage() {}
+
+func (x *CopilotThread) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[114]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopilotThread.ProtoReflect.Descriptor instead.
+func (*CopilotThread) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{114}
+}
+
+func (x *CopilotThread) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetTitleSource() string {
+	if x != nil {
+		return x.TitleSource
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetPinned() bool {
+	if x != nil {
+		return x.Pinned
+	}
+	return false
+}
+
+func (x *CopilotThread) GetPinnedAt() string {
+	if x != nil {
+		return x.PinnedAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetArchivedAt() string {
+	if x != nil {
+		return x.ArchivedAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetExpiresAt() string {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetLastActiveAt() string {
+	if x != nil {
+		return x.LastActiveAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetLastResource() string {
+	if x != nil {
+		return x.LastResource
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetCurrentSessionId() string {
+	if x != nil {
+		return x.CurrentSessionId
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *CopilotThread) GetMessageCount() int32 {
+	if x != nil {
+		return x.MessageCount
+	}
+	return 0
+}
+
+func (x *CopilotThread) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *CopilotThread) GetRedacted() bool {
+	if x != nil {
+		return x.Redacted
+	}
+	return false
+}
+
+type CopilotTurn struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	TurnId               string                 `protobuf:"bytes,1,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
+	ThreadId             string                 `protobuf:"bytes,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Seq                  int64                  `protobuf:"varint,3,opt,name=seq,proto3" json:"seq,omitempty"`
+	TurnKey              string                 `protobuf:"bytes,4,opt,name=turn_key,json=turnKey,proto3" json:"turn_key,omitempty"`
+	RequestId            string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	SessionId            string                 `protobuf:"bytes,6,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Status               string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"` // running, done, cancelled, error
+	Intent               string                 `protobuf:"bytes,8,opt,name=intent,proto3" json:"intent,omitempty"` // query, change, clarify, refuse or empty
+	Resource             string                 `protobuf:"bytes,9,opt,name=resource,proto3" json:"resource,omitempty"`
+	ResourceRevision     int32                  `protobuf:"varint,10,opt,name=resource_revision,json=resourceRevision,proto3" json:"resource_revision,omitempty"`
+	UserContent          string                 `protobuf:"bytes,11,opt,name=user_content,json=userContent,proto3" json:"user_content,omitempty"`
+	AssistantContent     string                 `protobuf:"bytes,12,opt,name=assistant_content,json=assistantContent,proto3" json:"assistant_content,omitempty"`
+	QuerySpecJson        []byte                 `protobuf:"bytes,13,opt,name=query_spec_json,json=querySpecJson,proto3" json:"query_spec_json,omitempty"`
+	ProposalId           string                 `protobuf:"bytes,14,opt,name=proposal_id,json=proposalId,proto3" json:"proposal_id,omitempty"`
+	ErrorCode            string                 `protobuf:"bytes,15,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage         string                 `protobuf:"bytes,16,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	SensitivityFlagsJson []byte                 `protobuf:"bytes,17,opt,name=sensitivity_flags_json,json=sensitivityFlagsJson,proto3" json:"sensitivity_flags_json,omitempty"`
+	EventsJson           []byte                 `protobuf:"bytes,18,opt,name=events_json,json=eventsJson,proto3" json:"events_json,omitempty"`
+	Redacted             bool                   `protobuf:"varint,19,opt,name=redacted,proto3" json:"redacted,omitempty"`
+	RedactionMessage     string                 `protobuf:"bytes,20,opt,name=redaction_message,json=redactionMessage,proto3" json:"redaction_message,omitempty"`
+	CreatedAt            string                 `protobuf:"bytes,21,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt            string                 `protobuf:"bytes,22,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CompletedAt          string                 `protobuf:"bytes,23,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *CopilotTurn) Reset() {
+	*x = CopilotTurn{}
+	mi := &file_forma_v1_core_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopilotTurn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopilotTurn) ProtoMessage() {}
+
+func (x *CopilotTurn) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopilotTurn.ProtoReflect.Descriptor instead.
+func (*CopilotTurn) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *CopilotTurn) GetTurnId() string {
+	if x != nil {
+		return x.TurnId
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *CopilotTurn) GetTurnKey() string {
+	if x != nil {
+		return x.TurnKey
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetIntent() string {
+	if x != nil {
+		return x.Intent
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetResourceRevision() int32 {
+	if x != nil {
+		return x.ResourceRevision
+	}
+	return 0
+}
+
+func (x *CopilotTurn) GetUserContent() string {
+	if x != nil {
+		return x.UserContent
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetAssistantContent() string {
+	if x != nil {
+		return x.AssistantContent
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetQuerySpecJson() []byte {
+	if x != nil {
+		return x.QuerySpecJson
+	}
+	return nil
+}
+
+func (x *CopilotTurn) GetProposalId() string {
+	if x != nil {
+		return x.ProposalId
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetSensitivityFlagsJson() []byte {
+	if x != nil {
+		return x.SensitivityFlagsJson
+	}
+	return nil
+}
+
+func (x *CopilotTurn) GetEventsJson() []byte {
+	if x != nil {
+		return x.EventsJson
+	}
+	return nil
+}
+
+func (x *CopilotTurn) GetRedacted() bool {
+	if x != nil {
+		return x.Redacted
+	}
+	return false
+}
+
+func (x *CopilotTurn) GetRedactionMessage() string {
+	if x != nil {
+		return x.RedactionMessage
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+func (x *CopilotTurn) GetCompletedAt() string {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return ""
+}
+
+type CopilotContextMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          string                 `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"` // user or assistant
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	Intent        string                 `protobuf:"bytes,3,opt,name=intent,proto3" json:"intent,omitempty"`
+	Resource      string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
+	Seq           int64                  `protobuf:"varint,5,opt,name=seq,proto3" json:"seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopilotContextMessage) Reset() {
+	*x = CopilotContextMessage{}
+	mi := &file_forma_v1_core_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopilotContextMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopilotContextMessage) ProtoMessage() {}
+
+func (x *CopilotContextMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopilotContextMessage.ProtoReflect.Descriptor instead.
+func (*CopilotContextMessage) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *CopilotContextMessage) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *CopilotContextMessage) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *CopilotContextMessage) GetIntent() string {
+	if x != nil {
+		return x.Intent
+	}
+	return ""
+}
+
+func (x *CopilotContextMessage) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *CopilotContextMessage) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+type ListCopilotThreadsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"` // active (default) or archived
+	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"` // optional search keyword (P1)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopilotThreadsRequest) Reset() {
+	*x = ListCopilotThreadsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopilotThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopilotThreadsRequest) ProtoMessage() {}
+
+func (x *ListCopilotThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopilotThreadsRequest.ProtoReflect.Descriptor instead.
+func (*ListCopilotThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *ListCopilotThreadsRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ListCopilotThreadsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListCopilotThreadsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListCopilotThreadsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+type ListCopilotThreadsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Threads       []*CopilotThread       `protobuf:"bytes,1,rep,name=threads,proto3" json:"threads,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopilotThreadsResponse) Reset() {
+	*x = ListCopilotThreadsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopilotThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopilotThreadsResponse) ProtoMessage() {}
+
+func (x *ListCopilotThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopilotThreadsResponse.ProtoReflect.Descriptor instead.
+func (*ListCopilotThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *ListCopilotThreadsResponse) GetThreads() []*CopilotThread {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
+func (x *ListCopilotThreadsResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type GetCopilotThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotThreadRequest) Reset() {
+	*x = GetCopilotThreadRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotThreadRequest) ProtoMessage() {}
+
+func (x *GetCopilotThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotThreadRequest.ProtoReflect.Descriptor instead.
+func (*GetCopilotThreadRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *GetCopilotThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type GetCopilotThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotThreadResponse) Reset() {
+	*x = GetCopilotThreadResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[120]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotThreadResponse) ProtoMessage() {}
+
+func (x *GetCopilotThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[120]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotThreadResponse.ProtoReflect.Descriptor instead.
+func (*GetCopilotThreadResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{120}
+}
+
+func (x *GetCopilotThreadResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type CreateCopilotThreadRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Title            string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	CurrentSessionId string                 `protobuf:"bytes,2,opt,name=current_session_id,json=currentSessionId,proto3" json:"current_session_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateCopilotThreadRequest) Reset() {
+	*x = CreateCopilotThreadRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCopilotThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCopilotThreadRequest) ProtoMessage() {}
+
+func (x *CreateCopilotThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCopilotThreadRequest.ProtoReflect.Descriptor instead.
+func (*CreateCopilotThreadRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *CreateCopilotThreadRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateCopilotThreadRequest) GetCurrentSessionId() string {
+	if x != nil {
+		return x.CurrentSessionId
+	}
+	return ""
+}
+
+type CreateCopilotThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCopilotThreadResponse) Reset() {
+	*x = CreateCopilotThreadResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCopilotThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCopilotThreadResponse) ProtoMessage() {}
+
+func (x *CreateCopilotThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCopilotThreadResponse.ProtoReflect.Descriptor instead.
+func (*CreateCopilotThreadResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *CreateCopilotThreadResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type UpdateCopilotThreadRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId        string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	ExpectedVersion int32                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Title           *string                `protobuf:"bytes,3,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	Pinned          *bool                  `protobuf:"varint,4,opt,name=pinned,proto3,oneof" json:"pinned,omitempty"`
+	Status          *string                `protobuf:"bytes,5,opt,name=status,proto3,oneof" json:"status,omitempty"` // active or archived
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateCopilotThreadRequest) Reset() {
+	*x = UpdateCopilotThreadRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCopilotThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCopilotThreadRequest) ProtoMessage() {}
+
+func (x *UpdateCopilotThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCopilotThreadRequest.ProtoReflect.Descriptor instead.
+func (*UpdateCopilotThreadRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *UpdateCopilotThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *UpdateCopilotThreadRequest) GetExpectedVersion() int32 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *UpdateCopilotThreadRequest) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
+}
+
+func (x *UpdateCopilotThreadRequest) GetPinned() bool {
+	if x != nil && x.Pinned != nil {
+		return *x.Pinned
+	}
+	return false
+}
+
+func (x *UpdateCopilotThreadRequest) GetStatus() string {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return ""
+}
+
+type UpdateCopilotThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCopilotThreadResponse) Reset() {
+	*x = UpdateCopilotThreadResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCopilotThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCopilotThreadResponse) ProtoMessage() {}
+
+func (x *UpdateCopilotThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCopilotThreadResponse.ProtoReflect.Descriptor instead.
+func (*UpdateCopilotThreadResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *UpdateCopilotThreadResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type DeleteCopilotThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCopilotThreadRequest) Reset() {
+	*x = DeleteCopilotThreadRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[125]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCopilotThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCopilotThreadRequest) ProtoMessage() {}
+
+func (x *DeleteCopilotThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[125]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCopilotThreadRequest.ProtoReflect.Descriptor instead.
+func (*DeleteCopilotThreadRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{125}
+}
+
+func (x *DeleteCopilotThreadRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+type DeleteCopilotThreadResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Deleted         bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	ClosedSessionId string                 `protobuf:"bytes,2,opt,name=closed_session_id,json=closedSessionId,proto3" json:"closed_session_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteCopilotThreadResponse) Reset() {
+	*x = DeleteCopilotThreadResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[126]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCopilotThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCopilotThreadResponse) ProtoMessage() {}
+
+func (x *DeleteCopilotThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[126]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCopilotThreadResponse.ProtoReflect.Descriptor instead.
+func (*DeleteCopilotThreadResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{126}
+}
+
+func (x *DeleteCopilotThreadResponse) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+func (x *DeleteCopilotThreadResponse) GetClosedSessionId() string {
+	if x != nil {
+		return x.ClosedSessionId
+	}
+	return ""
+}
+
+type ClearCopilotThreadsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"` // optional filter: active, archived, or empty for all
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearCopilotThreadsRequest) Reset() {
+	*x = ClearCopilotThreadsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[127]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearCopilotThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearCopilotThreadsRequest) ProtoMessage() {}
+
+func (x *ClearCopilotThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[127]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearCopilotThreadsRequest.ProtoReflect.Descriptor instead.
+func (*ClearCopilotThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{127}
+}
+
+func (x *ClearCopilotThreadsRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type ClearCopilotThreadsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeletedCount  int32                  `protobuf:"varint,1,opt,name=deleted_count,json=deletedCount,proto3" json:"deleted_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClearCopilotThreadsResponse) Reset() {
+	*x = ClearCopilotThreadsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[128]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClearCopilotThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClearCopilotThreadsResponse) ProtoMessage() {}
+
+func (x *ClearCopilotThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[128]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClearCopilotThreadsResponse.ProtoReflect.Descriptor instead.
+func (*ClearCopilotThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{128}
+}
+
+func (x *ClearCopilotThreadsResponse) GetDeletedCount() int32 {
+	if x != nil {
+		return x.DeletedCount
+	}
+	return 0
+}
+
+type ListCopilotTurnsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	BeforeSeq     int64                  `protobuf:"varint,2,opt,name=before_seq,json=beforeSeq,proto3" json:"before_seq,omitempty"`
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopilotTurnsRequest) Reset() {
+	*x = ListCopilotTurnsRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[129]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopilotTurnsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopilotTurnsRequest) ProtoMessage() {}
+
+func (x *ListCopilotTurnsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[129]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopilotTurnsRequest.ProtoReflect.Descriptor instead.
+func (*ListCopilotTurnsRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{129}
+}
+
+func (x *ListCopilotTurnsRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *ListCopilotTurnsRequest) GetBeforeSeq() int64 {
+	if x != nil {
+		return x.BeforeSeq
+	}
+	return 0
+}
+
+func (x *ListCopilotTurnsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListCopilotTurnsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Turns         []*CopilotTurn         `protobuf:"bytes,2,rep,name=turns,proto3" json:"turns,omitempty"`
+	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	OldestSeq     int64                  `protobuf:"varint,4,opt,name=oldest_seq,json=oldestSeq,proto3" json:"oldest_seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopilotTurnsResponse) Reset() {
+	*x = ListCopilotTurnsResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[130]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopilotTurnsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopilotTurnsResponse) ProtoMessage() {}
+
+func (x *ListCopilotTurnsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[130]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopilotTurnsResponse.ProtoReflect.Descriptor instead.
+func (*ListCopilotTurnsResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{130}
+}
+
+func (x *ListCopilotTurnsResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *ListCopilotTurnsResponse) GetTurns() []*CopilotTurn {
+	if x != nil {
+		return x.Turns
+	}
+	return nil
+}
+
+func (x *ListCopilotTurnsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListCopilotTurnsResponse) GetOldestSeq() int64 {
+	if x != nil {
+		return x.OldestSeq
+	}
+	return 0
+}
+
+type BeginCopilotTurnRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"` // Empty creates a new persistent thread atomically with first turn.
+	TurnKey       string                 `protobuf:"bytes,2,opt,name=turn_key,json=turnKey,proto3" json:"turn_key,omitempty"`
+	Fingerprint   string                 `protobuf:"bytes,3,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"` // 64-char hex SHA-256 of normalized request payload
+	UserContent   string                 `protobuf:"bytes,4,opt,name=user_content,json=userContent,proto3" json:"user_content,omitempty"`
+	SessionId     string                 `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	InitialTitle  string                 `protobuf:"bytes,6,opt,name=initial_title,json=initialTitle,proto3" json:"initial_title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginCopilotTurnRequest) Reset() {
+	*x = BeginCopilotTurnRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[131]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginCopilotTurnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginCopilotTurnRequest) ProtoMessage() {}
+
+func (x *BeginCopilotTurnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[131]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginCopilotTurnRequest.ProtoReflect.Descriptor instead.
+func (*BeginCopilotTurnRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{131}
+}
+
+func (x *BeginCopilotTurnRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *BeginCopilotTurnRequest) GetTurnKey() string {
+	if x != nil {
+		return x.TurnKey
+	}
+	return ""
+}
+
+func (x *BeginCopilotTurnRequest) GetFingerprint() string {
+	if x != nil {
+		return x.Fingerprint
+	}
+	return ""
+}
+
+func (x *BeginCopilotTurnRequest) GetUserContent() string {
+	if x != nil {
+		return x.UserContent
+	}
+	return ""
+}
+
+func (x *BeginCopilotTurnRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *BeginCopilotTurnRequest) GetInitialTitle() string {
+	if x != nil {
+		return x.InitialTitle
+	}
+	return ""
+}
+
+type BeginCopilotTurnResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Turn          *CopilotTurn           `protobuf:"bytes,2,opt,name=turn,proto3" json:"turn,omitempty"`
+	Deduplicated  bool                   `protobuf:"varint,3,opt,name=deduplicated,proto3" json:"deduplicated,omitempty"` // True when replaying an existing turn with identical key & fingerprint.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginCopilotTurnResponse) Reset() {
+	*x = BeginCopilotTurnResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[132]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginCopilotTurnResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginCopilotTurnResponse) ProtoMessage() {}
+
+func (x *BeginCopilotTurnResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[132]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginCopilotTurnResponse.ProtoReflect.Descriptor instead.
+func (*BeginCopilotTurnResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{132}
+}
+
+func (x *BeginCopilotTurnResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *BeginCopilotTurnResponse) GetTurn() *CopilotTurn {
+	if x != nil {
+		return x.Turn
+	}
+	return nil
+}
+
+func (x *BeginCopilotTurnResponse) GetDeduplicated() bool {
+	if x != nil {
+		return x.Deduplicated
+	}
+	return false
+}
+
+type CompleteCopilotTurnRequest struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId             string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	TurnKey              string                 `protobuf:"bytes,2,opt,name=turn_key,json=turnKey,proto3" json:"turn_key,omitempty"`
+	Status               string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"` // done, cancelled, error
+	Intent               string                 `protobuf:"bytes,4,opt,name=intent,proto3" json:"intent,omitempty"`
+	Resource             string                 `protobuf:"bytes,5,opt,name=resource,proto3" json:"resource,omitempty"`
+	ResourceRevision     int32                  `protobuf:"varint,6,opt,name=resource_revision,json=resourceRevision,proto3" json:"resource_revision,omitempty"`
+	AssistantContent     string                 `protobuf:"bytes,7,opt,name=assistant_content,json=assistantContent,proto3" json:"assistant_content,omitempty"`
+	QuerySpecJson        []byte                 `protobuf:"bytes,8,opt,name=query_spec_json,json=querySpecJson,proto3" json:"query_spec_json,omitempty"`
+	ProposalId           string                 `protobuf:"bytes,9,opt,name=proposal_id,json=proposalId,proto3" json:"proposal_id,omitempty"`
+	ErrorCode            string                 `protobuf:"bytes,10,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage         string                 `protobuf:"bytes,11,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	SensitivityFlagsJson []byte                 `protobuf:"bytes,12,opt,name=sensitivity_flags_json,json=sensitivityFlagsJson,proto3" json:"sensitivity_flags_json,omitempty"`
+	EventsJson           []byte                 `protobuf:"bytes,13,opt,name=events_json,json=eventsJson,proto3" json:"events_json,omitempty"`
+	AutoTitle            string                 `protobuf:"bytes,14,opt,name=auto_title,json=autoTitle,proto3" json:"auto_title,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *CompleteCopilotTurnRequest) Reset() {
+	*x = CompleteCopilotTurnRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[133]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteCopilotTurnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteCopilotTurnRequest) ProtoMessage() {}
+
+func (x *CompleteCopilotTurnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[133]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteCopilotTurnRequest.ProtoReflect.Descriptor instead.
+func (*CompleteCopilotTurnRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{133}
+}
+
+func (x *CompleteCopilotTurnRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetTurnKey() string {
+	if x != nil {
+		return x.TurnKey
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetIntent() string {
+	if x != nil {
+		return x.Intent
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetResource() string {
+	if x != nil {
+		return x.Resource
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetResourceRevision() int32 {
+	if x != nil {
+		return x.ResourceRevision
+	}
+	return 0
+}
+
+func (x *CompleteCopilotTurnRequest) GetAssistantContent() string {
+	if x != nil {
+		return x.AssistantContent
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetQuerySpecJson() []byte {
+	if x != nil {
+		return x.QuerySpecJson
+	}
+	return nil
+}
+
+func (x *CompleteCopilotTurnRequest) GetProposalId() string {
+	if x != nil {
+		return x.ProposalId
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *CompleteCopilotTurnRequest) GetSensitivityFlagsJson() []byte {
+	if x != nil {
+		return x.SensitivityFlagsJson
+	}
+	return nil
+}
+
+func (x *CompleteCopilotTurnRequest) GetEventsJson() []byte {
+	if x != nil {
+		return x.EventsJson
+	}
+	return nil
+}
+
+func (x *CompleteCopilotTurnRequest) GetAutoTitle() string {
+	if x != nil {
+		return x.AutoTitle
+	}
+	return ""
+}
+
+type CompleteCopilotTurnResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Turn          *CopilotTurn           `protobuf:"bytes,2,opt,name=turn,proto3" json:"turn,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteCopilotTurnResponse) Reset() {
+	*x = CompleteCopilotTurnResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[134]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteCopilotTurnResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteCopilotTurnResponse) ProtoMessage() {}
+
+func (x *CompleteCopilotTurnResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[134]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteCopilotTurnResponse.ProtoReflect.Descriptor instead.
+func (*CompleteCopilotTurnResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{134}
+}
+
+func (x *CompleteCopilotTurnResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *CompleteCopilotTurnResponse) GetTurn() *CopilotTurn {
+	if x != nil {
+		return x.Turn
+	}
+	return nil
+}
+
+type GetCopilotTurnRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	TurnKey       string                 `protobuf:"bytes,2,opt,name=turn_key,json=turnKey,proto3" json:"turn_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotTurnRequest) Reset() {
+	*x = GetCopilotTurnRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[135]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotTurnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotTurnRequest) ProtoMessage() {}
+
+func (x *GetCopilotTurnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[135]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotTurnRequest.ProtoReflect.Descriptor instead.
+func (*GetCopilotTurnRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{135}
+}
+
+func (x *GetCopilotTurnRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *GetCopilotTurnRequest) GetTurnKey() string {
+	if x != nil {
+		return x.TurnKey
+	}
+	return ""
+}
+
+type GetCopilotTurnResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Turn          *CopilotTurn           `protobuf:"bytes,2,opt,name=turn,proto3" json:"turn,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotTurnResponse) Reset() {
+	*x = GetCopilotTurnResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[136]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotTurnResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotTurnResponse) ProtoMessage() {}
+
+func (x *GetCopilotTurnResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[136]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotTurnResponse.ProtoReflect.Descriptor instead.
+func (*GetCopilotTurnResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{136}
+}
+
+func (x *GetCopilotTurnResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *GetCopilotTurnResponse) GetTurn() *CopilotTurn {
+	if x != nil {
+		return x.Turn
+	}
+	return nil
+}
+
+type BindCopilotSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BindCopilotSessionRequest) Reset() {
+	*x = BindCopilotSessionRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[137]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BindCopilotSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BindCopilotSessionRequest) ProtoMessage() {}
+
+func (x *BindCopilotSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[137]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BindCopilotSessionRequest.ProtoReflect.Descriptor instead.
+func (*BindCopilotSessionRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{137}
+}
+
+func (x *BindCopilotSessionRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *BindCopilotSessionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type BindCopilotSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *CopilotThread         `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BindCopilotSessionResponse) Reset() {
+	*x = BindCopilotSessionResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[138]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BindCopilotSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BindCopilotSessionResponse) ProtoMessage() {}
+
+func (x *BindCopilotSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[138]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BindCopilotSessionResponse.ProtoReflect.Descriptor instead.
+func (*BindCopilotSessionResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{138}
+}
+
+func (x *BindCopilotSessionResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+type GetCopilotContextRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      string                 `protobuf:"bytes,1,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	MaxMessages   int32                  `protobuf:"varint,2,opt,name=max_messages,json=maxMessages,proto3" json:"max_messages,omitempty"` // Default and cap = 12 in P0.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotContextRequest) Reset() {
+	*x = GetCopilotContextRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[139]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotContextRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotContextRequest) ProtoMessage() {}
+
+func (x *GetCopilotContextRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[139]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotContextRequest.ProtoReflect.Descriptor instead.
+func (*GetCopilotContextRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{139}
+}
+
+func (x *GetCopilotContextRequest) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *GetCopilotContextRequest) GetMaxMessages() int32 {
+	if x != nil {
+		return x.MaxMessages
+	}
+	return 0
+}
+
+type GetCopilotContextResponse struct {
+	state             protoimpl.MessageState   `protogen:"open.v1"`
+	Thread            *CopilotThread           `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Messages          []*CopilotContextMessage `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
+	Truncated         bool                     `protobuf:"varint,3,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	SummaryText       string                   `protobuf:"bytes,4,opt,name=summary_text,json=summaryText,proto3" json:"summary_text,omitempty"`
+	SummarySourceSeqs []int64                  `protobuf:"varint,5,rep,packed,name=summary_source_seqs,json=summarySourceSeqs,proto3" json:"summary_source_seqs,omitempty"`
+	ContextChars      int32                    `protobuf:"varint,6,opt,name=context_chars,json=contextChars,proto3" json:"context_chars,omitempty"`
+	SummaryRebuilt    bool                     `protobuf:"varint,7,opt,name=summary_rebuilt,json=summaryRebuilt,proto3" json:"summary_rebuilt,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetCopilotContextResponse) Reset() {
+	*x = GetCopilotContextResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[140]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotContextResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotContextResponse) ProtoMessage() {}
+
+func (x *GetCopilotContextResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[140]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotContextResponse.ProtoReflect.Descriptor instead.
+func (*GetCopilotContextResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{140}
+}
+
+func (x *GetCopilotContextResponse) GetThread() *CopilotThread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *GetCopilotContextResponse) GetMessages() []*CopilotContextMessage {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *GetCopilotContextResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+func (x *GetCopilotContextResponse) GetSummaryText() string {
+	if x != nil {
+		return x.SummaryText
+	}
+	return ""
+}
+
+func (x *GetCopilotContextResponse) GetSummarySourceSeqs() []int64 {
+	if x != nil {
+		return x.SummarySourceSeqs
+	}
+	return nil
+}
+
+func (x *GetCopilotContextResponse) GetContextChars() int32 {
+	if x != nil {
+		return x.ContextChars
+	}
+	return 0
+}
+
+func (x *GetCopilotContextResponse) GetSummaryRebuilt() bool {
+	if x != nil {
+		return x.SummaryRebuilt
+	}
+	return false
+}
+
+type RunCopilotCleanupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BatchLimit    int32                  `protobuf:"varint,1,opt,name=batch_limit,json=batchLimit,proto3" json:"batch_limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunCopilotCleanupRequest) Reset() {
+	*x = RunCopilotCleanupRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[141]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunCopilotCleanupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunCopilotCleanupRequest) ProtoMessage() {}
+
+func (x *RunCopilotCleanupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[141]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunCopilotCleanupRequest.ProtoReflect.Descriptor instead.
+func (*RunCopilotCleanupRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{141}
+}
+
+func (x *RunCopilotCleanupRequest) GetBatchLimit() int32 {
+	if x != nil {
+		return x.BatchLimit
+	}
+	return 0
+}
+
+type RunCopilotCleanupResponse struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	ExpiredSessionsDeleted int32                  `protobuf:"varint,1,opt,name=expired_sessions_deleted,json=expiredSessionsDeleted,proto3" json:"expired_sessions_deleted,omitempty"`
+	ExpiredThreadsMarked   int32                  `protobuf:"varint,2,opt,name=expired_threads_marked,json=expiredThreadsMarked,proto3" json:"expired_threads_marked,omitempty"`
+	TombstonesPurged       int32                  `protobuf:"varint,3,opt,name=tombstones_purged,json=tombstonesPurged,proto3" json:"tombstones_purged,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RunCopilotCleanupResponse) Reset() {
+	*x = RunCopilotCleanupResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[142]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunCopilotCleanupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunCopilotCleanupResponse) ProtoMessage() {}
+
+func (x *RunCopilotCleanupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[142]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunCopilotCleanupResponse.ProtoReflect.Descriptor instead.
+func (*RunCopilotCleanupResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{142}
+}
+
+func (x *RunCopilotCleanupResponse) GetExpiredSessionsDeleted() int32 {
+	if x != nil {
+		return x.ExpiredSessionsDeleted
+	}
+	return 0
+}
+
+func (x *RunCopilotCleanupResponse) GetExpiredThreadsMarked() int32 {
+	if x != nil {
+		return x.ExpiredThreadsMarked
+	}
+	return 0
+}
+
+func (x *RunCopilotCleanupResponse) GetTombstonesPurged() int32 {
+	if x != nil {
+		return x.TombstonesPurged
+	}
+	return 0
+}
+
+type CopilotRetentionPolicy struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	NormalRetentionDays      int32                  `protobuf:"varint,1,opt,name=normal_retention_days,json=normalRetentionDays,proto3" json:"normal_retention_days,omitempty"`
+	ArchiveRetentionDays     int32                  `protobuf:"varint,2,opt,name=archive_retention_days,json=archiveRetentionDays,proto3" json:"archive_retention_days,omitempty"`
+	EnterpriseMaxDays        int32                  `protobuf:"varint,3,opt,name=enterprise_max_days,json=enterpriseMaxDays,proto3" json:"enterprise_max_days,omitempty"`
+	ExecutionSessionTtlHours int32                  `protobuf:"varint,4,opt,name=execution_session_ttl_hours,json=executionSessionTtlHours,proto3" json:"execution_session_ttl_hours,omitempty"`
+	UpdatedAt                string                 `protobuf:"bytes,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *CopilotRetentionPolicy) Reset() {
+	*x = CopilotRetentionPolicy{}
+	mi := &file_forma_v1_core_proto_msgTypes[143]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopilotRetentionPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopilotRetentionPolicy) ProtoMessage() {}
+
+func (x *CopilotRetentionPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[143]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopilotRetentionPolicy.ProtoReflect.Descriptor instead.
+func (*CopilotRetentionPolicy) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{143}
+}
+
+func (x *CopilotRetentionPolicy) GetNormalRetentionDays() int32 {
+	if x != nil {
+		return x.NormalRetentionDays
+	}
+	return 0
+}
+
+func (x *CopilotRetentionPolicy) GetArchiveRetentionDays() int32 {
+	if x != nil {
+		return x.ArchiveRetentionDays
+	}
+	return 0
+}
+
+func (x *CopilotRetentionPolicy) GetEnterpriseMaxDays() int32 {
+	if x != nil {
+		return x.EnterpriseMaxDays
+	}
+	return 0
+}
+
+func (x *CopilotRetentionPolicy) GetExecutionSessionTtlHours() int32 {
+	if x != nil {
+		return x.ExecutionSessionTtlHours
+	}
+	return 0
+}
+
+func (x *CopilotRetentionPolicy) GetUpdatedAt() string {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return ""
+}
+
+type GetCopilotRetentionPolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotRetentionPolicyRequest) Reset() {
+	*x = GetCopilotRetentionPolicyRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[144]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotRetentionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotRetentionPolicyRequest) ProtoMessage() {}
+
+func (x *GetCopilotRetentionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[144]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotRetentionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetCopilotRetentionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{144}
+}
+
+type GetCopilotRetentionPolicyResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Policy        *CopilotRetentionPolicy `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopilotRetentionPolicyResponse) Reset() {
+	*x = GetCopilotRetentionPolicyResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[145]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopilotRetentionPolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopilotRetentionPolicyResponse) ProtoMessage() {}
+
+func (x *GetCopilotRetentionPolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[145]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopilotRetentionPolicyResponse.ProtoReflect.Descriptor instead.
+func (*GetCopilotRetentionPolicyResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{145}
+}
+
+func (x *GetCopilotRetentionPolicyResponse) GetPolicy() *CopilotRetentionPolicy {
+	if x != nil {
+		return x.Policy
+	}
+	return nil
+}
+
+type UpdateCopilotRetentionPolicyRequest struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	NormalRetentionDays  int32                  `protobuf:"varint,1,opt,name=normal_retention_days,json=normalRetentionDays,proto3" json:"normal_retention_days,omitempty"`
+	ArchiveRetentionDays int32                  `protobuf:"varint,2,opt,name=archive_retention_days,json=archiveRetentionDays,proto3" json:"archive_retention_days,omitempty"`
+	EnterpriseMaxDays    int32                  `protobuf:"varint,3,opt,name=enterprise_max_days,json=enterpriseMaxDays,proto3" json:"enterprise_max_days,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *UpdateCopilotRetentionPolicyRequest) Reset() {
+	*x = UpdateCopilotRetentionPolicyRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[146]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCopilotRetentionPolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCopilotRetentionPolicyRequest) ProtoMessage() {}
+
+func (x *UpdateCopilotRetentionPolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[146]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCopilotRetentionPolicyRequest.ProtoReflect.Descriptor instead.
+func (*UpdateCopilotRetentionPolicyRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{146}
+}
+
+func (x *UpdateCopilotRetentionPolicyRequest) GetNormalRetentionDays() int32 {
+	if x != nil {
+		return x.NormalRetentionDays
+	}
+	return 0
+}
+
+func (x *UpdateCopilotRetentionPolicyRequest) GetArchiveRetentionDays() int32 {
+	if x != nil {
+		return x.ArchiveRetentionDays
+	}
+	return 0
+}
+
+func (x *UpdateCopilotRetentionPolicyRequest) GetEnterpriseMaxDays() int32 {
+	if x != nil {
+		return x.EnterpriseMaxDays
+	}
+	return 0
+}
+
+type UpdateCopilotRetentionPolicyResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Policy        *CopilotRetentionPolicy `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateCopilotRetentionPolicyResponse) Reset() {
+	*x = UpdateCopilotRetentionPolicyResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[147]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateCopilotRetentionPolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateCopilotRetentionPolicyResponse) ProtoMessage() {}
+
+func (x *UpdateCopilotRetentionPolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[147]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateCopilotRetentionPolicyResponse.ProtoReflect.Descriptor instead.
+func (*UpdateCopilotRetentionPolicyResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{147}
+}
+
+func (x *UpdateCopilotRetentionPolicyResponse) GetPolicy() *CopilotRetentionPolicy {
+	if x != nil {
+		return x.Policy
+	}
+	return nil
+}
+
 var File_forma_v1_core_proto protoreflect.FileDescriptor
 
 const file_forma_v1_core_proto_rawDesc = "" +
@@ -3990,7 +9961,512 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x18\n" +
 	"\asuccess\x18\x03 \x01(\bR\asuccess\"\x19\n" +
-	"\x17ReportModelTestResponse2\xc3\x02\n" +
+	"\x17ReportModelTestResponse\"\xa4\x02\n" +
+	"\tAdminUser\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12!\n" +
+	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x14\n" +
+	"\x05roles\x18\x06 \x03(\tR\x05roles\x12!\n" +
+	"\fauth_version\x18\a \x01(\x03R\vauthVersion\x12\x18\n" +
+	"\aversion\x18\b \x01(\x05R\aversion\x12!\n" +
+	"\fis_protected\x18\t \x01(\bR\visProtected\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\n" +
+	" \x01(\tR\tcreatedAt\"\x8e\x01\n" +
+	"\x10ListUsersRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x1b\n" +
+	"\trole_code\x18\x02 \x01(\tR\broleCode\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\"T\n" +
+	"\x11ListUsersResponse\x12)\n" +
+	"\x05users\x18\x01 \x03(\v2\x13.forma.v1.AdminUserR\x05users\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\x87\x01\n" +
+	"\x11CreateUserRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1a\n" +
+	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x1d\n" +
+	"\n" +
+	"role_codes\x18\x04 \x03(\tR\troleCodes\"=\n" +
+	"\x12CreateUserResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"\x81\x01\n" +
+	"\x18UpdateUserProfileRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12)\n" +
+	"\x10expected_version\x18\x03 \x01(\x05R\x0fexpectedVersion\"D\n" +
+	"\x19UpdateUserProfileResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"\x95\x01\n" +
+	"\x14SetUserStatusRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12)\n" +
+	"\x10expected_version\x18\x03 \x01(\x05R\x0fexpectedVersion\x12!\n" +
+	"\freauth_token\x18\x04 \x01(\tR\vreauthToken\"@\n" +
+	"\x15SetUserStatusResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"\xa4\x01\n" +
+	"\x18ResetUserPasswordRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\x12)\n" +
+	"\x10expected_version\x18\x03 \x01(\x05R\x0fexpectedVersion\x12!\n" +
+	"\freauth_token\x18\x04 \x01(\tR\vreauthToken\"D\n" +
+	"\x19ResetUserPasswordResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"{\n" +
+	"\x16AssignUserRolesRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"role_codes\x18\x02 \x03(\tR\troleCodes\x12)\n" +
+	"\x10expected_version\x18\x03 \x01(\x05R\x0fexpectedVersion\"B\n" +
+	"\x17AssignUserRolesResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"\xe4\x01\n" +
+	"\x1bChangePrivilegedRoleRequest\x12$\n" +
+	"\x0etarget_user_id\x18\x01 \x01(\tR\ftargetUserId\x12\x1b\n" +
+	"\trole_code\x18\x02 \x01(\tR\broleCode\x12\x1c\n" +
+	"\toperation\x18\x03 \x01(\tR\toperation\x12)\n" +
+	"\x10expected_version\x18\x04 \x01(\x05R\x0fexpectedVersion\x12!\n" +
+	"\freauth_token\x18\x05 \x01(\tR\vreauthToken\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\"G\n" +
+	"\x1cChangePrivilegedRoleResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\"\x9a\x01\n" +
+	"\x13VerifyReauthRequest\x12\x1a\n" +
+	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12$\n" +
+	"\x0etarget_user_id\x18\x03 \x01(\tR\ftargetUserId\x12)\n" +
+	"\x10expected_version\x18\x04 \x01(\x05R\x0fexpectedVersion\"X\n" +
+	"\x14VerifyReauthResponse\x12!\n" +
+	"\freauth_token\x18\x01 \x01(\tR\vreauthToken\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\tR\texpiresAt\"\x89\x02\n" +
+	"\tAdminRole\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12 \n" +
+	"\vpermissions\x18\x05 \x03(\tR\vpermissions\x12\x1f\n" +
+	"\vis_reserved\x18\x06 \x01(\bR\n" +
+	"isReserved\x12!\n" +
+	"\fis_protected\x18\a \x01(\bR\visProtected\x12!\n" +
+	"\fmember_count\x18\b \x01(\x05R\vmemberCount\x12\x18\n" +
+	"\aversion\x18\t \x01(\x05R\aversion\"\x12\n" +
+	"\x10ListRolesRequest\">\n" +
+	"\x11ListRolesResponse\x12)\n" +
+	"\x05roles\x18\x01 \x03(\v2\x13.forma.v1.AdminRoleR\x05roles\"]\n" +
+	"\x11CreateRoleRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vpermissions\x18\x03 \x03(\tR\vpermissions\"=\n" +
+	"\x12CreateRoleResponse\x12'\n" +
+	"\x04role\x18\x01 \x01(\v2\x13.forma.v1.AdminRoleR\x04role\"\x8d\x01\n" +
+	"\x11UpdateRoleRequest\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\tR\x06roleId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vpermissions\x18\x03 \x03(\tR\vpermissions\x12)\n" +
+	"\x10expected_version\x18\x04 \x01(\x05R\x0fexpectedVersion\"=\n" +
+	"\x12UpdateRoleResponse\x12'\n" +
+	"\x04role\x18\x01 \x01(\v2\x13.forma.v1.AdminRoleR\x04role\"W\n" +
+	"\x11DeleteRoleRequest\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\tR\x06roleId\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x05R\x0fexpectedVersion\"\x14\n" +
+	"\x12DeleteRoleResponse\"\xb9\x01\n" +
+	"\x0ePermissionItem\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\x12#\n" +
+	"\rreserved_only\x18\x05 \x01(\bR\freservedOnly\x12 \n" +
+	"\vdelegatable\x18\x06 \x01(\bR\vdelegatable\"\xb1\x03\n" +
+	"\fAiCapability\x12#\n" +
+	"\rcapability_id\x18\x01 \x01(\tR\fcapabilityId\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\x12\x1b\n" +
+	"\taction_id\x18\x05 \x01(\tR\bactionId\x12\x1a\n" +
+	"\brevision\x18\x06 \x01(\x05R\brevision\x12)\n" +
+	"\x10business_summary\x18\a \x01(\tR\x0fbusinessSummary\x12\x17\n" +
+	"\aai_mode\x18\b \x01(\tR\x06aiMode\x121\n" +
+	"\x14required_permissions\x18\t \x03(\tR\x13requiredPermissions\x12)\n" +
+	"\x10delegation_scope\x18\n" +
+	" \x01(\tR\x0fdelegationScope\x12,\n" +
+	"\x12data_scope_summary\x18\v \x01(\tR\x10dataScopeSummary\x12%\n" +
+	"\x0edenial_message\x18\f \x01(\tR\rdenialMessage\"\x1d\n" +
+	"\x1bGetPermissionCatalogRequest\"\x9b\x01\n" +
+	"\x1cGetPermissionCatalogResponse\x12:\n" +
+	"\vpermissions\x18\x01 \x03(\v2\x18.forma.v1.PermissionItemR\vpermissions\x12?\n" +
+	"\x0fai_capabilities\x18\x02 \x03(\v2\x16.forma.v1.AiCapabilityR\x0eaiCapabilities\"\x81\x03\n" +
+	"\rAuditLogEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x19\n" +
+	"\bactor_id\x18\x03 \x01(\tR\aactorId\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12\x1a\n" +
+	"\bresource\x18\x05 \x01(\tR\bresource\x12\x1b\n" +
+	"\ttarget_id\x18\x06 \x01(\tR\btargetId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tR\trequestId\x12#\n" +
+	"\rmetadata_json\x18\b \x01(\fR\fmetadataJson\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\tR\tcreatedAt\x12\x1f\n" +
+	"\vactor_email\x18\n" +
+	" \x01(\tR\n" +
+	"actorEmail\x12,\n" +
+	"\x12actor_display_name\x18\v \x01(\tR\x10actorDisplayName\x12\x1f\n" +
+	"\vactor_roles\x18\f \x03(\tR\n" +
+	"actorRoles\"\xa0\x02\n" +
+	"\x14ListAuditLogsRequest\x12\x19\n" +
+	"\bactor_id\x18\x01 \x01(\tR\aactorId\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12\x1a\n" +
+	"\bresource\x18\x03 \x01(\tR\bresource\x12\x16\n" +
+	"\x06result\x18\x04 \x01(\tR\x06result\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\x12\x1b\n" +
+	"\tfrom_time\x18\x06 \x01(\tR\bfromTime\x12\x17\n" +
+	"\ato_time\x18\a \x01(\tR\x06toTime\x12\x12\n" +
+	"\x04page\x18\b \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\t \x01(\x05R\bpageSize\x12\x1b\n" +
+	"\trole_code\x18\n" +
+	" \x01(\tR\broleCode\"\\\n" +
+	"\x15ListAuditLogsResponse\x12-\n" +
+	"\x05items\x18\x01 \x03(\v2\x17.forma.v1.AuditLogEntryR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\xe0\x01\n" +
+	"\x11ResourceFieldMeta\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12%\n" +
+	"\x0epermission_key\x18\x04 \x01(\tR\rpermissionKey\x12%\n" +
+	"\x0esystem_managed\x18\x05 \x01(\bR\rsystemManaged\x12\x1e\n" +
+	"\n" +
+	"deprecated\x18\x06 \x01(\bR\n" +
+	"deprecated\x12\x1f\n" +
+	"\venum_values\x18\a \x03(\tR\n" +
+	"enumValues\"\xa7\x01\n" +
+	"\x15PolicyResourceCatalog\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x05R\brevision\x123\n" +
+	"\x06fields\x18\x04 \x03(\v2\x1b.forma.v1.ResourceFieldMetaR\x06fields\"\xa9\x01\n" +
+	"\x0fRoleFieldPolicy\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12\x1d\n" +
+	"\n" +
+	"field_name\x18\x02 \x01(\tR\tfieldName\x12\x19\n" +
+	"\bcan_read\x18\x03 \x01(\bR\acanRead\x12\x1b\n" +
+	"\tcan_write\x18\x04 \x01(\bR\bcanWrite\x12#\n" +
+	"\rmask_strategy\x18\x05 \x01(\tR\fmaskStrategy\"\x87\x01\n" +
+	"\rRoleRowPolicy\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12\x1d\n" +
+	"\n" +
+	"field_name\x18\x02 \x01(\tR\tfieldName\x12\x1a\n" +
+	"\boperator\x18\x03 \x01(\tR\boperator\x12\x1f\n" +
+	"\vvalues_json\x18\x04 \x01(\tR\n" +
+	"valuesJson\"M\n" +
+	"\x16GetRolePoliciesRequest\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\tR\x06roleId\x12\x1a\n" +
+	"\bresource\x18\x02 \x01(\tR\bresource\"\x9d\x03\n" +
+	"\x17GetRolePoliciesResponse\x12'\n" +
+	"\x04role\x18\x01 \x01(\v2\x13.forma.v1.AdminRoleR\x04role\x12=\n" +
+	"\tresources\x18\x02 \x03(\v2\x1f.forma.v1.PolicyResourceCatalogR\tresources\x12@\n" +
+	"\x0efield_policies\x18\x03 \x03(\v2\x19.forma.v1.RoleFieldPolicyR\rfieldPolicies\x12:\n" +
+	"\frow_policies\x18\x04 \x03(\v2\x17.forma.v1.RoleRowPolicyR\vrowPolicies\x12/\n" +
+	"\x13supported_operators\x18\x05 \x03(\tR\x12supportedOperators\x12:\n" +
+	"\x19supported_mask_strategies\x18\x06 \x03(\tR\x17supportedMaskStrategies\x12/\n" +
+	"\x13supported_variables\x18\a \x03(\tR\x12supportedVariables\"\xfa\x01\n" +
+	"\x1aReplaceRolePoliciesRequest\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\tR\x06roleId\x12\x1a\n" +
+	"\bresource\x18\x02 \x01(\tR\bresource\x12@\n" +
+	"\x0efield_policies\x18\x03 \x03(\v2\x19.forma.v1.RoleFieldPolicyR\rfieldPolicies\x12:\n" +
+	"\frow_policies\x18\x04 \x03(\v2\x17.forma.v1.RoleRowPolicyR\vrowPolicies\x12)\n" +
+	"\x10expected_version\x18\x05 \x01(\x05R\x0fexpectedVersion\"\xc4\x01\n" +
+	"\x1bReplaceRolePoliciesResponse\x12'\n" +
+	"\x04role\x18\x01 \x01(\v2\x13.forma.v1.AdminRoleR\x04role\x12@\n" +
+	"\x0efield_policies\x18\x02 \x03(\v2\x19.forma.v1.RoleFieldPolicyR\rfieldPolicies\x12:\n" +
+	"\frow_policies\x18\x03 \x03(\v2\x17.forma.v1.RoleRowPolicyR\vrowPolicies\"Y\n" +
+	"\"PreviewEffectivePermissionsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1a\n" +
+	"\bresource\x18\x02 \x01(\tR\bresource\"\xe7\x01\n" +
+	"\x14EffectiveRoleSummary\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1f\n" +
+	"\vis_reserved\x18\x04 \x01(\bR\n" +
+	"isReserved\x12!\n" +
+	"\fis_protected\x18\x05 \x01(\bR\visProtected\x12 \n" +
+	"\vpermissions\x18\x06 \x03(\tR\vpermissions\x121\n" +
+	"\x14wildcard_permissions\x18\a \x03(\tR\x13wildcardPermissions\"\xfc\x01\n" +
+	"\x19EffectivePermissionSource\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\x12*\n" +
+	"\x11source_role_codes\x18\x05 \x03(\tR\x0fsourceRoleCodes\x12!\n" +
+	"\fvia_wildcard\x18\x06 \x01(\bR\vviaWildcard\x12.\n" +
+	"\x13wildcard_role_codes\x18\a \x03(\tR\x11wildcardRoleCodes\"\x8d\x01\n" +
+	"\x11FieldPolicySource\x12\x1b\n" +
+	"\trole_code\x18\x01 \x01(\tR\broleCode\x12\x19\n" +
+	"\bcan_read\x18\x02 \x01(\bR\acanRead\x12\x1b\n" +
+	"\tcan_write\x18\x03 \x01(\bR\bcanWrite\x12#\n" +
+	"\rmask_strategy\x18\x04 \x01(\tR\fmaskStrategy\"\xe3\x03\n" +
+	"\x14EffectiveFieldAccess\x12\x1d\n" +
+	"\n" +
+	"field_name\x18\x01 \x01(\tR\tfieldName\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12%\n" +
+	"\x0epermission_key\x18\x04 \x01(\tR\rpermissionKey\x12%\n" +
+	"\x0esystem_managed\x18\x05 \x01(\bR\rsystemManaged\x12\x19\n" +
+	"\bcan_read\x18\x06 \x01(\bR\acanRead\x12\x1b\n" +
+	"\tcan_write\x18\a \x01(\bR\bcanWrite\x129\n" +
+	"\x19can_filter_sort_aggregate\x18\b \x01(\bR\x16canFilterSortAggregate\x126\n" +
+	"\x17effective_mask_strategy\x18\t \x01(\tR\x15effectiveMaskStrategy\x12'\n" +
+	"\x0fmask_resolution\x18\n" +
+	" \x01(\tR\x0emaskResolution\x12 \n" +
+	"\vexplanation\x18\v \x01(\tR\vexplanation\x12>\n" +
+	"\frole_sources\x18\f \x03(\v2\x1b.forma.v1.FieldPolicySourceR\vroleSources\"\xa0\x01\n" +
+	"\x10EffectiveRowRule\x12\x1d\n" +
+	"\n" +
+	"field_name\x18\x01 \x01(\tR\tfieldName\x12\x1a\n" +
+	"\boperator\x18\x02 \x01(\tR\boperator\x12\x1f\n" +
+	"\vvalues_json\x18\x03 \x01(\tR\n" +
+	"valuesJson\x120\n" +
+	"\x14resolved_values_json\x18\x04 \x01(\tR\x12resolvedValuesJson\"v\n" +
+	"\x11EffectiveRowGroup\x12\x1b\n" +
+	"\trole_code\x18\x01 \x01(\tR\broleCode\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x120\n" +
+	"\x05rules\x18\x03 \x03(\v2\x1a.forma.v1.EffectiveRowRuleR\x05rules\"\x87\x02\n" +
+	"\x11EffectiveRowScope\x12\x12\n" +
+	"\x04mode\x18\x01 \x01(\tR\x04mode\x12\x18\n" +
+	"\asummary\x18\x02 \x01(\tR\asummary\x122\n" +
+	"\x15unrestricted_by_roles\x18\x03 \x03(\tR\x13unrestrictedByRoles\x12D\n" +
+	"\x0fgranting_groups\x18\x04 \x03(\v2\x1b.forma.v1.EffectiveRowGroupR\x0egrantingGroups\x12J\n" +
+	"\x12restriction_groups\x18\x05 \x03(\v2\x1b.forma.v1.EffectiveRowGroupR\x11restrictionGroups\"\x9f\x03\n" +
+	"\x17EffectiveResourceAccess\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tR\bresource\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x05R\brevision\x12\x19\n" +
+	"\bcan_read\x18\x04 \x01(\bR\acanRead\x12\x1d\n" +
+	"\n" +
+	"can_create\x18\x05 \x01(\bR\tcanCreate\x12\x1d\n" +
+	"\n" +
+	"can_update\x18\x06 \x01(\bR\tcanUpdate\x12\x1d\n" +
+	"\n" +
+	"can_delete\x18\a \x01(\bR\tcanDelete\x12\x1d\n" +
+	"\n" +
+	"can_export\x18\b \x01(\bR\tcanExport\x12 \n" +
+	"\fcan_ai_query\x18\t \x01(\bR\n" +
+	"canAiQuery\x126\n" +
+	"\x06fields\x18\n" +
+	" \x03(\v2\x1e.forma.v1.EffectiveFieldAccessR\x06fields\x128\n" +
+	"\trow_scope\x18\v \x01(\v2\x1b.forma.v1.EffectiveRowScopeR\browScope\"\xdb\x03\n" +
+	"\x15EffectiveAiCapability\x12#\n" +
+	"\rcapability_id\x18\x01 \x01(\tR\fcapabilityId\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x1a\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\x12\x1b\n" +
+	"\taction_id\x18\x05 \x01(\tR\bactionId\x12\x17\n" +
+	"\aai_mode\x18\x06 \x01(\tR\x06aiMode\x12)\n" +
+	"\x10delegation_scope\x18\a \x01(\tR\x0fdelegationScope\x12\x18\n" +
+	"\aallowed\x18\b \x01(\bR\aallowed\x121\n" +
+	"\x14required_permissions\x18\t \x03(\tR\x13requiredPermissions\x12/\n" +
+	"\x13missing_permissions\x18\n" +
+	" \x03(\tR\x12missingPermissions\x12*\n" +
+	"\x11source_role_codes\x18\v \x03(\tR\x0fsourceRoleCodes\x12,\n" +
+	"\x12data_scope_summary\x18\f \x01(\tR\x10dataScopeSummary\x12\x16\n" +
+	"\x06reason\x18\r \x01(\tR\x06reason\"\xe1\x03\n" +
+	"#PreviewEffectivePermissionsResponse\x12'\n" +
+	"\x04user\x18\x01 \x01(\v2\x13.forma.v1.AdminUserR\x04user\x12%\n" +
+	"\x0eaccount_active\x18\x02 \x01(\bR\raccountActive\x12.\n" +
+	"\x13issued_target_token\x18\x03 \x01(\bR\x11issuedTargetToken\x122\n" +
+	"\x15queried_business_rows\x18\x04 \x01(\bR\x13queriedBusinessRows\x124\n" +
+	"\x05roles\x18\x05 \x03(\v2\x1e.forma.v1.EffectiveRoleSummaryR\x05roles\x12E\n" +
+	"\vpermissions\x18\x06 \x03(\v2#.forma.v1.EffectivePermissionSourceR\vpermissions\x12?\n" +
+	"\tresources\x18\a \x03(\v2!.forma.v1.EffectiveResourceAccessR\tresources\x12H\n" +
+	"\x0fai_capabilities\x18\b \x03(\v2\x1f.forma.v1.EffectiveAiCapabilityR\x0eaiCapabilities\"\x84\x04\n" +
+	"\rCopilotThread\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12!\n" +
+	"\ftitle_source\x18\x03 \x01(\tR\vtitleSource\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x16\n" +
+	"\x06pinned\x18\x05 \x01(\bR\x06pinned\x12\x1b\n" +
+	"\tpinned_at\x18\x06 \x01(\tR\bpinnedAt\x12\x1f\n" +
+	"\varchived_at\x18\a \x01(\tR\n" +
+	"archivedAt\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\b \x01(\tR\texpiresAt\x12$\n" +
+	"\x0elast_active_at\x18\t \x01(\tR\flastActiveAt\x12#\n" +
+	"\rlast_resource\x18\n" +
+	" \x01(\tR\flastResource\x12,\n" +
+	"\x12current_session_id\x18\v \x01(\tR\x10currentSessionId\x12\x18\n" +
+	"\aversion\x18\f \x01(\x05R\aversion\x12#\n" +
+	"\rmessage_count\x18\r \x01(\x05R\fmessageCount\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x0e \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x0f \x01(\tR\tupdatedAt\x12\x1a\n" +
+	"\bredacted\x18\x10 \x01(\bR\bredacted\"\x85\x06\n" +
+	"\vCopilotTurn\x12\x17\n" +
+	"\aturn_id\x18\x01 \x01(\tR\x06turnId\x12\x1b\n" +
+	"\tthread_id\x18\x02 \x01(\tR\bthreadId\x12\x10\n" +
+	"\x03seq\x18\x03 \x01(\x03R\x03seq\x12\x19\n" +
+	"\bturn_key\x18\x04 \x01(\tR\aturnKey\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\trequestId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x06 \x01(\tR\tsessionId\x12\x16\n" +
+	"\x06status\x18\a \x01(\tR\x06status\x12\x16\n" +
+	"\x06intent\x18\b \x01(\tR\x06intent\x12\x1a\n" +
+	"\bresource\x18\t \x01(\tR\bresource\x12+\n" +
+	"\x11resource_revision\x18\n" +
+	" \x01(\x05R\x10resourceRevision\x12!\n" +
+	"\fuser_content\x18\v \x01(\tR\vuserContent\x12+\n" +
+	"\x11assistant_content\x18\f \x01(\tR\x10assistantContent\x12&\n" +
+	"\x0fquery_spec_json\x18\r \x01(\fR\rquerySpecJson\x12\x1f\n" +
+	"\vproposal_id\x18\x0e \x01(\tR\n" +
+	"proposalId\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x0f \x01(\tR\terrorCode\x12#\n" +
+	"\rerror_message\x18\x10 \x01(\tR\ferrorMessage\x124\n" +
+	"\x16sensitivity_flags_json\x18\x11 \x01(\fR\x14sensitivityFlagsJson\x12\x1f\n" +
+	"\vevents_json\x18\x12 \x01(\fR\n" +
+	"eventsJson\x12\x1a\n" +
+	"\bredacted\x18\x13 \x01(\bR\bredacted\x12+\n" +
+	"\x11redaction_message\x18\x14 \x01(\tR\x10redactionMessage\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x15 \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x16 \x01(\tR\tupdatedAt\x12!\n" +
+	"\fcompleted_at\x18\x17 \x01(\tR\vcompletedAt\"\x8b\x01\n" +
+	"\x15CopilotContextMessage\x12\x12\n" +
+	"\x04role\x18\x01 \x01(\tR\x04role\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\x12\x16\n" +
+	"\x06intent\x18\x03 \x01(\tR\x06intent\x12\x1a\n" +
+	"\bresource\x18\x04 \x01(\tR\bresource\x12\x10\n" +
+	"\x03seq\x18\x05 \x01(\x03R\x03seq\"w\n" +
+	"\x19ListCopilotThreadsRequest\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x12\x14\n" +
+	"\x05query\x18\x04 \x01(\tR\x05query\"p\n" +
+	"\x1aListCopilotThreadsResponse\x121\n" +
+	"\athreads\x18\x01 \x03(\v2\x17.forma.v1.CopilotThreadR\athreads\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"6\n" +
+	"\x17GetCopilotThreadRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"K\n" +
+	"\x18GetCopilotThreadResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\"`\n" +
+	"\x1aCreateCopilotThreadRequest\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12,\n" +
+	"\x12current_session_id\x18\x02 \x01(\tR\x10currentSessionId\"N\n" +
+	"\x1bCreateCopilotThreadResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\"\xd9\x01\n" +
+	"\x1aUpdateCopilotThreadRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12)\n" +
+	"\x10expected_version\x18\x02 \x01(\x05R\x0fexpectedVersion\x12\x19\n" +
+	"\x05title\x18\x03 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x1b\n" +
+	"\x06pinned\x18\x04 \x01(\bH\x01R\x06pinned\x88\x01\x01\x12\x1b\n" +
+	"\x06status\x18\x05 \x01(\tH\x02R\x06status\x88\x01\x01B\b\n" +
+	"\x06_titleB\t\n" +
+	"\a_pinnedB\t\n" +
+	"\a_status\"N\n" +
+	"\x1bUpdateCopilotThreadResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\"9\n" +
+	"\x1aDeleteCopilotThreadRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\"c\n" +
+	"\x1bDeleteCopilotThreadResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\x12*\n" +
+	"\x11closed_session_id\x18\x02 \x01(\tR\x0fclosedSessionId\"4\n" +
+	"\x1aClearCopilotThreadsRequest\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\"B\n" +
+	"\x1bClearCopilotThreadsResponse\x12#\n" +
+	"\rdeleted_count\x18\x01 \x01(\x05R\fdeletedCount\"k\n" +
+	"\x17ListCopilotTurnsRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x1d\n" +
+	"\n" +
+	"before_seq\x18\x02 \x01(\x03R\tbeforeSeq\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\"\xb2\x01\n" +
+	"\x18ListCopilotTurnsResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\x12+\n" +
+	"\x05turns\x18\x02 \x03(\v2\x15.forma.v1.CopilotTurnR\x05turns\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1d\n" +
+	"\n" +
+	"oldest_seq\x18\x04 \x01(\x03R\toldestSeq\"\xda\x01\n" +
+	"\x17BeginCopilotTurnRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x19\n" +
+	"\bturn_key\x18\x02 \x01(\tR\aturnKey\x12 \n" +
+	"\vfingerprint\x18\x03 \x01(\tR\vfingerprint\x12!\n" +
+	"\fuser_content\x18\x04 \x01(\tR\vuserContent\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12#\n" +
+	"\rinitial_title\x18\x06 \x01(\tR\finitialTitle\"\x9a\x01\n" +
+	"\x18BeginCopilotTurnResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\x12)\n" +
+	"\x04turn\x18\x02 \x01(\v2\x15.forma.v1.CopilotTurnR\x04turn\x12\"\n" +
+	"\fdeduplicated\x18\x03 \x01(\bR\fdeduplicated\"\xfd\x03\n" +
+	"\x1aCompleteCopilotTurnRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x19\n" +
+	"\bturn_key\x18\x02 \x01(\tR\aturnKey\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12\x16\n" +
+	"\x06intent\x18\x04 \x01(\tR\x06intent\x12\x1a\n" +
+	"\bresource\x18\x05 \x01(\tR\bresource\x12+\n" +
+	"\x11resource_revision\x18\x06 \x01(\x05R\x10resourceRevision\x12+\n" +
+	"\x11assistant_content\x18\a \x01(\tR\x10assistantContent\x12&\n" +
+	"\x0fquery_spec_json\x18\b \x01(\fR\rquerySpecJson\x12\x1f\n" +
+	"\vproposal_id\x18\t \x01(\tR\n" +
+	"proposalId\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\n" +
+	" \x01(\tR\terrorCode\x12#\n" +
+	"\rerror_message\x18\v \x01(\tR\ferrorMessage\x124\n" +
+	"\x16sensitivity_flags_json\x18\f \x01(\fR\x14sensitivityFlagsJson\x12\x1f\n" +
+	"\vevents_json\x18\r \x01(\fR\n" +
+	"eventsJson\x12\x1d\n" +
+	"\n" +
+	"auto_title\x18\x0e \x01(\tR\tautoTitle\"y\n" +
+	"\x1bCompleteCopilotTurnResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\x12)\n" +
+	"\x04turn\x18\x02 \x01(\v2\x15.forma.v1.CopilotTurnR\x04turn\"O\n" +
+	"\x15GetCopilotTurnRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x19\n" +
+	"\bturn_key\x18\x02 \x01(\tR\aturnKey\"t\n" +
+	"\x16GetCopilotTurnResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\x12)\n" +
+	"\x04turn\x18\x02 \x01(\v2\x15.forma.v1.CopilotTurnR\x04turn\"W\n" +
+	"\x19BindCopilotSessionRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\"M\n" +
+	"\x1aBindCopilotSessionResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\"Z\n" +
+	"\x18GetCopilotContextRequest\x12\x1b\n" +
+	"\tthread_id\x18\x01 \x01(\tR\bthreadId\x12!\n" +
+	"\fmax_messages\x18\x02 \x01(\x05R\vmaxMessages\"\xc8\x02\n" +
+	"\x19GetCopilotContextResponse\x12/\n" +
+	"\x06thread\x18\x01 \x01(\v2\x17.forma.v1.CopilotThreadR\x06thread\x12;\n" +
+	"\bmessages\x18\x02 \x03(\v2\x1f.forma.v1.CopilotContextMessageR\bmessages\x12\x1c\n" +
+	"\ttruncated\x18\x03 \x01(\bR\ttruncated\x12!\n" +
+	"\fsummary_text\x18\x04 \x01(\tR\vsummaryText\x12.\n" +
+	"\x13summary_source_seqs\x18\x05 \x03(\x03R\x11summarySourceSeqs\x12#\n" +
+	"\rcontext_chars\x18\x06 \x01(\x05R\fcontextChars\x12'\n" +
+	"\x0fsummary_rebuilt\x18\a \x01(\bR\x0esummaryRebuilt\";\n" +
+	"\x18RunCopilotCleanupRequest\x12\x1f\n" +
+	"\vbatch_limit\x18\x01 \x01(\x05R\n" +
+	"batchLimit\"\xb8\x01\n" +
+	"\x19RunCopilotCleanupResponse\x128\n" +
+	"\x18expired_sessions_deleted\x18\x01 \x01(\x05R\x16expiredSessionsDeleted\x124\n" +
+	"\x16expired_threads_marked\x18\x02 \x01(\x05R\x14expiredThreadsMarked\x12+\n" +
+	"\x11tombstones_purged\x18\x03 \x01(\x05R\x10tombstonesPurged\"\x90\x02\n" +
+	"\x16CopilotRetentionPolicy\x122\n" +
+	"\x15normal_retention_days\x18\x01 \x01(\x05R\x13normalRetentionDays\x124\n" +
+	"\x16archive_retention_days\x18\x02 \x01(\x05R\x14archiveRetentionDays\x12.\n" +
+	"\x13enterprise_max_days\x18\x03 \x01(\x05R\x11enterpriseMaxDays\x12=\n" +
+	"\x1bexecution_session_ttl_hours\x18\x04 \x01(\x05R\x18executionSessionTtlHours\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x05 \x01(\tR\tupdatedAt\"\"\n" +
+	" GetCopilotRetentionPolicyRequest\"]\n" +
+	"!GetCopilotRetentionPolicyResponse\x128\n" +
+	"\x06policy\x18\x01 \x01(\v2 .forma.v1.CopilotRetentionPolicyR\x06policy\"\xbf\x01\n" +
+	"#UpdateCopilotRetentionPolicyRequest\x122\n" +
+	"\x15normal_retention_days\x18\x01 \x01(\x05R\x13normalRetentionDays\x124\n" +
+	"\x16archive_retention_days\x18\x02 \x01(\x05R\x14archiveRetentionDays\x12.\n" +
+	"\x13enterprise_max_days\x18\x03 \x01(\x05R\x11enterpriseMaxDays\"`\n" +
+	"$UpdateCopilotRetentionPolicyResponse\x128\n" +
+	"\x06policy\x18\x01 \x01(\v2 .forma.v1.CopilotRetentionPolicyR\x06policy2\xc3\x02\n" +
 	"\vAuthService\x128\n" +
 	"\x05Login\x12\x16.forma.v1.LoginRequest\x1a\x17.forma.v1.LoginResponse\x12J\n" +
 	"\vVerifyToken\x12\x1c.forma.v1.VerifyTokenRequest\x1a\x1d.forma.v1.VerifyTokenResponse\x12V\n" +
@@ -4028,7 +10504,45 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\vDeleteModel\x12\x1c.forma.v1.DeleteModelRequest\x1a\x1d.forma.v1.DeleteModelResponse\x12V\n" +
 	"\x0fSetDefaultModel\x12 .forma.v1.SetDefaultModelRequest\x1a!.forma.v1.SetDefaultModelResponse\x12M\n" +
 	"\fResolveModel\x12\x1d.forma.v1.ResolveModelRequest\x1a\x1e.forma.v1.ResolveModelResponse\x12V\n" +
-	"\x0fReportModelTest\x12 .forma.v1.ReportModelTestRequest\x1a!.forma.v1.ReportModelTestResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
+	"\x0fReportModelTest\x12 .forma.v1.ReportModelTestRequest\x1a!.forma.v1.ReportModelTestResponse2\xcb\v\n" +
+	"\fAdminService\x12D\n" +
+	"\tListUsers\x12\x1a.forma.v1.ListUsersRequest\x1a\x1b.forma.v1.ListUsersResponse\x12G\n" +
+	"\n" +
+	"CreateUser\x12\x1b.forma.v1.CreateUserRequest\x1a\x1c.forma.v1.CreateUserResponse\x12\\\n" +
+	"\x11UpdateUserProfile\x12\".forma.v1.UpdateUserProfileRequest\x1a#.forma.v1.UpdateUserProfileResponse\x12P\n" +
+	"\rSetUserStatus\x12\x1e.forma.v1.SetUserStatusRequest\x1a\x1f.forma.v1.SetUserStatusResponse\x12\\\n" +
+	"\x11ResetUserPassword\x12\".forma.v1.ResetUserPasswordRequest\x1a#.forma.v1.ResetUserPasswordResponse\x12V\n" +
+	"\x0fAssignUserRoles\x12 .forma.v1.AssignUserRolesRequest\x1a!.forma.v1.AssignUserRolesResponse\x12e\n" +
+	"\x14ChangePrivilegedRole\x12%.forma.v1.ChangePrivilegedRoleRequest\x1a&.forma.v1.ChangePrivilegedRoleResponse\x12M\n" +
+	"\fVerifyReauth\x12\x1d.forma.v1.VerifyReauthRequest\x1a\x1e.forma.v1.VerifyReauthResponse\x12D\n" +
+	"\tListRoles\x12\x1a.forma.v1.ListRolesRequest\x1a\x1b.forma.v1.ListRolesResponse\x12G\n" +
+	"\n" +
+	"CreateRole\x12\x1b.forma.v1.CreateRoleRequest\x1a\x1c.forma.v1.CreateRoleResponse\x12G\n" +
+	"\n" +
+	"UpdateRole\x12\x1b.forma.v1.UpdateRoleRequest\x1a\x1c.forma.v1.UpdateRoleResponse\x12G\n" +
+	"\n" +
+	"DeleteRole\x12\x1b.forma.v1.DeleteRoleRequest\x1a\x1c.forma.v1.DeleteRoleResponse\x12V\n" +
+	"\x0fGetRolePolicies\x12 .forma.v1.GetRolePoliciesRequest\x1a!.forma.v1.GetRolePoliciesResponse\x12b\n" +
+	"\x13ReplaceRolePolicies\x12$.forma.v1.ReplaceRolePoliciesRequest\x1a%.forma.v1.ReplaceRolePoliciesResponse\x12e\n" +
+	"\x14GetPermissionCatalog\x12%.forma.v1.GetPermissionCatalogRequest\x1a&.forma.v1.GetPermissionCatalogResponse\x12z\n" +
+	"\x1bPreviewEffectivePermissions\x12,.forma.v1.PreviewEffectivePermissionsRequest\x1a-.forma.v1.PreviewEffectivePermissionsResponse\x12P\n" +
+	"\rListAuditLogs\x12\x1e.forma.v1.ListAuditLogsRequest\x1a\x1f.forma.v1.ListAuditLogsResponse2\xe3\v\n" +
+	"\x14CopilotThreadService\x12_\n" +
+	"\x12ListCopilotThreads\x12#.forma.v1.ListCopilotThreadsRequest\x1a$.forma.v1.ListCopilotThreadsResponse\x12Y\n" +
+	"\x10GetCopilotThread\x12!.forma.v1.GetCopilotThreadRequest\x1a\".forma.v1.GetCopilotThreadResponse\x12b\n" +
+	"\x13CreateCopilotThread\x12$.forma.v1.CreateCopilotThreadRequest\x1a%.forma.v1.CreateCopilotThreadResponse\x12b\n" +
+	"\x13UpdateCopilotThread\x12$.forma.v1.UpdateCopilotThreadRequest\x1a%.forma.v1.UpdateCopilotThreadResponse\x12b\n" +
+	"\x13DeleteCopilotThread\x12$.forma.v1.DeleteCopilotThreadRequest\x1a%.forma.v1.DeleteCopilotThreadResponse\x12b\n" +
+	"\x13ClearCopilotThreads\x12$.forma.v1.ClearCopilotThreadsRequest\x1a%.forma.v1.ClearCopilotThreadsResponse\x12Y\n" +
+	"\x10ListCopilotTurns\x12!.forma.v1.ListCopilotTurnsRequest\x1a\".forma.v1.ListCopilotTurnsResponse\x12Y\n" +
+	"\x10BeginCopilotTurn\x12!.forma.v1.BeginCopilotTurnRequest\x1a\".forma.v1.BeginCopilotTurnResponse\x12b\n" +
+	"\x13CompleteCopilotTurn\x12$.forma.v1.CompleteCopilotTurnRequest\x1a%.forma.v1.CompleteCopilotTurnResponse\x12S\n" +
+	"\x0eGetCopilotTurn\x12\x1f.forma.v1.GetCopilotTurnRequest\x1a .forma.v1.GetCopilotTurnResponse\x12_\n" +
+	"\x12BindCopilotSession\x12#.forma.v1.BindCopilotSessionRequest\x1a$.forma.v1.BindCopilotSessionResponse\x12\\\n" +
+	"\x11GetCopilotContext\x12\".forma.v1.GetCopilotContextRequest\x1a#.forma.v1.GetCopilotContextResponse\x12\\\n" +
+	"\x11RunCopilotCleanup\x12\".forma.v1.RunCopilotCleanupRequest\x1a#.forma.v1.RunCopilotCleanupResponse\x12t\n" +
+	"\x19GetCopilotRetentionPolicy\x12*.forma.v1.GetCopilotRetentionPolicyRequest\x1a+.forma.v1.GetCopilotRetentionPolicyResponse\x12}\n" +
+	"\x1cUpdateCopilotRetentionPolicy\x12-.forma.v1.UpdateCopilotRetentionPolicyRequest\x1a..forma.v1.UpdateCopilotRetentionPolicyResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
 
 var (
 	file_forma_v1_core_proto_rawDescOnce sync.Once
@@ -4042,149 +10556,350 @@ func file_forma_v1_core_proto_rawDescGZIP() []byte {
 	return file_forma_v1_core_proto_rawDescData
 }
 
-var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
+var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 149)
 var file_forma_v1_core_proto_goTypes = []any{
-	(*IssueDelegationRequest)(nil),          // 0: forma.v1.IssueDelegationRequest
-	(*IssueDelegationResponse)(nil),         // 1: forma.v1.IssueDelegationResponse
-	(*LoginRequest)(nil),                    // 2: forma.v1.LoginRequest
-	(*LoginResponse)(nil),                   // 3: forma.v1.LoginResponse
-	(*VerifyTokenRequest)(nil),              // 4: forma.v1.VerifyTokenRequest
-	(*VerifyTokenResponse)(nil),             // 5: forma.v1.VerifyTokenResponse
-	(*CheckPermissionRequest)(nil),          // 6: forma.v1.CheckPermissionRequest
-	(*CheckPermissionResponse)(nil),         // 7: forma.v1.CheckPermissionResponse
-	(*ListResourcesRequest)(nil),            // 8: forma.v1.ListResourcesRequest
-	(*ResourceSummary)(nil),                 // 9: forma.v1.ResourceSummary
-	(*ListResourcesResponse)(nil),           // 10: forma.v1.ListResourcesResponse
-	(*GetResourceSchemasRequest)(nil),       // 11: forma.v1.GetResourceSchemasRequest
-	(*GetResourceSchemasResponse)(nil),      // 12: forma.v1.GetResourceSchemasResponse
-	(*AiSession)(nil),                       // 13: forma.v1.AiSession
-	(*CreateSessionRequest)(nil),            // 14: forma.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),           // 15: forma.v1.CreateSessionResponse
-	(*GetSessionRequest)(nil),               // 16: forma.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),              // 17: forma.v1.GetSessionResponse
-	(*AppendTurnRequest)(nil),               // 18: forma.v1.AppendTurnRequest
-	(*AppendTurnResponse)(nil),              // 19: forma.v1.AppendTurnResponse
-	(*CloseSessionRequest)(nil),             // 20: forma.v1.CloseSessionRequest
-	(*CloseSessionResponse)(nil),            // 21: forma.v1.CloseSessionResponse
-	(*ProposalSummary)(nil),                 // 22: forma.v1.ProposalSummary
-	(*RevisionResult)(nil),                  // 23: forma.v1.RevisionResult
-	(*CreateProposalRequest)(nil),           // 24: forma.v1.CreateProposalRequest
-	(*CreateProposalResponse)(nil),          // 25: forma.v1.CreateProposalResponse
-	(*GetProposalRequest)(nil),              // 26: forma.v1.GetProposalRequest
-	(*GetProposalResponse)(nil),             // 27: forma.v1.GetProposalResponse
-	(*ApproveAndApplyProposalRequest)(nil),  // 28: forma.v1.ApproveAndApplyProposalRequest
-	(*ApproveAndApplyProposalResponse)(nil), // 29: forma.v1.ApproveAndApplyProposalResponse
-	(*RejectProposalRequest)(nil),           // 30: forma.v1.RejectProposalRequest
-	(*RejectProposalResponse)(nil),          // 31: forma.v1.RejectProposalResponse
-	(*CreateRollbackProposalRequest)(nil),   // 32: forma.v1.CreateRollbackProposalRequest
-	(*CreateRollbackProposalResponse)(nil),  // 33: forma.v1.CreateRollbackProposalResponse
-	(*ListRecordsRequest)(nil),              // 34: forma.v1.ListRecordsRequest
-	(*ListRecordsResponse)(nil),             // 35: forma.v1.ListRecordsResponse
-	(*CreateRecordRequest)(nil),             // 36: forma.v1.CreateRecordRequest
-	(*CreateRecordResponse)(nil),            // 37: forma.v1.CreateRecordResponse
-	(*UpdateRecordRequest)(nil),             // 38: forma.v1.UpdateRecordRequest
-	(*UpdateRecordResponse)(nil),            // 39: forma.v1.UpdateRecordResponse
-	(*DeleteRecordRequest)(nil),             // 40: forma.v1.DeleteRecordRequest
-	(*DeleteRecordResponse)(nil),            // 41: forma.v1.DeleteRecordResponse
-	(*ExecuteReadQueryRequest)(nil),         // 42: forma.v1.ExecuteReadQueryRequest
-	(*QueryColumn)(nil),                     // 43: forma.v1.QueryColumn
-	(*ExecuteReadQueryResponse)(nil),        // 44: forma.v1.ExecuteReadQueryResponse
-	(*StreamExportRequest)(nil),             // 45: forma.v1.StreamExportRequest
-	(*ExportColumn)(nil),                    // 46: forma.v1.ExportColumn
-	(*ExportHeader)(nil),                    // 47: forma.v1.ExportHeader
-	(*StreamExportResponse)(nil),            // 48: forma.v1.StreamExportResponse
-	(*ModelConfig)(nil),                     // 49: forma.v1.ModelConfig
-	(*ListModelsRequest)(nil),               // 50: forma.v1.ListModelsRequest
-	(*ListModelsResponse)(nil),              // 51: forma.v1.ListModelsResponse
-	(*SaveModelRequest)(nil),                // 52: forma.v1.SaveModelRequest
-	(*SaveModelResponse)(nil),               // 53: forma.v1.SaveModelResponse
-	(*DeleteModelRequest)(nil),              // 54: forma.v1.DeleteModelRequest
-	(*DeleteModelResponse)(nil),             // 55: forma.v1.DeleteModelResponse
-	(*SetDefaultModelRequest)(nil),          // 56: forma.v1.SetDefaultModelRequest
-	(*SetDefaultModelResponse)(nil),         // 57: forma.v1.SetDefaultModelResponse
-	(*ResolveModelRequest)(nil),             // 58: forma.v1.ResolveModelRequest
-	(*ResolveModelResponse)(nil),            // 59: forma.v1.ResolveModelResponse
-	(*ReportModelTestRequest)(nil),          // 60: forma.v1.ReportModelTestRequest
-	(*ReportModelTestResponse)(nil),         // 61: forma.v1.ReportModelTestResponse
-	nil,                                     // 62: forma.v1.ExportColumn.EnumLabelsEntry
+	(*IssueDelegationRequest)(nil),               // 0: forma.v1.IssueDelegationRequest
+	(*IssueDelegationResponse)(nil),              // 1: forma.v1.IssueDelegationResponse
+	(*LoginRequest)(nil),                         // 2: forma.v1.LoginRequest
+	(*LoginResponse)(nil),                        // 3: forma.v1.LoginResponse
+	(*VerifyTokenRequest)(nil),                   // 4: forma.v1.VerifyTokenRequest
+	(*VerifyTokenResponse)(nil),                  // 5: forma.v1.VerifyTokenResponse
+	(*CheckPermissionRequest)(nil),               // 6: forma.v1.CheckPermissionRequest
+	(*CheckPermissionResponse)(nil),              // 7: forma.v1.CheckPermissionResponse
+	(*ListResourcesRequest)(nil),                 // 8: forma.v1.ListResourcesRequest
+	(*ResourceSummary)(nil),                      // 9: forma.v1.ResourceSummary
+	(*ListResourcesResponse)(nil),                // 10: forma.v1.ListResourcesResponse
+	(*GetResourceSchemasRequest)(nil),            // 11: forma.v1.GetResourceSchemasRequest
+	(*GetResourceSchemasResponse)(nil),           // 12: forma.v1.GetResourceSchemasResponse
+	(*AiSession)(nil),                            // 13: forma.v1.AiSession
+	(*CreateSessionRequest)(nil),                 // 14: forma.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),                // 15: forma.v1.CreateSessionResponse
+	(*GetSessionRequest)(nil),                    // 16: forma.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),                   // 17: forma.v1.GetSessionResponse
+	(*AppendTurnRequest)(nil),                    // 18: forma.v1.AppendTurnRequest
+	(*AppendTurnResponse)(nil),                   // 19: forma.v1.AppendTurnResponse
+	(*CloseSessionRequest)(nil),                  // 20: forma.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),                 // 21: forma.v1.CloseSessionResponse
+	(*ProposalSummary)(nil),                      // 22: forma.v1.ProposalSummary
+	(*RevisionResult)(nil),                       // 23: forma.v1.RevisionResult
+	(*CreateProposalRequest)(nil),                // 24: forma.v1.CreateProposalRequest
+	(*CreateProposalResponse)(nil),               // 25: forma.v1.CreateProposalResponse
+	(*GetProposalRequest)(nil),                   // 26: forma.v1.GetProposalRequest
+	(*GetProposalResponse)(nil),                  // 27: forma.v1.GetProposalResponse
+	(*ApproveAndApplyProposalRequest)(nil),       // 28: forma.v1.ApproveAndApplyProposalRequest
+	(*ApproveAndApplyProposalResponse)(nil),      // 29: forma.v1.ApproveAndApplyProposalResponse
+	(*RejectProposalRequest)(nil),                // 30: forma.v1.RejectProposalRequest
+	(*RejectProposalResponse)(nil),               // 31: forma.v1.RejectProposalResponse
+	(*CreateRollbackProposalRequest)(nil),        // 32: forma.v1.CreateRollbackProposalRequest
+	(*CreateRollbackProposalResponse)(nil),       // 33: forma.v1.CreateRollbackProposalResponse
+	(*ListRecordsRequest)(nil),                   // 34: forma.v1.ListRecordsRequest
+	(*ListRecordsResponse)(nil),                  // 35: forma.v1.ListRecordsResponse
+	(*CreateRecordRequest)(nil),                  // 36: forma.v1.CreateRecordRequest
+	(*CreateRecordResponse)(nil),                 // 37: forma.v1.CreateRecordResponse
+	(*UpdateRecordRequest)(nil),                  // 38: forma.v1.UpdateRecordRequest
+	(*UpdateRecordResponse)(nil),                 // 39: forma.v1.UpdateRecordResponse
+	(*DeleteRecordRequest)(nil),                  // 40: forma.v1.DeleteRecordRequest
+	(*DeleteRecordResponse)(nil),                 // 41: forma.v1.DeleteRecordResponse
+	(*ExecuteReadQueryRequest)(nil),              // 42: forma.v1.ExecuteReadQueryRequest
+	(*QueryColumn)(nil),                          // 43: forma.v1.QueryColumn
+	(*ExecuteReadQueryResponse)(nil),             // 44: forma.v1.ExecuteReadQueryResponse
+	(*StreamExportRequest)(nil),                  // 45: forma.v1.StreamExportRequest
+	(*ExportColumn)(nil),                         // 46: forma.v1.ExportColumn
+	(*ExportHeader)(nil),                         // 47: forma.v1.ExportHeader
+	(*StreamExportResponse)(nil),                 // 48: forma.v1.StreamExportResponse
+	(*ModelConfig)(nil),                          // 49: forma.v1.ModelConfig
+	(*ListModelsRequest)(nil),                    // 50: forma.v1.ListModelsRequest
+	(*ListModelsResponse)(nil),                   // 51: forma.v1.ListModelsResponse
+	(*SaveModelRequest)(nil),                     // 52: forma.v1.SaveModelRequest
+	(*SaveModelResponse)(nil),                    // 53: forma.v1.SaveModelResponse
+	(*DeleteModelRequest)(nil),                   // 54: forma.v1.DeleteModelRequest
+	(*DeleteModelResponse)(nil),                  // 55: forma.v1.DeleteModelResponse
+	(*SetDefaultModelRequest)(nil),               // 56: forma.v1.SetDefaultModelRequest
+	(*SetDefaultModelResponse)(nil),              // 57: forma.v1.SetDefaultModelResponse
+	(*ResolveModelRequest)(nil),                  // 58: forma.v1.ResolveModelRequest
+	(*ResolveModelResponse)(nil),                 // 59: forma.v1.ResolveModelResponse
+	(*ReportModelTestRequest)(nil),               // 60: forma.v1.ReportModelTestRequest
+	(*ReportModelTestResponse)(nil),              // 61: forma.v1.ReportModelTestResponse
+	(*AdminUser)(nil),                            // 62: forma.v1.AdminUser
+	(*ListUsersRequest)(nil),                     // 63: forma.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),                    // 64: forma.v1.ListUsersResponse
+	(*CreateUserRequest)(nil),                    // 65: forma.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),                   // 66: forma.v1.CreateUserResponse
+	(*UpdateUserProfileRequest)(nil),             // 67: forma.v1.UpdateUserProfileRequest
+	(*UpdateUserProfileResponse)(nil),            // 68: forma.v1.UpdateUserProfileResponse
+	(*SetUserStatusRequest)(nil),                 // 69: forma.v1.SetUserStatusRequest
+	(*SetUserStatusResponse)(nil),                // 70: forma.v1.SetUserStatusResponse
+	(*ResetUserPasswordRequest)(nil),             // 71: forma.v1.ResetUserPasswordRequest
+	(*ResetUserPasswordResponse)(nil),            // 72: forma.v1.ResetUserPasswordResponse
+	(*AssignUserRolesRequest)(nil),               // 73: forma.v1.AssignUserRolesRequest
+	(*AssignUserRolesResponse)(nil),              // 74: forma.v1.AssignUserRolesResponse
+	(*ChangePrivilegedRoleRequest)(nil),          // 75: forma.v1.ChangePrivilegedRoleRequest
+	(*ChangePrivilegedRoleResponse)(nil),         // 76: forma.v1.ChangePrivilegedRoleResponse
+	(*VerifyReauthRequest)(nil),                  // 77: forma.v1.VerifyReauthRequest
+	(*VerifyReauthResponse)(nil),                 // 78: forma.v1.VerifyReauthResponse
+	(*AdminRole)(nil),                            // 79: forma.v1.AdminRole
+	(*ListRolesRequest)(nil),                     // 80: forma.v1.ListRolesRequest
+	(*ListRolesResponse)(nil),                    // 81: forma.v1.ListRolesResponse
+	(*CreateRoleRequest)(nil),                    // 82: forma.v1.CreateRoleRequest
+	(*CreateRoleResponse)(nil),                   // 83: forma.v1.CreateRoleResponse
+	(*UpdateRoleRequest)(nil),                    // 84: forma.v1.UpdateRoleRequest
+	(*UpdateRoleResponse)(nil),                   // 85: forma.v1.UpdateRoleResponse
+	(*DeleteRoleRequest)(nil),                    // 86: forma.v1.DeleteRoleRequest
+	(*DeleteRoleResponse)(nil),                   // 87: forma.v1.DeleteRoleResponse
+	(*PermissionItem)(nil),                       // 88: forma.v1.PermissionItem
+	(*AiCapability)(nil),                         // 89: forma.v1.AiCapability
+	(*GetPermissionCatalogRequest)(nil),          // 90: forma.v1.GetPermissionCatalogRequest
+	(*GetPermissionCatalogResponse)(nil),         // 91: forma.v1.GetPermissionCatalogResponse
+	(*AuditLogEntry)(nil),                        // 92: forma.v1.AuditLogEntry
+	(*ListAuditLogsRequest)(nil),                 // 93: forma.v1.ListAuditLogsRequest
+	(*ListAuditLogsResponse)(nil),                // 94: forma.v1.ListAuditLogsResponse
+	(*ResourceFieldMeta)(nil),                    // 95: forma.v1.ResourceFieldMeta
+	(*PolicyResourceCatalog)(nil),                // 96: forma.v1.PolicyResourceCatalog
+	(*RoleFieldPolicy)(nil),                      // 97: forma.v1.RoleFieldPolicy
+	(*RoleRowPolicy)(nil),                        // 98: forma.v1.RoleRowPolicy
+	(*GetRolePoliciesRequest)(nil),               // 99: forma.v1.GetRolePoliciesRequest
+	(*GetRolePoliciesResponse)(nil),              // 100: forma.v1.GetRolePoliciesResponse
+	(*ReplaceRolePoliciesRequest)(nil),           // 101: forma.v1.ReplaceRolePoliciesRequest
+	(*ReplaceRolePoliciesResponse)(nil),          // 102: forma.v1.ReplaceRolePoliciesResponse
+	(*PreviewEffectivePermissionsRequest)(nil),   // 103: forma.v1.PreviewEffectivePermissionsRequest
+	(*EffectiveRoleSummary)(nil),                 // 104: forma.v1.EffectiveRoleSummary
+	(*EffectivePermissionSource)(nil),            // 105: forma.v1.EffectivePermissionSource
+	(*FieldPolicySource)(nil),                    // 106: forma.v1.FieldPolicySource
+	(*EffectiveFieldAccess)(nil),                 // 107: forma.v1.EffectiveFieldAccess
+	(*EffectiveRowRule)(nil),                     // 108: forma.v1.EffectiveRowRule
+	(*EffectiveRowGroup)(nil),                    // 109: forma.v1.EffectiveRowGroup
+	(*EffectiveRowScope)(nil),                    // 110: forma.v1.EffectiveRowScope
+	(*EffectiveResourceAccess)(nil),              // 111: forma.v1.EffectiveResourceAccess
+	(*EffectiveAiCapability)(nil),                // 112: forma.v1.EffectiveAiCapability
+	(*PreviewEffectivePermissionsResponse)(nil),  // 113: forma.v1.PreviewEffectivePermissionsResponse
+	(*CopilotThread)(nil),                        // 114: forma.v1.CopilotThread
+	(*CopilotTurn)(nil),                          // 115: forma.v1.CopilotTurn
+	(*CopilotContextMessage)(nil),                // 116: forma.v1.CopilotContextMessage
+	(*ListCopilotThreadsRequest)(nil),            // 117: forma.v1.ListCopilotThreadsRequest
+	(*ListCopilotThreadsResponse)(nil),           // 118: forma.v1.ListCopilotThreadsResponse
+	(*GetCopilotThreadRequest)(nil),              // 119: forma.v1.GetCopilotThreadRequest
+	(*GetCopilotThreadResponse)(nil),             // 120: forma.v1.GetCopilotThreadResponse
+	(*CreateCopilotThreadRequest)(nil),           // 121: forma.v1.CreateCopilotThreadRequest
+	(*CreateCopilotThreadResponse)(nil),          // 122: forma.v1.CreateCopilotThreadResponse
+	(*UpdateCopilotThreadRequest)(nil),           // 123: forma.v1.UpdateCopilotThreadRequest
+	(*UpdateCopilotThreadResponse)(nil),          // 124: forma.v1.UpdateCopilotThreadResponse
+	(*DeleteCopilotThreadRequest)(nil),           // 125: forma.v1.DeleteCopilotThreadRequest
+	(*DeleteCopilotThreadResponse)(nil),          // 126: forma.v1.DeleteCopilotThreadResponse
+	(*ClearCopilotThreadsRequest)(nil),           // 127: forma.v1.ClearCopilotThreadsRequest
+	(*ClearCopilotThreadsResponse)(nil),          // 128: forma.v1.ClearCopilotThreadsResponse
+	(*ListCopilotTurnsRequest)(nil),              // 129: forma.v1.ListCopilotTurnsRequest
+	(*ListCopilotTurnsResponse)(nil),             // 130: forma.v1.ListCopilotTurnsResponse
+	(*BeginCopilotTurnRequest)(nil),              // 131: forma.v1.BeginCopilotTurnRequest
+	(*BeginCopilotTurnResponse)(nil),             // 132: forma.v1.BeginCopilotTurnResponse
+	(*CompleteCopilotTurnRequest)(nil),           // 133: forma.v1.CompleteCopilotTurnRequest
+	(*CompleteCopilotTurnResponse)(nil),          // 134: forma.v1.CompleteCopilotTurnResponse
+	(*GetCopilotTurnRequest)(nil),                // 135: forma.v1.GetCopilotTurnRequest
+	(*GetCopilotTurnResponse)(nil),               // 136: forma.v1.GetCopilotTurnResponse
+	(*BindCopilotSessionRequest)(nil),            // 137: forma.v1.BindCopilotSessionRequest
+	(*BindCopilotSessionResponse)(nil),           // 138: forma.v1.BindCopilotSessionResponse
+	(*GetCopilotContextRequest)(nil),             // 139: forma.v1.GetCopilotContextRequest
+	(*GetCopilotContextResponse)(nil),            // 140: forma.v1.GetCopilotContextResponse
+	(*RunCopilotCleanupRequest)(nil),             // 141: forma.v1.RunCopilotCleanupRequest
+	(*RunCopilotCleanupResponse)(nil),            // 142: forma.v1.RunCopilotCleanupResponse
+	(*CopilotRetentionPolicy)(nil),               // 143: forma.v1.CopilotRetentionPolicy
+	(*GetCopilotRetentionPolicyRequest)(nil),     // 144: forma.v1.GetCopilotRetentionPolicyRequest
+	(*GetCopilotRetentionPolicyResponse)(nil),    // 145: forma.v1.GetCopilotRetentionPolicyResponse
+	(*UpdateCopilotRetentionPolicyRequest)(nil),  // 146: forma.v1.UpdateCopilotRetentionPolicyRequest
+	(*UpdateCopilotRetentionPolicyResponse)(nil), // 147: forma.v1.UpdateCopilotRetentionPolicyResponse
+	nil, // 148: forma.v1.ExportColumn.EnumLabelsEntry
 }
 var file_forma_v1_core_proto_depIdxs = []int32{
-	9,  // 0: forma.v1.ListResourcesResponse.resources:type_name -> forma.v1.ResourceSummary
-	13, // 1: forma.v1.CreateSessionResponse.session:type_name -> forma.v1.AiSession
-	13, // 2: forma.v1.GetSessionResponse.session:type_name -> forma.v1.AiSession
-	13, // 3: forma.v1.AppendTurnResponse.session:type_name -> forma.v1.AiSession
-	13, // 4: forma.v1.CloseSessionResponse.session:type_name -> forma.v1.AiSession
-	22, // 5: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	22, // 6: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	23, // 7: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
-	22, // 8: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	22, // 9: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	43, // 10: forma.v1.ExecuteReadQueryResponse.columns:type_name -> forma.v1.QueryColumn
-	62, // 11: forma.v1.ExportColumn.enum_labels:type_name -> forma.v1.ExportColumn.EnumLabelsEntry
-	46, // 12: forma.v1.ExportHeader.columns:type_name -> forma.v1.ExportColumn
-	47, // 13: forma.v1.StreamExportResponse.header:type_name -> forma.v1.ExportHeader
-	49, // 14: forma.v1.ListModelsResponse.models:type_name -> forma.v1.ModelConfig
-	49, // 15: forma.v1.SaveModelResponse.model:type_name -> forma.v1.ModelConfig
-	49, // 16: forma.v1.ResolveModelResponse.model:type_name -> forma.v1.ModelConfig
-	2,  // 17: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
-	4,  // 18: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
-	6,  // 19: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
-	0,  // 20: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
-	8,  // 21: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
-	11, // 22: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
-	14, // 23: forma.v1.AiSessionService.CreateSession:input_type -> forma.v1.CreateSessionRequest
-	16, // 24: forma.v1.AiSessionService.GetSession:input_type -> forma.v1.GetSessionRequest
-	18, // 25: forma.v1.AiSessionService.AppendTurn:input_type -> forma.v1.AppendTurnRequest
-	20, // 26: forma.v1.AiSessionService.CloseSession:input_type -> forma.v1.CloseSessionRequest
-	24, // 27: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
-	28, // 28: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
-	30, // 29: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
-	26, // 30: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
-	32, // 31: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
-	34, // 32: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
-	36, // 33: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
-	38, // 34: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
-	40, // 35: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
-	42, // 36: forma.v1.QueryService.ExecuteReadQuery:input_type -> forma.v1.ExecuteReadQueryRequest
-	45, // 37: forma.v1.ExportService.StreamExport:input_type -> forma.v1.StreamExportRequest
-	50, // 38: forma.v1.ModelService.ListModels:input_type -> forma.v1.ListModelsRequest
-	52, // 39: forma.v1.ModelService.SaveModel:input_type -> forma.v1.SaveModelRequest
-	54, // 40: forma.v1.ModelService.DeleteModel:input_type -> forma.v1.DeleteModelRequest
-	56, // 41: forma.v1.ModelService.SetDefaultModel:input_type -> forma.v1.SetDefaultModelRequest
-	58, // 42: forma.v1.ModelService.ResolveModel:input_type -> forma.v1.ResolveModelRequest
-	60, // 43: forma.v1.ModelService.ReportModelTest:input_type -> forma.v1.ReportModelTestRequest
-	3,  // 44: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
-	5,  // 45: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
-	7,  // 46: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
-	1,  // 47: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
-	10, // 48: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
-	12, // 49: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
-	15, // 50: forma.v1.AiSessionService.CreateSession:output_type -> forma.v1.CreateSessionResponse
-	17, // 51: forma.v1.AiSessionService.GetSession:output_type -> forma.v1.GetSessionResponse
-	19, // 52: forma.v1.AiSessionService.AppendTurn:output_type -> forma.v1.AppendTurnResponse
-	21, // 53: forma.v1.AiSessionService.CloseSession:output_type -> forma.v1.CloseSessionResponse
-	25, // 54: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
-	29, // 55: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
-	31, // 56: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
-	27, // 57: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
-	33, // 58: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
-	35, // 59: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
-	37, // 60: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
-	39, // 61: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
-	41, // 62: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
-	44, // 63: forma.v1.QueryService.ExecuteReadQuery:output_type -> forma.v1.ExecuteReadQueryResponse
-	48, // 64: forma.v1.ExportService.StreamExport:output_type -> forma.v1.StreamExportResponse
-	51, // 65: forma.v1.ModelService.ListModels:output_type -> forma.v1.ListModelsResponse
-	53, // 66: forma.v1.ModelService.SaveModel:output_type -> forma.v1.SaveModelResponse
-	55, // 67: forma.v1.ModelService.DeleteModel:output_type -> forma.v1.DeleteModelResponse
-	57, // 68: forma.v1.ModelService.SetDefaultModel:output_type -> forma.v1.SetDefaultModelResponse
-	59, // 69: forma.v1.ModelService.ResolveModel:output_type -> forma.v1.ResolveModelResponse
-	61, // 70: forma.v1.ModelService.ReportModelTest:output_type -> forma.v1.ReportModelTestResponse
-	44, // [44:71] is the sub-list for method output_type
-	17, // [17:44] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	9,   // 0: forma.v1.ListResourcesResponse.resources:type_name -> forma.v1.ResourceSummary
+	13,  // 1: forma.v1.CreateSessionResponse.session:type_name -> forma.v1.AiSession
+	13,  // 2: forma.v1.GetSessionResponse.session:type_name -> forma.v1.AiSession
+	13,  // 3: forma.v1.AppendTurnResponse.session:type_name -> forma.v1.AiSession
+	13,  // 4: forma.v1.CloseSessionResponse.session:type_name -> forma.v1.AiSession
+	22,  // 5: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	22,  // 6: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	23,  // 7: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
+	22,  // 8: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	22,  // 9: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	43,  // 10: forma.v1.ExecuteReadQueryResponse.columns:type_name -> forma.v1.QueryColumn
+	148, // 11: forma.v1.ExportColumn.enum_labels:type_name -> forma.v1.ExportColumn.EnumLabelsEntry
+	46,  // 12: forma.v1.ExportHeader.columns:type_name -> forma.v1.ExportColumn
+	47,  // 13: forma.v1.StreamExportResponse.header:type_name -> forma.v1.ExportHeader
+	49,  // 14: forma.v1.ListModelsResponse.models:type_name -> forma.v1.ModelConfig
+	49,  // 15: forma.v1.SaveModelResponse.model:type_name -> forma.v1.ModelConfig
+	49,  // 16: forma.v1.ResolveModelResponse.model:type_name -> forma.v1.ModelConfig
+	62,  // 17: forma.v1.ListUsersResponse.users:type_name -> forma.v1.AdminUser
+	62,  // 18: forma.v1.CreateUserResponse.user:type_name -> forma.v1.AdminUser
+	62,  // 19: forma.v1.UpdateUserProfileResponse.user:type_name -> forma.v1.AdminUser
+	62,  // 20: forma.v1.SetUserStatusResponse.user:type_name -> forma.v1.AdminUser
+	62,  // 21: forma.v1.ResetUserPasswordResponse.user:type_name -> forma.v1.AdminUser
+	62,  // 22: forma.v1.AssignUserRolesResponse.user:type_name -> forma.v1.AdminUser
+	62,  // 23: forma.v1.ChangePrivilegedRoleResponse.user:type_name -> forma.v1.AdminUser
+	79,  // 24: forma.v1.ListRolesResponse.roles:type_name -> forma.v1.AdminRole
+	79,  // 25: forma.v1.CreateRoleResponse.role:type_name -> forma.v1.AdminRole
+	79,  // 26: forma.v1.UpdateRoleResponse.role:type_name -> forma.v1.AdminRole
+	88,  // 27: forma.v1.GetPermissionCatalogResponse.permissions:type_name -> forma.v1.PermissionItem
+	89,  // 28: forma.v1.GetPermissionCatalogResponse.ai_capabilities:type_name -> forma.v1.AiCapability
+	92,  // 29: forma.v1.ListAuditLogsResponse.items:type_name -> forma.v1.AuditLogEntry
+	95,  // 30: forma.v1.PolicyResourceCatalog.fields:type_name -> forma.v1.ResourceFieldMeta
+	79,  // 31: forma.v1.GetRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
+	96,  // 32: forma.v1.GetRolePoliciesResponse.resources:type_name -> forma.v1.PolicyResourceCatalog
+	97,  // 33: forma.v1.GetRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	98,  // 34: forma.v1.GetRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
+	97,  // 35: forma.v1.ReplaceRolePoliciesRequest.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	98,  // 36: forma.v1.ReplaceRolePoliciesRequest.row_policies:type_name -> forma.v1.RoleRowPolicy
+	79,  // 37: forma.v1.ReplaceRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
+	97,  // 38: forma.v1.ReplaceRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	98,  // 39: forma.v1.ReplaceRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
+	106, // 40: forma.v1.EffectiveFieldAccess.role_sources:type_name -> forma.v1.FieldPolicySource
+	108, // 41: forma.v1.EffectiveRowGroup.rules:type_name -> forma.v1.EffectiveRowRule
+	109, // 42: forma.v1.EffectiveRowScope.granting_groups:type_name -> forma.v1.EffectiveRowGroup
+	109, // 43: forma.v1.EffectiveRowScope.restriction_groups:type_name -> forma.v1.EffectiveRowGroup
+	107, // 44: forma.v1.EffectiveResourceAccess.fields:type_name -> forma.v1.EffectiveFieldAccess
+	110, // 45: forma.v1.EffectiveResourceAccess.row_scope:type_name -> forma.v1.EffectiveRowScope
+	62,  // 46: forma.v1.PreviewEffectivePermissionsResponse.user:type_name -> forma.v1.AdminUser
+	104, // 47: forma.v1.PreviewEffectivePermissionsResponse.roles:type_name -> forma.v1.EffectiveRoleSummary
+	105, // 48: forma.v1.PreviewEffectivePermissionsResponse.permissions:type_name -> forma.v1.EffectivePermissionSource
+	111, // 49: forma.v1.PreviewEffectivePermissionsResponse.resources:type_name -> forma.v1.EffectiveResourceAccess
+	112, // 50: forma.v1.PreviewEffectivePermissionsResponse.ai_capabilities:type_name -> forma.v1.EffectiveAiCapability
+	114, // 51: forma.v1.ListCopilotThreadsResponse.threads:type_name -> forma.v1.CopilotThread
+	114, // 52: forma.v1.GetCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	114, // 53: forma.v1.CreateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	114, // 54: forma.v1.UpdateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	114, // 55: forma.v1.ListCopilotTurnsResponse.thread:type_name -> forma.v1.CopilotThread
+	115, // 56: forma.v1.ListCopilotTurnsResponse.turns:type_name -> forma.v1.CopilotTurn
+	114, // 57: forma.v1.BeginCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	115, // 58: forma.v1.BeginCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	114, // 59: forma.v1.CompleteCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	115, // 60: forma.v1.CompleteCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	114, // 61: forma.v1.GetCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	115, // 62: forma.v1.GetCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	114, // 63: forma.v1.BindCopilotSessionResponse.thread:type_name -> forma.v1.CopilotThread
+	114, // 64: forma.v1.GetCopilotContextResponse.thread:type_name -> forma.v1.CopilotThread
+	116, // 65: forma.v1.GetCopilotContextResponse.messages:type_name -> forma.v1.CopilotContextMessage
+	143, // 66: forma.v1.GetCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
+	143, // 67: forma.v1.UpdateCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
+	2,   // 68: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
+	4,   // 69: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
+	6,   // 70: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
+	0,   // 71: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
+	8,   // 72: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
+	11,  // 73: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
+	14,  // 74: forma.v1.AiSessionService.CreateSession:input_type -> forma.v1.CreateSessionRequest
+	16,  // 75: forma.v1.AiSessionService.GetSession:input_type -> forma.v1.GetSessionRequest
+	18,  // 76: forma.v1.AiSessionService.AppendTurn:input_type -> forma.v1.AppendTurnRequest
+	20,  // 77: forma.v1.AiSessionService.CloseSession:input_type -> forma.v1.CloseSessionRequest
+	24,  // 78: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
+	28,  // 79: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
+	30,  // 80: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
+	26,  // 81: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
+	32,  // 82: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
+	34,  // 83: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
+	36,  // 84: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
+	38,  // 85: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
+	40,  // 86: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
+	42,  // 87: forma.v1.QueryService.ExecuteReadQuery:input_type -> forma.v1.ExecuteReadQueryRequest
+	45,  // 88: forma.v1.ExportService.StreamExport:input_type -> forma.v1.StreamExportRequest
+	50,  // 89: forma.v1.ModelService.ListModels:input_type -> forma.v1.ListModelsRequest
+	52,  // 90: forma.v1.ModelService.SaveModel:input_type -> forma.v1.SaveModelRequest
+	54,  // 91: forma.v1.ModelService.DeleteModel:input_type -> forma.v1.DeleteModelRequest
+	56,  // 92: forma.v1.ModelService.SetDefaultModel:input_type -> forma.v1.SetDefaultModelRequest
+	58,  // 93: forma.v1.ModelService.ResolveModel:input_type -> forma.v1.ResolveModelRequest
+	60,  // 94: forma.v1.ModelService.ReportModelTest:input_type -> forma.v1.ReportModelTestRequest
+	63,  // 95: forma.v1.AdminService.ListUsers:input_type -> forma.v1.ListUsersRequest
+	65,  // 96: forma.v1.AdminService.CreateUser:input_type -> forma.v1.CreateUserRequest
+	67,  // 97: forma.v1.AdminService.UpdateUserProfile:input_type -> forma.v1.UpdateUserProfileRequest
+	69,  // 98: forma.v1.AdminService.SetUserStatus:input_type -> forma.v1.SetUserStatusRequest
+	71,  // 99: forma.v1.AdminService.ResetUserPassword:input_type -> forma.v1.ResetUserPasswordRequest
+	73,  // 100: forma.v1.AdminService.AssignUserRoles:input_type -> forma.v1.AssignUserRolesRequest
+	75,  // 101: forma.v1.AdminService.ChangePrivilegedRole:input_type -> forma.v1.ChangePrivilegedRoleRequest
+	77,  // 102: forma.v1.AdminService.VerifyReauth:input_type -> forma.v1.VerifyReauthRequest
+	80,  // 103: forma.v1.AdminService.ListRoles:input_type -> forma.v1.ListRolesRequest
+	82,  // 104: forma.v1.AdminService.CreateRole:input_type -> forma.v1.CreateRoleRequest
+	84,  // 105: forma.v1.AdminService.UpdateRole:input_type -> forma.v1.UpdateRoleRequest
+	86,  // 106: forma.v1.AdminService.DeleteRole:input_type -> forma.v1.DeleteRoleRequest
+	99,  // 107: forma.v1.AdminService.GetRolePolicies:input_type -> forma.v1.GetRolePoliciesRequest
+	101, // 108: forma.v1.AdminService.ReplaceRolePolicies:input_type -> forma.v1.ReplaceRolePoliciesRequest
+	90,  // 109: forma.v1.AdminService.GetPermissionCatalog:input_type -> forma.v1.GetPermissionCatalogRequest
+	103, // 110: forma.v1.AdminService.PreviewEffectivePermissions:input_type -> forma.v1.PreviewEffectivePermissionsRequest
+	93,  // 111: forma.v1.AdminService.ListAuditLogs:input_type -> forma.v1.ListAuditLogsRequest
+	117, // 112: forma.v1.CopilotThreadService.ListCopilotThreads:input_type -> forma.v1.ListCopilotThreadsRequest
+	119, // 113: forma.v1.CopilotThreadService.GetCopilotThread:input_type -> forma.v1.GetCopilotThreadRequest
+	121, // 114: forma.v1.CopilotThreadService.CreateCopilotThread:input_type -> forma.v1.CreateCopilotThreadRequest
+	123, // 115: forma.v1.CopilotThreadService.UpdateCopilotThread:input_type -> forma.v1.UpdateCopilotThreadRequest
+	125, // 116: forma.v1.CopilotThreadService.DeleteCopilotThread:input_type -> forma.v1.DeleteCopilotThreadRequest
+	127, // 117: forma.v1.CopilotThreadService.ClearCopilotThreads:input_type -> forma.v1.ClearCopilotThreadsRequest
+	129, // 118: forma.v1.CopilotThreadService.ListCopilotTurns:input_type -> forma.v1.ListCopilotTurnsRequest
+	131, // 119: forma.v1.CopilotThreadService.BeginCopilotTurn:input_type -> forma.v1.BeginCopilotTurnRequest
+	133, // 120: forma.v1.CopilotThreadService.CompleteCopilotTurn:input_type -> forma.v1.CompleteCopilotTurnRequest
+	135, // 121: forma.v1.CopilotThreadService.GetCopilotTurn:input_type -> forma.v1.GetCopilotTurnRequest
+	137, // 122: forma.v1.CopilotThreadService.BindCopilotSession:input_type -> forma.v1.BindCopilotSessionRequest
+	139, // 123: forma.v1.CopilotThreadService.GetCopilotContext:input_type -> forma.v1.GetCopilotContextRequest
+	141, // 124: forma.v1.CopilotThreadService.RunCopilotCleanup:input_type -> forma.v1.RunCopilotCleanupRequest
+	144, // 125: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:input_type -> forma.v1.GetCopilotRetentionPolicyRequest
+	146, // 126: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:input_type -> forma.v1.UpdateCopilotRetentionPolicyRequest
+	3,   // 127: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
+	5,   // 128: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
+	7,   // 129: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
+	1,   // 130: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
+	10,  // 131: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
+	12,  // 132: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
+	15,  // 133: forma.v1.AiSessionService.CreateSession:output_type -> forma.v1.CreateSessionResponse
+	17,  // 134: forma.v1.AiSessionService.GetSession:output_type -> forma.v1.GetSessionResponse
+	19,  // 135: forma.v1.AiSessionService.AppendTurn:output_type -> forma.v1.AppendTurnResponse
+	21,  // 136: forma.v1.AiSessionService.CloseSession:output_type -> forma.v1.CloseSessionResponse
+	25,  // 137: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
+	29,  // 138: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
+	31,  // 139: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
+	27,  // 140: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
+	33,  // 141: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
+	35,  // 142: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
+	37,  // 143: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
+	39,  // 144: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
+	41,  // 145: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
+	44,  // 146: forma.v1.QueryService.ExecuteReadQuery:output_type -> forma.v1.ExecuteReadQueryResponse
+	48,  // 147: forma.v1.ExportService.StreamExport:output_type -> forma.v1.StreamExportResponse
+	51,  // 148: forma.v1.ModelService.ListModels:output_type -> forma.v1.ListModelsResponse
+	53,  // 149: forma.v1.ModelService.SaveModel:output_type -> forma.v1.SaveModelResponse
+	55,  // 150: forma.v1.ModelService.DeleteModel:output_type -> forma.v1.DeleteModelResponse
+	57,  // 151: forma.v1.ModelService.SetDefaultModel:output_type -> forma.v1.SetDefaultModelResponse
+	59,  // 152: forma.v1.ModelService.ResolveModel:output_type -> forma.v1.ResolveModelResponse
+	61,  // 153: forma.v1.ModelService.ReportModelTest:output_type -> forma.v1.ReportModelTestResponse
+	64,  // 154: forma.v1.AdminService.ListUsers:output_type -> forma.v1.ListUsersResponse
+	66,  // 155: forma.v1.AdminService.CreateUser:output_type -> forma.v1.CreateUserResponse
+	68,  // 156: forma.v1.AdminService.UpdateUserProfile:output_type -> forma.v1.UpdateUserProfileResponse
+	70,  // 157: forma.v1.AdminService.SetUserStatus:output_type -> forma.v1.SetUserStatusResponse
+	72,  // 158: forma.v1.AdminService.ResetUserPassword:output_type -> forma.v1.ResetUserPasswordResponse
+	74,  // 159: forma.v1.AdminService.AssignUserRoles:output_type -> forma.v1.AssignUserRolesResponse
+	76,  // 160: forma.v1.AdminService.ChangePrivilegedRole:output_type -> forma.v1.ChangePrivilegedRoleResponse
+	78,  // 161: forma.v1.AdminService.VerifyReauth:output_type -> forma.v1.VerifyReauthResponse
+	81,  // 162: forma.v1.AdminService.ListRoles:output_type -> forma.v1.ListRolesResponse
+	83,  // 163: forma.v1.AdminService.CreateRole:output_type -> forma.v1.CreateRoleResponse
+	85,  // 164: forma.v1.AdminService.UpdateRole:output_type -> forma.v1.UpdateRoleResponse
+	87,  // 165: forma.v1.AdminService.DeleteRole:output_type -> forma.v1.DeleteRoleResponse
+	100, // 166: forma.v1.AdminService.GetRolePolicies:output_type -> forma.v1.GetRolePoliciesResponse
+	102, // 167: forma.v1.AdminService.ReplaceRolePolicies:output_type -> forma.v1.ReplaceRolePoliciesResponse
+	91,  // 168: forma.v1.AdminService.GetPermissionCatalog:output_type -> forma.v1.GetPermissionCatalogResponse
+	113, // 169: forma.v1.AdminService.PreviewEffectivePermissions:output_type -> forma.v1.PreviewEffectivePermissionsResponse
+	94,  // 170: forma.v1.AdminService.ListAuditLogs:output_type -> forma.v1.ListAuditLogsResponse
+	118, // 171: forma.v1.CopilotThreadService.ListCopilotThreads:output_type -> forma.v1.ListCopilotThreadsResponse
+	120, // 172: forma.v1.CopilotThreadService.GetCopilotThread:output_type -> forma.v1.GetCopilotThreadResponse
+	122, // 173: forma.v1.CopilotThreadService.CreateCopilotThread:output_type -> forma.v1.CreateCopilotThreadResponse
+	124, // 174: forma.v1.CopilotThreadService.UpdateCopilotThread:output_type -> forma.v1.UpdateCopilotThreadResponse
+	126, // 175: forma.v1.CopilotThreadService.DeleteCopilotThread:output_type -> forma.v1.DeleteCopilotThreadResponse
+	128, // 176: forma.v1.CopilotThreadService.ClearCopilotThreads:output_type -> forma.v1.ClearCopilotThreadsResponse
+	130, // 177: forma.v1.CopilotThreadService.ListCopilotTurns:output_type -> forma.v1.ListCopilotTurnsResponse
+	132, // 178: forma.v1.CopilotThreadService.BeginCopilotTurn:output_type -> forma.v1.BeginCopilotTurnResponse
+	134, // 179: forma.v1.CopilotThreadService.CompleteCopilotTurn:output_type -> forma.v1.CompleteCopilotTurnResponse
+	136, // 180: forma.v1.CopilotThreadService.GetCopilotTurn:output_type -> forma.v1.GetCopilotTurnResponse
+	138, // 181: forma.v1.CopilotThreadService.BindCopilotSession:output_type -> forma.v1.BindCopilotSessionResponse
+	140, // 182: forma.v1.CopilotThreadService.GetCopilotContext:output_type -> forma.v1.GetCopilotContextResponse
+	142, // 183: forma.v1.CopilotThreadService.RunCopilotCleanup:output_type -> forma.v1.RunCopilotCleanupResponse
+	145, // 184: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:output_type -> forma.v1.GetCopilotRetentionPolicyResponse
+	147, // 185: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:output_type -> forma.v1.UpdateCopilotRetentionPolicyResponse
+	127, // [127:186] is the sub-list for method output_type
+	68,  // [68:127] is the sub-list for method input_type
+	68,  // [68:68] is the sub-list for extension type_name
+	68,  // [68:68] is the sub-list for extension extendee
+	0,   // [0:68] is the sub-list for field type_name
 }
 
 func init() { file_forma_v1_core_proto_init() }
@@ -4200,15 +10915,16 @@ func file_forma_v1_core_proto_init() {
 		(*StreamExportResponse_Header)(nil),
 		(*StreamExportResponse_RowsJson)(nil),
 	}
+	file_forma_v1_core_proto_msgTypes[123].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_forma_v1_core_proto_rawDesc), len(file_forma_v1_core_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   63,
+			NumMessages:   149,
 			NumExtensions: 0,
-			NumServices:   8,
+			NumServices:   10,
 		},
 		GoTypes:           file_forma_v1_core_proto_goTypes,
 		DependencyIndexes: file_forma_v1_core_proto_depIdxs,

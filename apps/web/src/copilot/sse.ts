@@ -1,5 +1,20 @@
-import { ChangeProposalSchema, type ChangeProposalType } from '@forma-ai/schema';
+import {
+  ChangeProposalSchema,
+  CopilotThreadSchema,
+  CopilotTurnSchema,
+  type ChangeProposalType,
+  type CopilotThread,
+  type CopilotTurn,
+} from '@forma-ai/schema';
 import { z } from 'zod';
+
+export type { CopilotThread, CopilotTurn };
+export { CopilotThreadSchema, CopilotTurnSchema };
+
+export const copilotThreadTurnSchema = CopilotTurnSchema.extend({
+  proposal: ChangeProposalSchema.nullable().optional(),
+});
+export type CopilotThreadTurn = z.infer<typeof copilotThreadTurnSchema>;
 
 export const copilotSessionSchema = z.object({
   sessionId: z.string().uuid(),
@@ -50,7 +65,12 @@ export const copilotAnswerSchema = z.object({
 });
 export type CopilotAnswer = z.infer<typeof copilotAnswerSchema>;
 
-const metaSchema = z.object({ turnKey: z.string(), requestId: z.string(), sessionId: z.string() });
+const metaSchema = z.object({
+  turnKey: z.string(),
+  requestId: z.string(),
+  sessionId: z.string(),
+  threadId: z.string().optional(),
+});
 const statusSchema = z.object({ step: z.string(), label: z.string() });
 const textSchema = z.object({
   intent: z.enum(['query', 'change', 'clarify', 'refuse']),
@@ -68,12 +88,14 @@ const doneSchema = z.object({
   turnKey: z.string(),
   status: z.enum(['done', 'cancelled', 'error']),
   session: copilotSessionSchema.optional().nullable(),
+  thread: CopilotThreadSchema.optional().nullable(),
 });
 
 export type CopilotEvent =
   | { event: 'meta'; data: z.infer<typeof metaSchema> }
   | { event: 'status'; data: z.infer<typeof statusSchema> }
   | { event: 'session'; data: CopilotSession }
+  | { event: 'thread'; data: CopilotThread }
   | { event: 'text'; data: z.infer<typeof textSchema> }
   | { event: 'answer'; data: CopilotAnswer }
   | { event: 'proposal'; data: ChangeProposalType }
@@ -93,6 +115,10 @@ export function parseCopilotEvent(event: string, raw: unknown): CopilotEvent | n
     case 'session': {
       const p = copilotSessionSchema.safeParse(raw);
       return p.success ? { event: 'session', data: p.data } : null;
+    }
+    case 'thread': {
+      const p = CopilotThreadSchema.safeParse(raw);
+      return p.success ? { event: 'thread', data: p.data } : null;
     }
     case 'text': {
       const p = textSchema.safeParse(raw);

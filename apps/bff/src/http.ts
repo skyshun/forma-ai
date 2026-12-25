@@ -134,6 +134,9 @@ function rpcError(err: ServiceError): ApiError {
       if (err.details === 'isolated schema preview failed') {
         return new ApiError(422, 'PREVIEW_FAILED', '隔离预演失败，请检查提案');
       }
+      if (err.details === 'at least one active super_admin must remain') {
+        return new ApiError(412, 'LAST_SUPER_ADMIN', '系统必须至少保留一名启用且可登录的超级管理员');
+      }
       return new ApiError(409, 'FAILED_PRECONDITION', '当前状态不允许此操作，请重新检查版本与方案');
     case status.INVALID_ARGUMENT:
     case status.OUT_OF_RANGE: return new ApiError(422, 'INVALID_ARGUMENT', '参数不符合业务约束');

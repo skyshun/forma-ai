@@ -309,7 +309,7 @@ func (f *fixture) revokePhone(id string, all *pb.ListRecordsRequest) {
 	// The same access token must reflect revoked grants on its next RPC.
 	_, err := f.admin.Exec(f.ctx, `UPDATE forma_sys.sys_roles SET permissions =
 		array_remove(array_remove(permissions,'field:customers.phone:read'),'field:customers.phone:write')
-		WHERE code='admin'`)
+		WHERE code IN ('super_admin','admin')`)
 	f.check(err)
 	for _, row := range f.list(all, 3, 3) {
 		if _, exists := row["phone"]; exists {
@@ -333,7 +333,7 @@ func (f *fixture) revokePhone(id string, all *pb.ListRecordsRequest) {
 	if _, exists := row["phone"]; exists || row["status"] != "paused" {
 		f.t.Fatal("authorized update leaked a hidden field or was not applied")
 	}
-	_, err = f.admin.Exec(f.ctx, `UPDATE forma_sys.sys_roles SET permissions=ARRAY['app:customers:update'] WHERE code='admin'`)
+	_, err = f.admin.Exec(f.ctx, `UPDATE forma_sys.sys_roles SET permissions=ARRAY['app:customers:update'] WHERE code IN ('super_admin','admin')`)
 	f.check(err)
 	_, err = f.ListRecords(f.ctx, all)
 	f.expect(err, codes.PermissionDenied)

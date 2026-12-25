@@ -148,10 +148,10 @@ try {
   console.log(`[M4-5 1/6] Booting isolated full stack ${project} and verifying migrations...`);
   compose(['up', '--build', '-d', '--wait', '--wait-timeout', '180']);
   const migCount = Number(sql('SELECT count(*) FROM forma_sys.schema_migrations;'));
-  assert.equal(migCount, 9, `Expected 9 migrations (0001..0009), got ${migCount}`);
+  assert.equal(migCount, 10, `Expected 10 migrations (0001..0010), got ${migCount}`);
   // Re-run migrate container to confirm idempotent upgrade.
   compose(['run', '--rm', 'migrate']);
-  assert.equal(Number(sql('SELECT count(*) FROM forma_sys.schema_migrations;')), 9);
+  assert.equal(Number(sql('SELECT count(*) FROM forma_sys.schema_migrations;')), 10);
   assert.equal(coreHealthcheckOk(), true, 'core-engine /readyz must be 200');
   const webRoot = await fetch(`${origin}/`);
   assert.equal(webRoot.status, 200, 'Web Nginx root must return 200');

@@ -107,6 +107,7 @@ services:
       CORE_PREVIEW_DATABASE_URL: postgres://forma_preview:${PREVIEW_PASSWORD:-preview_dev_change_me}@preview-postgres:5432/forma_preview?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+      FORMA_ADMIN_WRITES_DISABLED: ${FORMA_ADMIN_WRITES_DISABLED:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -151,6 +152,7 @@ services:
       BFF_CORE_GRPC_ADDR: core-engine:50051
       BFF_AI_HTTP_URL: http://ai-orchestrator:8000
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+      FORMA_ADMIN_WRITES_DISABLED: ${FORMA_ADMIN_WRITES_DISABLED:-}
     ports:
       - "127.0.0.1:${BFF_PORT:-3001}:3001"
     depends_on:

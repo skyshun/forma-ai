@@ -46,10 +46,11 @@ func normalizeEmail(raw string) (string, error) {
 	return email, nil
 }
 
-// Bootstrap is a local, one-time operation. Never promote an existing user or
-// reuse an existing administrator role on a partially initialized database.
+// Bootstrap is a local, one-time operation for a fresh empty workspace.
+// Initializes the first active super_admin account and default preset roles.
+// Never promotes an existing user, resets passwords, or reuses an already initialized workspace.
 func Bootstrap(ctx context.Context, db *pgxpool.Pool, raw string, password []byte, fieldKeys ...string) error {
-	permissions := slices.Clone(adminPermissions)
+	permissions := slices.Clone(superAdminPermissions)
 	for _, key := range fieldKeys {
 		if !fieldKey.MatchString(key) || len(key) > 128 {
 			return errors.New("invalid bootstrap field key")
@@ -69,24 +70,24 @@ func Bootstrap(ctx context.Context, db *pgxpool.Pool, raw string, password []byt
 	}
 	e := event{actor: "operator", service: "cli", action: "bootstrap_admin", resource: "sys_users", requestID: rand.Text()}
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('forma:bootstrap_admin',0))"); err != nil {
+		if err := lockWorkspaceAuth(ctx, tx, workspace); err != nil {
 			return err
 		}
 		var exists bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM forma_sys.sys_users WHERE workspace_id=$1)
-    OR EXISTS(SELECT FROM forma_sys.sys_roles WHERE workspace_id=$1 AND code='admin')`, workspace).Scan(&exists); err != nil {
+    OR EXISTS(SELECT FROM forma_sys.sys_roles WHERE workspace_id=$1 AND code IN ('super_admin','admin'))`, workspace).Scan(&exists); err != nil {
 			return err
 		}
 		if exists {
 			return errors.New("workspace is already initialized")
 		}
-		var userID, roleID string
+		var userID string
 		if err := tx.QueryRow(ctx, `INSERT INTO forma_sys.sys_users(workspace_id,email,password_hash,display_name)
    VALUES($1,$2,$3,'Administrator') RETURNING id::text`, workspace, email, string(hash)).Scan(&userID); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO forma_sys.sys_roles(workspace_id,code,name,permissions)
-   VALUES($1,'admin','Administrator',$2) RETURNING id::text`, workspace, permissions).Scan(&roleID); err != nil {
+		roleID, err := ensurePresetRoles(ctx, tx, workspace, permissions)
+		if err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO forma_sys.sys_user_roles(workspace_id,user_id,role_id) VALUES($1,$2,$3)`, workspace, userID, roleID); err != nil {
@@ -97,12 +98,13 @@ func Bootstrap(ctx context.Context, db *pgxpool.Pool, raw string, password []byt
 	})
 	if err != nil {
 		_ = e.failure(ctx, db, "FailedPrecondition")
-		return errors.New("bootstrap failed: check migrations and ensure default workspace has no users or admin role")
+		return errors.New("bootstrap failed: check migrations and ensure default workspace has no users or reserved admin roles")
 	}
 	return nil
 }
 
-// SetEnabled is operator-only. The database trigger revokes old sessions on changes.
+// SetEnabled is operator-only. Uses the same workspace auth lock and last-super_admin
+// anti-lockout guard as Web management endpoints; the DB trigger revokes old sessions.
 func SetEnabled(ctx context.Context, db *pgxpool.Pool, raw string, enabled bool) error {
 	email, err := normalizeEmail(raw)
 	if err != nil {
@@ -114,13 +116,33 @@ func SetEnabled(ctx context.Context, db *pgxpool.Pool, raw string, enabled bool)
 	}
 	e := event{actor: "operator", service: "cli", action: "set_account_" + state, resource: "sys_users", requestID: rand.Text()}
 	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `UPDATE forma_sys.sys_users SET status=$1 WHERE workspace_id=$2 AND lower(email)=$3 RETURNING id::text`, state, workspace, email).Scan(&e.target); err != nil {
+		if err := lockWorkspaceAuth(ctx, tx, workspace); err != nil {
+			return err
+		}
+		var targetID string
+		if err := tx.QueryRow(ctx, `SELECT id::text FROM forma_sys.sys_users WHERE workspace_id=$1 AND lower(email)=$2 FOR UPDATE`, workspace, email).Scan(&targetID); err != nil {
+			return err
+		}
+		e.target = targetID
+		if !enabled {
+			totalActive, remainingActive, err := countActiveSuperAdmins(ctx, tx, workspace, []string{targetID})
+			if err != nil {
+				return err
+			}
+			if totalActive > 0 && remainingActive < 1 {
+				return ErrLastSuperAdmin
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE forma_sys.sys_users SET status=$1, version=version+1, updated_at=now() WHERE workspace_id=$2 AND id=$3::uuid`, state, workspace, targetID); err != nil {
 			return err
 		}
 		return e.record(ctx, tx, "OK")
 	})
 	if err != nil {
 		_ = e.failure(ctx, db, "FailedPrecondition")
+		if errors.Is(err, ErrLastSuperAdmin) {
+			return ErrLastSuperAdmin
+		}
 		return errors.New("account state change failed")
 	}
 	return nil

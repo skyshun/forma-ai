@@ -5,7 +5,7 @@ import os
 import re
 import time
 from collections.abc import Iterator
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 import grpc
@@ -36,10 +36,20 @@ ERRORS = {
 }
 
 
+class HistoryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1000)
+    intent: Literal["query", "change", "clarify", "refuse", ""] = ""
+    resource: str = Field(default="", pattern=r"^([a-z][a-z0-9_]{1,62})?$")
+
+
 class Turn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=2000)
     expected_seq: int = Field(ge=0, le=2**63 - 3)
+    history: list[HistoryItem] = Field(default_factory=list, max_length=12)
+    context_summary: str = Field(default="", max_length=2000)
 
 
 class Change(Turn):
@@ -205,13 +215,22 @@ def classify(session_id: UUID, turn: Turn, core: Client):
         raise HTTPException(403, "需要路由委托")
     if session.status != "open" or session.last_seq != turn.expected_seq:
         raise HTTPException(409, "会话已关闭或已更新")
-    result = route(
-        turn.question,
-        core,
-        configured_classifier(core.resolve_model),
-        last_resource=session.last_resource,
-        can_propose=session.can_propose,
-    )
+    classifier = configured_classifier(core.resolve_model)
+    history = [item.model_dump() for item in turn.history]
+    try:
+        result = route(
+            turn.question,
+            core,
+            classifier,
+            last_resource=session.last_resource,
+            can_propose=session.can_propose,
+            history=history,
+            context_summary=turn.context_summary,
+            intelligent=True,
+        )
+    finally:
+        if isinstance(classifier, ModelGateway):
+            classifier.close()
     # Recheck ownership, grants, expiry and sequence atomically after classification.
     updated = core.call(
         core.sessions.AppendTurn,
@@ -233,7 +252,7 @@ def classify(session_id: UUID, turn: Turn, core: Client):
 
 @router.post("/{session_id}/generate")
 def generate_change(session_id: UUID, turn: Change, core: Client):
-    deadline = time.monotonic() + 45
+    deadline = time.monotonic() + 75
     session = core.get(session_id)
     if not session.can_generate:
         raise HTTPException(403, "需要生成委托")
@@ -253,19 +272,25 @@ def generate_change(session_id: UUID, turn: Change, core: Client):
     classifier = configured_classifier(core.resolve_model)
     if not isinstance(classifier, ModelGateway):
         raise Unavailable
-    return generate(
-        classifier,
-        turn.question,
-        turn.resource,
-        snapshot,
-        lambda proposal: core.preview(session, proposal),
-        deadline,
-    )
+    history = [item.model_dump() for item in turn.history]
+    try:
+        return generate(
+            classifier,
+            turn.question,
+            turn.resource,
+            snapshot,
+            lambda proposal: core.preview(session, proposal),
+            deadline,
+            history=history,
+            context_summary=turn.context_summary,
+        )
+    finally:
+        classifier.close()
 
 
 @router.post("/{session_id}/query")
 def run_query(session_id: UUID, turn: QueryTurn, core: Client):
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + 50
     session = core.get(session_id)
     if not session.can_query:
         raise HTTPException(403, "需要只读查询委托")
@@ -288,10 +313,16 @@ def run_query(session_id: UUID, turn: QueryTurn, core: Client):
     classifier = configured_classifier(core.resolve_model)
     if not isinstance(classifier, ModelGateway):
         raise Unavailable
-    return answer_query(
-        classifier,
-        turn.question,
-        snapshot,
-        lambda plan: core.read_query(session, turn.resource, turn.expected_revision, plan),
-        deadline,
-    )
+    history = [item.model_dump() for item in turn.history]
+    try:
+        return answer_query(
+            classifier,
+            turn.question,
+            snapshot,
+            lambda plan: core.read_query(session, turn.resource, turn.expected_revision, plan),
+            deadline,
+            history=history,
+            context_summary=turn.context_summary,
+        )
+    finally:
+        classifier.close()

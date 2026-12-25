@@ -429,6 +429,63 @@ func normalizeScalar(v any) string {
 	}
 }
 
+// RoleRowGroup pairs a role's code with its active row policies for a resource.
+type RoleRowGroup struct {
+	RoleID   string
+	RoleCode string
+	Policies []RowPolicy
+}
+
+// RowScopeAnalysis captures the exact runtime row-policy merge grouping for inspection/preview.
+type RowScopeAnalysis struct {
+	HasAny              bool
+	Unrestricted        bool
+	UnrestrictedByRoles []string
+	GrantingGroups      []RoleRowGroup
+	RestrictionGroups   []RoleRowGroup
+}
+
+// ResolvePolicyValue resolves dynamic policy placeholders ($current_user_id, $current_workspace_id)
+// using the exact same rules as runtime SQL compilation.
+func (p Principal) ResolvePolicyValue(raw any) any {
+	return p.resolvePolicyValue(raw)
+}
+
+// AnalyzeRowScope mirrors groupedRowPolicies with role codes attached so M5-10 effective
+// permission preview stays 100% consistent with runtime CRUD/ChatBI/Export/Plugin execution.
+func (p Principal) AnalyzeRowScope(resource, operation string) RowScopeAnalysis {
+	byRole := make(map[string][]RowPolicy)
+	hasAny := false
+	for _, rp := range p.RowPolicies {
+		if rp.Resource == resource {
+			byRole[rp.RoleID] = append(byRole[rp.RoleID], rp)
+			hasAny = true
+		}
+	}
+	res := RowScopeAnalysis{HasAny: hasAny}
+	for _, role := range p.RoleGrants {
+		group := byRole[role.ID]
+		if p.roleGrantsOperation(role, resource, operation) {
+			if len(group) == 0 {
+				res.Unrestricted = true
+				res.UnrestrictedByRoles = append(res.UnrestrictedByRoles, role.Code)
+			} else {
+				res.GrantingGroups = append(res.GrantingGroups, RoleRowGroup{
+					RoleID: role.ID, RoleCode: role.Code, Policies: group,
+				})
+			}
+		} else if len(group) > 0 && !p.roleGrantsAnyOnResource(role, resource) {
+			res.RestrictionGroups = append(res.RestrictionGroups, RoleRowGroup{
+				RoleID: role.ID, RoleCode: role.Code, Policies: group,
+			})
+		}
+	}
+	if !hasAny {
+		res.Unrestricted = true
+	}
+	return res
+}
+
 // AuthorizePluginData computes the authoritative field permissions, masking strategies,
 // and parameterized row filter SQL for a backend plugin action invoked on behalf of p.
 func (p Principal) AuthorizePluginData(resource, operation string, activeFields map[string]map[string]any, alias string, argOffset int) (PluginDataScope, error) {

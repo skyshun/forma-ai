@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from fastapi import FastAPI
@@ -7,6 +8,14 @@ from fastapi.responses import JSONResponse, ORJSONResponse
 from app.agents.gateway import Unavailable
 from app.exports import export_router
 from app.sessions import model_router, router
+
+_app_logger = logging.getLogger("app")
+if not _app_logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+    _app_logger.addHandler(_handler)
+_app_logger.setLevel(logging.INFO)
+_app_logger.propagate = False
 
 app = FastAPI(
     title="Forma AI Orchestrator",

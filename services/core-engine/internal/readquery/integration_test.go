@@ -108,7 +108,7 @@ func newFixture(t *testing.T) *fixture {
 			FROM forma_sys.sys_users WHERE email='admin@example.test' RETURNING id
 		), role_row AS (
 			INSERT INTO forma_sys.sys_roles(workspace_id,code,name,permissions)
-			VALUES ('default','reader','Reader',ARRAY['app:customers:read','app:orders:read']) RETURNING id
+			VALUES ('default','reader','Reader',ARRAY['app:customers:read','app:customers:ai_query','app:orders:read','app:orders:ai_query']) RETURNING id
 		)
 		INSERT INTO forma_sys.sys_user_roles(workspace_id,user_id,role_id)
 		SELECT 'default',reader.id,role_row.id FROM reader CROSS JOIN role_row`)

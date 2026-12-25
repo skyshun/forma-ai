@@ -1,0 +1,157 @@
+{
+  "validPermissionCodes": [
+    "sys:super_admin:manage",
+    "sys:model:manage",
+    "sys:user:read",
+    "sys:user:write",
+    "sys:user:assign_role",
+    "sys:user:reset_password",
+    "sys:role:read",
+    "sys:role:write",
+    "sys:policy:manage",
+    "sys:audit:read",
+    "sys:schema:propose",
+    "sys:schema:approve",
+    "app:suppliers:read",
+    "app:suppliers:ai_query",
+    "app:suppliers:export",
+    "field:suppliers.phone:read",
+    "field:suppliers.phone:write"
+  ],
+  "invalidPermissionCodes": [
+    "sys:root:all",
+    "sys:*:manage",
+    "app:sys_users:read",
+    "app:pg_catalog:read",
+    "app:suppliers:admin",
+    "field::read",
+    "field:suppliers.phone:delete"
+  ],
+  "forbiddenCustomRolePermissions": [
+    "sys:super_admin:manage",
+    "app:*:read",
+    "app:*:create",
+    "app:*:update",
+    "app:*:delete",
+    "app:*:export",
+    "app:*:ai_query"
+  ],
+  "validCapabilities": [
+    {
+      "capabilityId": "system.users",
+      "label": "用户管理",
+      "category": "system_admin",
+      "resource": "",
+      "actionId": "",
+      "revision": 0,
+      "businessSummary": "在系统管理中人工维护账号、状态与角色，AI 仅提供操作指引。",
+      "aiMode": "guide_only",
+      "requiredPermissions": ["sys:user:read"],
+      "delegationScope": "",
+      "dataScopeSummary": "仅限工作区管理员在受信任界面查看",
+      "denialMessage": "账号与权限变更仅限管理员在系统管理页面人工操作。"
+    },
+    {
+      "capabilityId": "app.suppliers.query",
+      "label": "供应商只读问答",
+      "category": "business",
+      "resource": "suppliers",
+      "actionId": "list",
+      "revision": 1,
+      "businessSummary": "按状态或负责人统计启用中的供应商记录。",
+      "aiMode": "read_query",
+      "requiredPermissions": ["app:suppliers:read", "app:suppliers:ai_query"],
+      "delegationScope": "query",
+      "dataScopeSummary": "仅本人负责的供应商，手机号按字段策略脱敏",
+      "denialMessage": "当前账号无权通过 AI 查询供应商数据，请联系管理员开通查询资格。"
+    }
+  ],
+  "invalidCapabilities": [
+    {
+      "capabilityId": "system.users.promote",
+      "label": "AI 提权超管",
+      "category": "system_admin",
+      "resource": "",
+      "actionId": "",
+      "revision": 0,
+      "businessSummary": "非法声明：试图让 AI 直接执行管理员提权。",
+      "aiMode": "business_proposal",
+      "requiredPermissions": ["sys:super_admin:manage"],
+      "delegationScope": "propose",
+      "dataScopeSummary": "禁止",
+      "denialMessage": "禁止"
+    },
+    {
+      "capabilityId": "system.roles.write_via_business",
+      "label": "伪装成业务能力的角色修改",
+      "category": "business",
+      "resource": "customers",
+      "actionId": "edit_roles",
+      "revision": 1,
+      "businessSummary": "非法声明：业务分类夹带系统角色写权限。",
+      "aiMode": "business_proposal",
+      "requiredPermissions": ["sys:role:write"],
+      "delegationScope": "propose",
+      "dataScopeSummary": "禁止",
+      "denialMessage": "禁止"
+    },
+    {
+      "capabilityId": "app.suppliers.query_missing_ai_perm",
+      "label": "缺少 ai_query 的只读查询",
+      "category": "business",
+      "resource": "suppliers",
+      "actionId": "list",
+      "revision": 1,
+      "businessSummary": "非法声明：缺少 app:suppliers:ai_query 权限声明。",
+      "aiMode": "read_query",
+      "requiredPermissions": ["app:suppliers:read"],
+      "delegationScope": "query",
+      "dataScopeSummary": "受限",
+      "denialMessage": "无权"
+    }
+  ],
+  "samplePreflightBlocked": {
+    "schemaVersion": "1.0",
+    "workspaceId": "default",
+    "checkedAt": "2026-12-24T07:00:00Z",
+    "status": "blocked",
+    "mode": "legacy_upgrade",
+    "designatedSuperAdminId": null,
+    "activeSuperAdminCount": 0,
+    "legacyAdmins": [
+      {
+        "userId": "11111111-1111-4111-8111-111111111111",
+        "email": "admin@example.test",
+        "status": "active",
+        "roles": ["admin"]
+      },
+      {
+        "userId": "22222222-2222-4222-8222-222222222222",
+        "email": "ops@example.test",
+        "status": "active",
+        "roles": ["admin"]
+      }
+    ],
+    "wildcardRoles": [
+      {
+        "roleId": "33333333-3333-4333-8333-333333333333",
+        "code": "admin",
+        "wildcardPermissions": [
+          "app:*:read",
+          "app:*:create",
+          "app:*:update",
+          "app:*:delete",
+          "app:*:export"
+        ],
+        "coveredResources": ["customers", "orders"],
+        "memberCount": 2
+      }
+    ],
+    "blockingReasons": [
+      "MULTIPLE_LEGACY_ADMINS_WITHOUT_DESIGNATION"
+    ],
+    "remediationSteps": [
+      "Run core-engine upgrade-super-admin --super-admin-id <UUID>"
+    ]
+  }
+}

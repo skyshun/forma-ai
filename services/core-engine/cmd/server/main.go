@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +17,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/forma-ai/forma/services/core-engine/internal/adminsvc"
 	"github.com/forma-ai/forma/services/core-engine/internal/aisession"
+	"github.com/forma-ai/forma/services/core-engine/internal/copilotthread"
 	"github.com/forma-ai/forma/services/core-engine/internal/crud"
 	"github.com/forma-ai/forma/services/core-engine/internal/exportsvc"
 	"github.com/forma-ai/forma/services/core-engine/internal/gateway"
@@ -86,7 +89,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		return nil
 	}
-	if len(args) == 1 && (args[0] == "bootstrap-admin" || args[0] == "disable-user" || args[0] == "enable-user") {
+	if len(args) == 1 && (args[0] == "bootstrap-admin" || args[0] == "disable-user" || args[0] == "enable-user" || args[0] == "preflight-m5" || args[0] == "upgrade-super-admin") {
 		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
 		deps, err := platform.Open(ctx, os.Getenv)
@@ -96,6 +99,29 @@ func run(ctx context.Context, args []string) error {
 		defer deps.Close()
 		if migrations.Ready(ctx, deps.DB) != nil {
 			return errors.New("system migrations not ready")
+		}
+		if args[0] == "preflight-m5" {
+			report, err := gateway.PreflightM5(ctx, deps.DB, "default", os.Getenv("FORMA_SUPER_ADMIN_ID"))
+			if err != nil {
+				return err
+			}
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			if err := enc.Encode(report); err != nil {
+				return err
+			}
+			if report.Status != "ready" {
+				return errors.New("m5 preflight blocked: inspect report remediationSteps")
+			}
+			return nil
+		}
+		if args[0] == "upgrade-super-admin" {
+			res, err := gateway.UpgradeLegacyWorkspace(ctx, deps.DB, "default", os.Getenv("FORMA_SUPER_ADMIN_ID"))
+			if err != nil {
+				return err
+			}
+			slog.Info("m5 super_admin upgrade complete", "user_id", res.DesignatedSuperAdminID, "already_upgraded", res.AlreadyUpgraded, "active_super_admins", res.ActiveSuperAdminCount)
+			return nil
 		}
 		email := os.Getenv("FORMA_OPERATOR_EMAIL")
 		if args[0] != "bootstrap-admin" {
@@ -118,7 +144,7 @@ func run(ctx context.Context, args []string) error {
 		return gateway.Bootstrap(ctx, deps.DB, email, password, fields...)
 	}
 	if len(args) != 0 {
-		return errors.New("usage: core-engine [migrate|healthcheck|bootstrap-admin|disable-user|enable-user]")
+		return errors.New("usage: core-engine [migrate|healthcheck|bootstrap-admin|disable-user|enable-user|preflight-m5|upgrade-super-admin]")
 	}
 	gp, err := port("CORE_GRPC_PORT", "50051")
 	if err != nil {
@@ -160,10 +186,12 @@ func run(ctx context.Context, args []string) error {
 	queries := readquery.New(deps.DB, deps.ReadOnly, catalog.Validator())
 	exports := exportsvc.New(deps.DB, deps.ReadOnly, catalog.Validator())
 	sessions := aisession.New(deps.DB)
+	threads := copilotthread.New(deps.DB)
 	cleanupCtx, stopCleanup := context.WithCancel(ctx)
 	defer stopCleanup()
 	go sessions.RunCleanup(cleanupCtx)
-	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, models.New(deps.DB, os.Getenv)); err != nil {
+	go threads.RunBackgroundCleanup(cleanupCtx)
+	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, models.New(deps.DB, os.Getenv), adminsvc.New(deps.DB), threads); err != nil {
 		return err
 	}
 	slog.Info("core stopped cleanly")
