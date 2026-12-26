@@ -20,15 +20,25 @@ const defaultEndpoints = "*"
 
 type Server struct {
 	pb.UnimplementedModelServiceServer
-	db       *pgxpool.Pool
-	vault    cipher.AEAD
-	allowed  map[string]bool
-	allowAny bool
+	db                   *pgxpool.Pool
+	vault                cipher.AEAD
+	allowed              map[string]bool
+	allowAny             bool
+	disableLegacyResolve bool
+}
+
+func isTruthy(raw string) bool {
+	v := strings.TrimSpace(strings.ToLower(raw))
+	return v == "1" || v == "true" || v == "yes"
 }
 
 // Missing or invalid secrets disable just this service. CRUD remains available.
 func New(db *pgxpool.Pool, get func(string) string) *Server {
-	s := &Server{db: db, allowed: make(map[string]bool)}
+	s := &Server{
+		db:                   db,
+		allowed:              make(map[string]bool),
+		disableLegacyResolve: isTruthy(get("CORE_DISABLE_LEGACY_MODEL_RESOLVE")),
+	}
 	endpoints := strings.TrimSpace(get("AI_MODEL_BASE_URLS"))
 	if endpoints == "" {
 		endpoints = defaultEndpoints
@@ -49,7 +59,7 @@ func New(db *pgxpool.Pool, get func(string) string) *Server {
 	if err != nil || len(raw) != 32 {
 		return s
 	}
-	for _, name := range []string{"JWT_ED25519_SEED", "CORE_BFF_KEY", "CORE_AI_KEY"} {
+	for _, name := range []string{"JWT_ED25519_SEED", "CORE_BFF_KEY", "CORE_AI_KEY", "CORE_AI_GATEWAY_KEY"} {
 		if strings.EqualFold(get(name), secret) {
 			return s
 		}

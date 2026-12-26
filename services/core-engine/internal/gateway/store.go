@@ -158,8 +158,16 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 	if err != nil {
 		return Principal{}, err
 	}
-	p := Principal{UserID: c.Subject, WorkspaceID: c.Workspace, Service: service, Scope: c.Scope, version: c.Version, expires: c.ExpiresAt.Time}
-	if service == ai && c.Scope == "export" {
+	p := Principal{
+		UserID:                c.Subject,
+		WorkspaceID:           c.Workspace,
+		Service:               service,
+		Scope:                 c.Scope,
+		version:               c.Version,
+		expires:               c.ExpiresAt.Time,
+		legacyResolveDisabled: s.cfg.legacyResolveDisabled,
+	}
+	if isAIService(service) && c.Scope == "export" {
 		p.Export = &ExportBinding{Resource: c.Resource, ActionID: c.ActionID, Revision: c.Revision, Filter: c.Filter}
 	}
 	// One statement observes account status and grants in the same PG snapshot.

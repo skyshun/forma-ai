@@ -23,6 +23,393 @@ import {
 
 export const protobufPackage = "forma.v1";
 
+export enum ModelTaskType {
+  MODEL_TASK_TYPE_UNSPECIFIED = 0,
+  MODEL_TASK_TYPE_ROUTE = 1,
+  MODEL_TASK_TYPE_QUERY = 2,
+  MODEL_TASK_TYPE_GENERATE = 3,
+  MODEL_TASK_TYPE_REPAIR = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function modelTaskTypeFromJSON(object: any): ModelTaskType {
+  switch (object) {
+    case 0:
+    case "MODEL_TASK_TYPE_UNSPECIFIED":
+      return ModelTaskType.MODEL_TASK_TYPE_UNSPECIFIED;
+    case 1:
+    case "MODEL_TASK_TYPE_ROUTE":
+      return ModelTaskType.MODEL_TASK_TYPE_ROUTE;
+    case 2:
+    case "MODEL_TASK_TYPE_QUERY":
+      return ModelTaskType.MODEL_TASK_TYPE_QUERY;
+    case 3:
+    case "MODEL_TASK_TYPE_GENERATE":
+      return ModelTaskType.MODEL_TASK_TYPE_GENERATE;
+    case 4:
+    case "MODEL_TASK_TYPE_REPAIR":
+      return ModelTaskType.MODEL_TASK_TYPE_REPAIR;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelTaskType.UNRECOGNIZED;
+  }
+}
+
+export function modelTaskTypeToJSON(object: ModelTaskType): string {
+  switch (object) {
+    case ModelTaskType.MODEL_TASK_TYPE_UNSPECIFIED:
+      return "MODEL_TASK_TYPE_UNSPECIFIED";
+    case ModelTaskType.MODEL_TASK_TYPE_ROUTE:
+      return "MODEL_TASK_TYPE_ROUTE";
+    case ModelTaskType.MODEL_TASK_TYPE_QUERY:
+      return "MODEL_TASK_TYPE_QUERY";
+    case ModelTaskType.MODEL_TASK_TYPE_GENERATE:
+      return "MODEL_TASK_TYPE_GENERATE";
+    case ModelTaskType.MODEL_TASK_TYPE_REPAIR:
+      return "MODEL_TASK_TYPE_REPAIR";
+    case ModelTaskType.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelMessageRole {
+  MODEL_MESSAGE_ROLE_UNSPECIFIED = 0,
+  MODEL_MESSAGE_ROLE_SYSTEM = 1,
+  MODEL_MESSAGE_ROLE_USER = 2,
+  MODEL_MESSAGE_ROLE_ASSISTANT = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function modelMessageRoleFromJSON(object: any): ModelMessageRole {
+  switch (object) {
+    case 0:
+    case "MODEL_MESSAGE_ROLE_UNSPECIFIED":
+      return ModelMessageRole.MODEL_MESSAGE_ROLE_UNSPECIFIED;
+    case 1:
+    case "MODEL_MESSAGE_ROLE_SYSTEM":
+      return ModelMessageRole.MODEL_MESSAGE_ROLE_SYSTEM;
+    case 2:
+    case "MODEL_MESSAGE_ROLE_USER":
+      return ModelMessageRole.MODEL_MESSAGE_ROLE_USER;
+    case 3:
+    case "MODEL_MESSAGE_ROLE_ASSISTANT":
+      return ModelMessageRole.MODEL_MESSAGE_ROLE_ASSISTANT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelMessageRole.UNRECOGNIZED;
+  }
+}
+
+export function modelMessageRoleToJSON(object: ModelMessageRole): string {
+  switch (object) {
+    case ModelMessageRole.MODEL_MESSAGE_ROLE_UNSPECIFIED:
+      return "MODEL_MESSAGE_ROLE_UNSPECIFIED";
+    case ModelMessageRole.MODEL_MESSAGE_ROLE_SYSTEM:
+      return "MODEL_MESSAGE_ROLE_SYSTEM";
+    case ModelMessageRole.MODEL_MESSAGE_ROLE_USER:
+      return "MODEL_MESSAGE_ROLE_USER";
+    case ModelMessageRole.MODEL_MESSAGE_ROLE_ASSISTANT:
+      return "MODEL_MESSAGE_ROLE_ASSISTANT";
+    case ModelMessageRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelResponseFormat {
+  MODEL_RESPONSE_FORMAT_UNSPECIFIED = 0,
+  MODEL_RESPONSE_FORMAT_TEXT = 1,
+  MODEL_RESPONSE_FORMAT_JSON_OBJECT = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function modelResponseFormatFromJSON(object: any): ModelResponseFormat {
+  switch (object) {
+    case 0:
+    case "MODEL_RESPONSE_FORMAT_UNSPECIFIED":
+      return ModelResponseFormat.MODEL_RESPONSE_FORMAT_UNSPECIFIED;
+    case 1:
+    case "MODEL_RESPONSE_FORMAT_TEXT":
+      return ModelResponseFormat.MODEL_RESPONSE_FORMAT_TEXT;
+    case 2:
+    case "MODEL_RESPONSE_FORMAT_JSON_OBJECT":
+      return ModelResponseFormat.MODEL_RESPONSE_FORMAT_JSON_OBJECT;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelResponseFormat.UNRECOGNIZED;
+  }
+}
+
+export function modelResponseFormatToJSON(object: ModelResponseFormat): string {
+  switch (object) {
+    case ModelResponseFormat.MODEL_RESPONSE_FORMAT_UNSPECIFIED:
+      return "MODEL_RESPONSE_FORMAT_UNSPECIFIED";
+    case ModelResponseFormat.MODEL_RESPONSE_FORMAT_TEXT:
+      return "MODEL_RESPONSE_FORMAT_TEXT";
+    case ModelResponseFormat.MODEL_RESPONSE_FORMAT_JSON_OBJECT:
+      return "MODEL_RESPONSE_FORMAT_JSON_OBJECT";
+    case ModelResponseFormat.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelFinishReason {
+  MODEL_FINISH_REASON_UNSPECIFIED = 0,
+  MODEL_FINISH_REASON_STOP = 1,
+  MODEL_FINISH_REASON_LENGTH = 2,
+  MODEL_FINISH_REASON_CONTENT_FILTER = 3,
+  MODEL_FINISH_REASON_CANCELLED = 4,
+  MODEL_FINISH_REASON_ERROR = 5,
+  UNRECOGNIZED = -1,
+}
+
+export function modelFinishReasonFromJSON(object: any): ModelFinishReason {
+  switch (object) {
+    case 0:
+    case "MODEL_FINISH_REASON_UNSPECIFIED":
+      return ModelFinishReason.MODEL_FINISH_REASON_UNSPECIFIED;
+    case 1:
+    case "MODEL_FINISH_REASON_STOP":
+      return ModelFinishReason.MODEL_FINISH_REASON_STOP;
+    case 2:
+    case "MODEL_FINISH_REASON_LENGTH":
+      return ModelFinishReason.MODEL_FINISH_REASON_LENGTH;
+    case 3:
+    case "MODEL_FINISH_REASON_CONTENT_FILTER":
+      return ModelFinishReason.MODEL_FINISH_REASON_CONTENT_FILTER;
+    case 4:
+    case "MODEL_FINISH_REASON_CANCELLED":
+      return ModelFinishReason.MODEL_FINISH_REASON_CANCELLED;
+    case 5:
+    case "MODEL_FINISH_REASON_ERROR":
+      return ModelFinishReason.MODEL_FINISH_REASON_ERROR;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelFinishReason.UNRECOGNIZED;
+  }
+}
+
+export function modelFinishReasonToJSON(object: ModelFinishReason): string {
+  switch (object) {
+    case ModelFinishReason.MODEL_FINISH_REASON_UNSPECIFIED:
+      return "MODEL_FINISH_REASON_UNSPECIFIED";
+    case ModelFinishReason.MODEL_FINISH_REASON_STOP:
+      return "MODEL_FINISH_REASON_STOP";
+    case ModelFinishReason.MODEL_FINISH_REASON_LENGTH:
+      return "MODEL_FINISH_REASON_LENGTH";
+    case ModelFinishReason.MODEL_FINISH_REASON_CONTENT_FILTER:
+      return "MODEL_FINISH_REASON_CONTENT_FILTER";
+    case ModelFinishReason.MODEL_FINISH_REASON_CANCELLED:
+      return "MODEL_FINISH_REASON_CANCELLED";
+    case ModelFinishReason.MODEL_FINISH_REASON_ERROR:
+      return "MODEL_FINISH_REASON_ERROR";
+    case ModelFinishReason.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelUsageStatus {
+  MODEL_USAGE_STATUS_UNSPECIFIED = 0,
+  MODEL_USAGE_STATUS_KNOWN = 1,
+  MODEL_USAGE_STATUS_PARTIAL = 2,
+  MODEL_USAGE_STATUS_UNKNOWN = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function modelUsageStatusFromJSON(object: any): ModelUsageStatus {
+  switch (object) {
+    case 0:
+    case "MODEL_USAGE_STATUS_UNSPECIFIED":
+      return ModelUsageStatus.MODEL_USAGE_STATUS_UNSPECIFIED;
+    case 1:
+    case "MODEL_USAGE_STATUS_KNOWN":
+      return ModelUsageStatus.MODEL_USAGE_STATUS_KNOWN;
+    case 2:
+    case "MODEL_USAGE_STATUS_PARTIAL":
+      return ModelUsageStatus.MODEL_USAGE_STATUS_PARTIAL;
+    case 3:
+    case "MODEL_USAGE_STATUS_UNKNOWN":
+      return ModelUsageStatus.MODEL_USAGE_STATUS_UNKNOWN;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelUsageStatus.UNRECOGNIZED;
+  }
+}
+
+export function modelUsageStatusToJSON(object: ModelUsageStatus): string {
+  switch (object) {
+    case ModelUsageStatus.MODEL_USAGE_STATUS_UNSPECIFIED:
+      return "MODEL_USAGE_STATUS_UNSPECIFIED";
+    case ModelUsageStatus.MODEL_USAGE_STATUS_KNOWN:
+      return "MODEL_USAGE_STATUS_KNOWN";
+    case ModelUsageStatus.MODEL_USAGE_STATUS_PARTIAL:
+      return "MODEL_USAGE_STATUS_PARTIAL";
+    case ModelUsageStatus.MODEL_USAGE_STATUS_UNKNOWN:
+      return "MODEL_USAGE_STATUS_UNKNOWN";
+    case ModelUsageStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelErrorCode {
+  MODEL_ERROR_CODE_UNSPECIFIED = 0,
+  MODEL_ERROR_CODE_NO_DEFAULT_MODEL = 1,
+  MODEL_ERROR_CODE_CONFIG_INVALID = 2,
+  MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN = 3,
+  MODEL_ERROR_CODE_UPSTREAM_AUTH = 4,
+  MODEL_ERROR_CODE_RATE_LIMITED = 5,
+  MODEL_ERROR_CODE_QUEUE_SATURATED = 6,
+  MODEL_ERROR_CODE_CIRCUIT_OPEN = 7,
+  MODEL_ERROR_CODE_TIMEOUT = 8,
+  MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE = 9,
+  MODEL_ERROR_CODE_PROTOCOL_INVALID = 10,
+  MODEL_ERROR_CODE_CANCELLED = 11,
+  MODEL_ERROR_CODE_BUDGET_EXHAUSTED = 12,
+  MODEL_ERROR_CODE_PERMISSION_DENIED = 13,
+  UNRECOGNIZED = -1,
+}
+
+export function modelErrorCodeFromJSON(object: any): ModelErrorCode {
+  switch (object) {
+    case 0:
+    case "MODEL_ERROR_CODE_UNSPECIFIED":
+      return ModelErrorCode.MODEL_ERROR_CODE_UNSPECIFIED;
+    case 1:
+    case "MODEL_ERROR_CODE_NO_DEFAULT_MODEL":
+      return ModelErrorCode.MODEL_ERROR_CODE_NO_DEFAULT_MODEL;
+    case 2:
+    case "MODEL_ERROR_CODE_CONFIG_INVALID":
+      return ModelErrorCode.MODEL_ERROR_CODE_CONFIG_INVALID;
+    case 3:
+    case "MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN":
+      return ModelErrorCode.MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN;
+    case 4:
+    case "MODEL_ERROR_CODE_UPSTREAM_AUTH":
+      return ModelErrorCode.MODEL_ERROR_CODE_UPSTREAM_AUTH;
+    case 5:
+    case "MODEL_ERROR_CODE_RATE_LIMITED":
+      return ModelErrorCode.MODEL_ERROR_CODE_RATE_LIMITED;
+    case 6:
+    case "MODEL_ERROR_CODE_QUEUE_SATURATED":
+      return ModelErrorCode.MODEL_ERROR_CODE_QUEUE_SATURATED;
+    case 7:
+    case "MODEL_ERROR_CODE_CIRCUIT_OPEN":
+      return ModelErrorCode.MODEL_ERROR_CODE_CIRCUIT_OPEN;
+    case 8:
+    case "MODEL_ERROR_CODE_TIMEOUT":
+      return ModelErrorCode.MODEL_ERROR_CODE_TIMEOUT;
+    case 9:
+    case "MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE":
+      return ModelErrorCode.MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE;
+    case 10:
+    case "MODEL_ERROR_CODE_PROTOCOL_INVALID":
+      return ModelErrorCode.MODEL_ERROR_CODE_PROTOCOL_INVALID;
+    case 11:
+    case "MODEL_ERROR_CODE_CANCELLED":
+      return ModelErrorCode.MODEL_ERROR_CODE_CANCELLED;
+    case 12:
+    case "MODEL_ERROR_CODE_BUDGET_EXHAUSTED":
+      return ModelErrorCode.MODEL_ERROR_CODE_BUDGET_EXHAUSTED;
+    case 13:
+    case "MODEL_ERROR_CODE_PERMISSION_DENIED":
+      return ModelErrorCode.MODEL_ERROR_CODE_PERMISSION_DENIED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelErrorCode.UNRECOGNIZED;
+  }
+}
+
+export function modelErrorCodeToJSON(object: ModelErrorCode): string {
+  switch (object) {
+    case ModelErrorCode.MODEL_ERROR_CODE_UNSPECIFIED:
+      return "MODEL_ERROR_CODE_UNSPECIFIED";
+    case ModelErrorCode.MODEL_ERROR_CODE_NO_DEFAULT_MODEL:
+      return "MODEL_ERROR_CODE_NO_DEFAULT_MODEL";
+    case ModelErrorCode.MODEL_ERROR_CODE_CONFIG_INVALID:
+      return "MODEL_ERROR_CODE_CONFIG_INVALID";
+    case ModelErrorCode.MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN:
+      return "MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN";
+    case ModelErrorCode.MODEL_ERROR_CODE_UPSTREAM_AUTH:
+      return "MODEL_ERROR_CODE_UPSTREAM_AUTH";
+    case ModelErrorCode.MODEL_ERROR_CODE_RATE_LIMITED:
+      return "MODEL_ERROR_CODE_RATE_LIMITED";
+    case ModelErrorCode.MODEL_ERROR_CODE_QUEUE_SATURATED:
+      return "MODEL_ERROR_CODE_QUEUE_SATURATED";
+    case ModelErrorCode.MODEL_ERROR_CODE_CIRCUIT_OPEN:
+      return "MODEL_ERROR_CODE_CIRCUIT_OPEN";
+    case ModelErrorCode.MODEL_ERROR_CODE_TIMEOUT:
+      return "MODEL_ERROR_CODE_TIMEOUT";
+    case ModelErrorCode.MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE:
+      return "MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE";
+    case ModelErrorCode.MODEL_ERROR_CODE_PROTOCOL_INVALID:
+      return "MODEL_ERROR_CODE_PROTOCOL_INVALID";
+    case ModelErrorCode.MODEL_ERROR_CODE_CANCELLED:
+      return "MODEL_ERROR_CODE_CANCELLED";
+    case ModelErrorCode.MODEL_ERROR_CODE_BUDGET_EXHAUSTED:
+      return "MODEL_ERROR_CODE_BUDGET_EXHAUSTED";
+    case ModelErrorCode.MODEL_ERROR_CODE_PERMISSION_DENIED:
+      return "MODEL_ERROR_CODE_PERMISSION_DENIED";
+    case ModelErrorCode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum ModelStreamTerminalStatus {
+  MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED = 0,
+  MODEL_STREAM_TERMINAL_STATUS_DONE = 1,
+  MODEL_STREAM_TERMINAL_STATUS_CANCELLED = 2,
+  MODEL_STREAM_TERMINAL_STATUS_ERROR = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function modelStreamTerminalStatusFromJSON(object: any): ModelStreamTerminalStatus {
+  switch (object) {
+    case 0:
+    case "MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED":
+      return ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED;
+    case 1:
+    case "MODEL_STREAM_TERMINAL_STATUS_DONE":
+      return ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_DONE;
+    case 2:
+    case "MODEL_STREAM_TERMINAL_STATUS_CANCELLED":
+      return ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_CANCELLED;
+    case 3:
+    case "MODEL_STREAM_TERMINAL_STATUS_ERROR":
+      return ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_ERROR;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelStreamTerminalStatus.UNRECOGNIZED;
+  }
+}
+
+export function modelStreamTerminalStatusToJSON(object: ModelStreamTerminalStatus): string {
+  switch (object) {
+    case ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED:
+      return "MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED";
+    case ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_DONE:
+      return "MODEL_STREAM_TERMINAL_STATUS_DONE";
+    case ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_CANCELLED:
+      return "MODEL_STREAM_TERMINAL_STATUS_CANCELLED";
+    case ModelStreamTerminalStatus.MODEL_STREAM_TERMINAL_STATUS_ERROR:
+      return "MODEL_STREAM_TERMINAL_STATUS_ERROR";
+    case ModelStreamTerminalStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface IssueDelegationRequest {
   /** catalog, route, propose, generate, query, export or model_test */
   scope: string;
@@ -1097,6 +1484,128 @@ export interface UpdateCopilotRetentionPolicyRequest {
 
 export interface UpdateCopilotRetentionPolicyResponse {
   policy: CopilotRetentionPolicy | undefined;
+}
+
+export interface ModelMessage {
+  role: ModelMessageRole;
+  content: string;
+}
+
+export interface ModelSamplingParams {
+  temperature: number;
+}
+
+export interface ModelCorrelation {
+  requestId: string;
+  turnKey: string;
+  sessionId: string;
+  stage: string;
+  /** Total HTTP attempts remaining across repair + network retries. */
+  attemptBudgetRemaining: number;
+  /** Optional remaining turn budget in ms; Core takes the strict minimum. */
+  deadlineMs: number;
+}
+
+export interface ModelUsage {
+  /** Providers omitting usage MUST report UNKNOWN, never zero consumption. */
+  status: ModelUsageStatus;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface ModelError {
+  code: ModelErrorCode;
+  /** Safe public summary; never includes raw provider payloads, URLs, or secrets. */
+  message: string;
+  retryable: boolean;
+  retryAfterMs: number;
+  upstreamHttpStatus: number;
+}
+
+export interface ModelExecutionMeta {
+  configId: string;
+  configVersion: number;
+  modelId: string;
+  /** "chat_completions" or "responses". */
+  protocol: string;
+  attemptsUsed: number;
+  queueWaitMs: number;
+  firstChunkMs: number;
+  upstreamMs: number;
+  totalMs: number;
+}
+
+export interface CompleteRequest {
+  taskType: ModelTaskType;
+  messages: ModelMessage[];
+  responseFormat: ModelResponseFormat;
+  maxOutputTokens: number;
+  sampling: ModelSamplingParams | undefined;
+  correlation: ModelCorrelation | undefined;
+}
+
+export interface CompleteResponse {
+  /** Normalized assistant output; never raw provider JSON or hidden reasoning blocks. */
+  text: string;
+  finishReason: ModelFinishReason;
+  usage: ModelUsage | undefined;
+  meta: ModelExecutionMeta | undefined;
+  error: ModelError | undefined;
+}
+
+export interface StreamCompleteRequest {
+  taskType: ModelTaskType;
+  messages: ModelMessage[];
+  responseFormat: ModelResponseFormat;
+  maxOutputTokens: number;
+  sampling: ModelSamplingParams | undefined;
+  correlation:
+    | ModelCorrelation
+    | undefined;
+  /** Plain-text streaming opt-in; ignored when response_format is JSON_OBJECT. */
+  emitTextDeltas: boolean;
+}
+
+export interface ModelStreamProgress {
+  /** Real server progress stage (e.g., "queued", "connecting", "generating"). */
+  step: string;
+  label: string;
+}
+
+export interface ModelStreamDelta {
+  /** Verified plain-text fragment only; never emitted for structured JSON outputs. */
+  delta: string;
+}
+
+export interface ModelStreamTerminal {
+  status: ModelStreamTerminalStatus;
+  text: string;
+  finishReason: ModelFinishReason;
+  usage: ModelUsage | undefined;
+  meta: ModelExecutionMeta | undefined;
+  error: ModelError | undefined;
+}
+
+export interface StreamCompleteResponse {
+  /** Strictly monotonic 1, 2, ... within one stream. */
+  seq: string;
+  progress?: ModelStreamProgress | undefined;
+  textDelta?: ModelStreamDelta | undefined;
+  terminal?: ModelStreamTerminal | undefined;
+}
+
+export interface ProbeModelRequest {
+  /** Required UUID of the configuration to probe. */
+  modelConfigId: string;
+  correlation: ModelCorrelation | undefined;
+}
+
+export interface ProbeModelResponse {
+  reachable: boolean;
+  meta: ModelExecutionMeta | undefined;
+  usage: ModelUsage | undefined;
+  error: ModelError | undefined;
 }
 
 function createBaseIssueDelegationRequest(): IssueDelegationRequest {
@@ -17872,6 +18381,1865 @@ export const UpdateCopilotRetentionPolicyResponse: MessageFns<UpdateCopilotReten
   },
 };
 
+function createBaseModelMessage(): ModelMessage {
+  return { role: 0, content: "" };
+}
+
+export const ModelMessage: MessageFns<ModelMessage> = {
+  encode(message: ModelMessage, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.role !== 0) {
+      writer.uint32(8).int32(message.role);
+    }
+    if (message.content !== "") {
+      writer.uint32(18).string(message.content);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelMessage {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelMessage();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.content = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelMessage {
+    return {
+      role: isSet(object.role) ? modelMessageRoleFromJSON(object.role) : 0,
+      content: isSet(object.content) ? globalThis.String(object.content) : "",
+    };
+  },
+
+  toJSON(message: ModelMessage): unknown {
+    const obj: any = {};
+    if (message.role !== 0) {
+      obj.role = modelMessageRoleToJSON(message.role);
+    }
+    if (message.content !== "") {
+      obj.content = message.content;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelMessage>, I>>(base?: I): ModelMessage {
+    return ModelMessage.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelMessage>, I>>(object: I): ModelMessage {
+    const message = createBaseModelMessage();
+    message.role = object.role ?? 0;
+    message.content = object.content ?? "";
+    return message;
+  },
+};
+
+function createBaseModelSamplingParams(): ModelSamplingParams {
+  return { temperature: 0 };
+}
+
+export const ModelSamplingParams: MessageFns<ModelSamplingParams> = {
+  encode(message: ModelSamplingParams, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.temperature !== 0) {
+      writer.uint32(9).double(message.temperature);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelSamplingParams {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelSamplingParams();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 9) {
+            break;
+          }
+
+          message.temperature = reader.double();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelSamplingParams {
+    return { temperature: isSet(object.temperature) ? globalThis.Number(object.temperature) : 0 };
+  },
+
+  toJSON(message: ModelSamplingParams): unknown {
+    const obj: any = {};
+    if (message.temperature !== 0) {
+      obj.temperature = message.temperature;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelSamplingParams>, I>>(base?: I): ModelSamplingParams {
+    return ModelSamplingParams.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelSamplingParams>, I>>(object: I): ModelSamplingParams {
+    const message = createBaseModelSamplingParams();
+    message.temperature = object.temperature ?? 0;
+    return message;
+  },
+};
+
+function createBaseModelCorrelation(): ModelCorrelation {
+  return { requestId: "", turnKey: "", sessionId: "", stage: "", attemptBudgetRemaining: 0, deadlineMs: 0 };
+}
+
+export const ModelCorrelation: MessageFns<ModelCorrelation> = {
+  encode(message: ModelCorrelation, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.requestId !== "") {
+      writer.uint32(10).string(message.requestId);
+    }
+    if (message.turnKey !== "") {
+      writer.uint32(18).string(message.turnKey);
+    }
+    if (message.sessionId !== "") {
+      writer.uint32(26).string(message.sessionId);
+    }
+    if (message.stage !== "") {
+      writer.uint32(34).string(message.stage);
+    }
+    if (message.attemptBudgetRemaining !== 0) {
+      writer.uint32(40).int32(message.attemptBudgetRemaining);
+    }
+    if (message.deadlineMs !== 0) {
+      writer.uint32(48).int32(message.deadlineMs);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelCorrelation {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelCorrelation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.requestId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.turnKey = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.sessionId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.stage = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.attemptBudgetRemaining = reader.int32();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.deadlineMs = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelCorrelation {
+    return {
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      turnKey: isSet(object.turnKey)
+        ? globalThis.String(object.turnKey)
+        : isSet(object.turn_key)
+        ? globalThis.String(object.turn_key)
+        : "",
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      stage: isSet(object.stage) ? globalThis.String(object.stage) : "",
+      attemptBudgetRemaining: isSet(object.attemptBudgetRemaining)
+        ? globalThis.Number(object.attemptBudgetRemaining)
+        : isSet(object.attempt_budget_remaining)
+        ? globalThis.Number(object.attempt_budget_remaining)
+        : 0,
+      deadlineMs: isSet(object.deadlineMs)
+        ? globalThis.Number(object.deadlineMs)
+        : isSet(object.deadline_ms)
+        ? globalThis.Number(object.deadline_ms)
+        : 0,
+    };
+  },
+
+  toJSON(message: ModelCorrelation): unknown {
+    const obj: any = {};
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.turnKey !== "") {
+      obj.turnKey = message.turnKey;
+    }
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.stage !== "") {
+      obj.stage = message.stage;
+    }
+    if (message.attemptBudgetRemaining !== 0) {
+      obj.attemptBudgetRemaining = Math.round(message.attemptBudgetRemaining);
+    }
+    if (message.deadlineMs !== 0) {
+      obj.deadlineMs = Math.round(message.deadlineMs);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelCorrelation>, I>>(base?: I): ModelCorrelation {
+    return ModelCorrelation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelCorrelation>, I>>(object: I): ModelCorrelation {
+    const message = createBaseModelCorrelation();
+    message.requestId = object.requestId ?? "";
+    message.turnKey = object.turnKey ?? "";
+    message.sessionId = object.sessionId ?? "";
+    message.stage = object.stage ?? "";
+    message.attemptBudgetRemaining = object.attemptBudgetRemaining ?? 0;
+    message.deadlineMs = object.deadlineMs ?? 0;
+    return message;
+  },
+};
+
+function createBaseModelUsage(): ModelUsage {
+  return { status: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+}
+
+export const ModelUsage: MessageFns<ModelUsage> = {
+  encode(message: ModelUsage, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== 0) {
+      writer.uint32(8).int32(message.status);
+    }
+    if (message.promptTokens !== 0) {
+      writer.uint32(16).int32(message.promptTokens);
+    }
+    if (message.completionTokens !== 0) {
+      writer.uint32(24).int32(message.completionTokens);
+    }
+    if (message.totalTokens !== 0) {
+      writer.uint32(32).int32(message.totalTokens);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelUsage {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelUsage();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.status = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.promptTokens = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.completionTokens = reader.int32();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.totalTokens = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelUsage {
+    return {
+      status: isSet(object.status) ? modelUsageStatusFromJSON(object.status) : 0,
+      promptTokens: isSet(object.promptTokens)
+        ? globalThis.Number(object.promptTokens)
+        : isSet(object.prompt_tokens)
+        ? globalThis.Number(object.prompt_tokens)
+        : 0,
+      completionTokens: isSet(object.completionTokens)
+        ? globalThis.Number(object.completionTokens)
+        : isSet(object.completion_tokens)
+        ? globalThis.Number(object.completion_tokens)
+        : 0,
+      totalTokens: isSet(object.totalTokens)
+        ? globalThis.Number(object.totalTokens)
+        : isSet(object.total_tokens)
+        ? globalThis.Number(object.total_tokens)
+        : 0,
+    };
+  },
+
+  toJSON(message: ModelUsage): unknown {
+    const obj: any = {};
+    if (message.status !== 0) {
+      obj.status = modelUsageStatusToJSON(message.status);
+    }
+    if (message.promptTokens !== 0) {
+      obj.promptTokens = Math.round(message.promptTokens);
+    }
+    if (message.completionTokens !== 0) {
+      obj.completionTokens = Math.round(message.completionTokens);
+    }
+    if (message.totalTokens !== 0) {
+      obj.totalTokens = Math.round(message.totalTokens);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelUsage>, I>>(base?: I): ModelUsage {
+    return ModelUsage.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelUsage>, I>>(object: I): ModelUsage {
+    const message = createBaseModelUsage();
+    message.status = object.status ?? 0;
+    message.promptTokens = object.promptTokens ?? 0;
+    message.completionTokens = object.completionTokens ?? 0;
+    message.totalTokens = object.totalTokens ?? 0;
+    return message;
+  },
+};
+
+function createBaseModelError(): ModelError {
+  return { code: 0, message: "", retryable: false, retryAfterMs: 0, upstreamHttpStatus: 0 };
+}
+
+export const ModelError: MessageFns<ModelError> = {
+  encode(message: ModelError, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.code !== 0) {
+      writer.uint32(8).int32(message.code);
+    }
+    if (message.message !== "") {
+      writer.uint32(18).string(message.message);
+    }
+    if (message.retryable !== false) {
+      writer.uint32(24).bool(message.retryable);
+    }
+    if (message.retryAfterMs !== 0) {
+      writer.uint32(32).int32(message.retryAfterMs);
+    }
+    if (message.upstreamHttpStatus !== 0) {
+      writer.uint32(40).int32(message.upstreamHttpStatus);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelError {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelError();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.code = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.message = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.retryable = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.retryAfterMs = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.upstreamHttpStatus = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelError {
+    return {
+      code: isSet(object.code) ? modelErrorCodeFromJSON(object.code) : 0,
+      message: isSet(object.message) ? globalThis.String(object.message) : "",
+      retryable: isSet(object.retryable) ? globalThis.Boolean(object.retryable) : false,
+      retryAfterMs: isSet(object.retryAfterMs)
+        ? globalThis.Number(object.retryAfterMs)
+        : isSet(object.retry_after_ms)
+        ? globalThis.Number(object.retry_after_ms)
+        : 0,
+      upstreamHttpStatus: isSet(object.upstreamHttpStatus)
+        ? globalThis.Number(object.upstreamHttpStatus)
+        : isSet(object.upstream_http_status)
+        ? globalThis.Number(object.upstream_http_status)
+        : 0,
+    };
+  },
+
+  toJSON(message: ModelError): unknown {
+    const obj: any = {};
+    if (message.code !== 0) {
+      obj.code = modelErrorCodeToJSON(message.code);
+    }
+    if (message.message !== "") {
+      obj.message = message.message;
+    }
+    if (message.retryable !== false) {
+      obj.retryable = message.retryable;
+    }
+    if (message.retryAfterMs !== 0) {
+      obj.retryAfterMs = Math.round(message.retryAfterMs);
+    }
+    if (message.upstreamHttpStatus !== 0) {
+      obj.upstreamHttpStatus = Math.round(message.upstreamHttpStatus);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelError>, I>>(base?: I): ModelError {
+    return ModelError.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelError>, I>>(object: I): ModelError {
+    const message = createBaseModelError();
+    message.code = object.code ?? 0;
+    message.message = object.message ?? "";
+    message.retryable = object.retryable ?? false;
+    message.retryAfterMs = object.retryAfterMs ?? 0;
+    message.upstreamHttpStatus = object.upstreamHttpStatus ?? 0;
+    return message;
+  },
+};
+
+function createBaseModelExecutionMeta(): ModelExecutionMeta {
+  return {
+    configId: "",
+    configVersion: 0,
+    modelId: "",
+    protocol: "",
+    attemptsUsed: 0,
+    queueWaitMs: 0,
+    firstChunkMs: 0,
+    upstreamMs: 0,
+    totalMs: 0,
+  };
+}
+
+export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
+  encode(message: ModelExecutionMeta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.configId !== "") {
+      writer.uint32(10).string(message.configId);
+    }
+    if (message.configVersion !== 0) {
+      writer.uint32(16).int32(message.configVersion);
+    }
+    if (message.modelId !== "") {
+      writer.uint32(26).string(message.modelId);
+    }
+    if (message.protocol !== "") {
+      writer.uint32(34).string(message.protocol);
+    }
+    if (message.attemptsUsed !== 0) {
+      writer.uint32(40).int32(message.attemptsUsed);
+    }
+    if (message.queueWaitMs !== 0) {
+      writer.uint32(49).double(message.queueWaitMs);
+    }
+    if (message.firstChunkMs !== 0) {
+      writer.uint32(57).double(message.firstChunkMs);
+    }
+    if (message.upstreamMs !== 0) {
+      writer.uint32(65).double(message.upstreamMs);
+    }
+    if (message.totalMs !== 0) {
+      writer.uint32(73).double(message.totalMs);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelExecutionMeta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelExecutionMeta();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.configId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.configVersion = reader.int32();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.modelId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.protocol = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.attemptsUsed = reader.int32();
+          continue;
+        }
+        case 6: {
+          if (tag !== 49) {
+            break;
+          }
+
+          message.queueWaitMs = reader.double();
+          continue;
+        }
+        case 7: {
+          if (tag !== 57) {
+            break;
+          }
+
+          message.firstChunkMs = reader.double();
+          continue;
+        }
+        case 8: {
+          if (tag !== 65) {
+            break;
+          }
+
+          message.upstreamMs = reader.double();
+          continue;
+        }
+        case 9: {
+          if (tag !== 73) {
+            break;
+          }
+
+          message.totalMs = reader.double();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelExecutionMeta {
+    return {
+      configId: isSet(object.configId)
+        ? globalThis.String(object.configId)
+        : isSet(object.config_id)
+        ? globalThis.String(object.config_id)
+        : "",
+      configVersion: isSet(object.configVersion)
+        ? globalThis.Number(object.configVersion)
+        : isSet(object.config_version)
+        ? globalThis.Number(object.config_version)
+        : 0,
+      modelId: isSet(object.modelId)
+        ? globalThis.String(object.modelId)
+        : isSet(object.model_id)
+        ? globalThis.String(object.model_id)
+        : "",
+      protocol: isSet(object.protocol) ? globalThis.String(object.protocol) : "",
+      attemptsUsed: isSet(object.attemptsUsed)
+        ? globalThis.Number(object.attemptsUsed)
+        : isSet(object.attempts_used)
+        ? globalThis.Number(object.attempts_used)
+        : 0,
+      queueWaitMs: isSet(object.queueWaitMs)
+        ? globalThis.Number(object.queueWaitMs)
+        : isSet(object.queue_wait_ms)
+        ? globalThis.Number(object.queue_wait_ms)
+        : 0,
+      firstChunkMs: isSet(object.firstChunkMs)
+        ? globalThis.Number(object.firstChunkMs)
+        : isSet(object.first_chunk_ms)
+        ? globalThis.Number(object.first_chunk_ms)
+        : 0,
+      upstreamMs: isSet(object.upstreamMs)
+        ? globalThis.Number(object.upstreamMs)
+        : isSet(object.upstream_ms)
+        ? globalThis.Number(object.upstream_ms)
+        : 0,
+      totalMs: isSet(object.totalMs)
+        ? globalThis.Number(object.totalMs)
+        : isSet(object.total_ms)
+        ? globalThis.Number(object.total_ms)
+        : 0,
+    };
+  },
+
+  toJSON(message: ModelExecutionMeta): unknown {
+    const obj: any = {};
+    if (message.configId !== "") {
+      obj.configId = message.configId;
+    }
+    if (message.configVersion !== 0) {
+      obj.configVersion = Math.round(message.configVersion);
+    }
+    if (message.modelId !== "") {
+      obj.modelId = message.modelId;
+    }
+    if (message.protocol !== "") {
+      obj.protocol = message.protocol;
+    }
+    if (message.attemptsUsed !== 0) {
+      obj.attemptsUsed = Math.round(message.attemptsUsed);
+    }
+    if (message.queueWaitMs !== 0) {
+      obj.queueWaitMs = message.queueWaitMs;
+    }
+    if (message.firstChunkMs !== 0) {
+      obj.firstChunkMs = message.firstChunkMs;
+    }
+    if (message.upstreamMs !== 0) {
+      obj.upstreamMs = message.upstreamMs;
+    }
+    if (message.totalMs !== 0) {
+      obj.totalMs = message.totalMs;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelExecutionMeta>, I>>(base?: I): ModelExecutionMeta {
+    return ModelExecutionMeta.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelExecutionMeta>, I>>(object: I): ModelExecutionMeta {
+    const message = createBaseModelExecutionMeta();
+    message.configId = object.configId ?? "";
+    message.configVersion = object.configVersion ?? 0;
+    message.modelId = object.modelId ?? "";
+    message.protocol = object.protocol ?? "";
+    message.attemptsUsed = object.attemptsUsed ?? 0;
+    message.queueWaitMs = object.queueWaitMs ?? 0;
+    message.firstChunkMs = object.firstChunkMs ?? 0;
+    message.upstreamMs = object.upstreamMs ?? 0;
+    message.totalMs = object.totalMs ?? 0;
+    return message;
+  },
+};
+
+function createBaseCompleteRequest(): CompleteRequest {
+  return {
+    taskType: 0,
+    messages: [],
+    responseFormat: 0,
+    maxOutputTokens: 0,
+    sampling: undefined,
+    correlation: undefined,
+  };
+}
+
+export const CompleteRequest: MessageFns<CompleteRequest> = {
+  encode(message: CompleteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.taskType !== 0) {
+      writer.uint32(8).int32(message.taskType);
+    }
+    for (const v of message.messages) {
+      ModelMessage.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.responseFormat !== 0) {
+      writer.uint32(24).int32(message.responseFormat);
+    }
+    if (message.maxOutputTokens !== 0) {
+      writer.uint32(32).int32(message.maxOutputTokens);
+    }
+    if (message.sampling !== undefined) {
+      ModelSamplingParams.encode(message.sampling, writer.uint32(42).fork()).join();
+    }
+    if (message.correlation !== undefined) {
+      ModelCorrelation.encode(message.correlation, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompleteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCompleteRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.taskType = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.messages.push(ModelMessage.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.responseFormat = reader.int32() as any;
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.maxOutputTokens = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.sampling = ModelSamplingParams.decode(reader, reader.uint32());
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.correlation = ModelCorrelation.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CompleteRequest {
+    return {
+      taskType: isSet(object.taskType)
+        ? modelTaskTypeFromJSON(object.taskType)
+        : isSet(object.task_type)
+        ? modelTaskTypeFromJSON(object.task_type)
+        : 0,
+      messages: globalThis.Array.isArray(object?.messages)
+        ? object.messages.map((e: any) => ModelMessage.fromJSON(e))
+        : [],
+      responseFormat: isSet(object.responseFormat)
+        ? modelResponseFormatFromJSON(object.responseFormat)
+        : isSet(object.response_format)
+        ? modelResponseFormatFromJSON(object.response_format)
+        : 0,
+      maxOutputTokens: isSet(object.maxOutputTokens)
+        ? globalThis.Number(object.maxOutputTokens)
+        : isSet(object.max_output_tokens)
+        ? globalThis.Number(object.max_output_tokens)
+        : 0,
+      sampling: isSet(object.sampling) ? ModelSamplingParams.fromJSON(object.sampling) : undefined,
+      correlation: isSet(object.correlation) ? ModelCorrelation.fromJSON(object.correlation) : undefined,
+    };
+  },
+
+  toJSON(message: CompleteRequest): unknown {
+    const obj: any = {};
+    if (message.taskType !== 0) {
+      obj.taskType = modelTaskTypeToJSON(message.taskType);
+    }
+    if (message.messages?.length) {
+      obj.messages = message.messages.map((e) => ModelMessage.toJSON(e));
+    }
+    if (message.responseFormat !== 0) {
+      obj.responseFormat = modelResponseFormatToJSON(message.responseFormat);
+    }
+    if (message.maxOutputTokens !== 0) {
+      obj.maxOutputTokens = Math.round(message.maxOutputTokens);
+    }
+    if (message.sampling !== undefined) {
+      obj.sampling = ModelSamplingParams.toJSON(message.sampling);
+    }
+    if (message.correlation !== undefined) {
+      obj.correlation = ModelCorrelation.toJSON(message.correlation);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CompleteRequest>, I>>(base?: I): CompleteRequest {
+    return CompleteRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CompleteRequest>, I>>(object: I): CompleteRequest {
+    const message = createBaseCompleteRequest();
+    message.taskType = object.taskType ?? 0;
+    message.messages = object.messages?.map((e) => ModelMessage.fromPartial(e)) || [];
+    message.responseFormat = object.responseFormat ?? 0;
+    message.maxOutputTokens = object.maxOutputTokens ?? 0;
+    message.sampling = (object.sampling !== undefined && object.sampling !== null)
+      ? ModelSamplingParams.fromPartial(object.sampling)
+      : undefined;
+    message.correlation = (object.correlation !== undefined && object.correlation !== null)
+      ? ModelCorrelation.fromPartial(object.correlation)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCompleteResponse(): CompleteResponse {
+  return { text: "", finishReason: 0, usage: undefined, meta: undefined, error: undefined };
+}
+
+export const CompleteResponse: MessageFns<CompleteResponse> = {
+  encode(message: CompleteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.text !== "") {
+      writer.uint32(10).string(message.text);
+    }
+    if (message.finishReason !== 0) {
+      writer.uint32(16).int32(message.finishReason);
+    }
+    if (message.usage !== undefined) {
+      ModelUsage.encode(message.usage, writer.uint32(26).fork()).join();
+    }
+    if (message.meta !== undefined) {
+      ModelExecutionMeta.encode(message.meta, writer.uint32(34).fork()).join();
+    }
+    if (message.error !== undefined) {
+      ModelError.encode(message.error, writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CompleteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseCompleteResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.text = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.finishReason = reader.int32() as any;
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.usage = ModelUsage.decode(reader, reader.uint32());
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.meta = ModelExecutionMeta.decode(reader, reader.uint32());
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.error = ModelError.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): CompleteResponse {
+    return {
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      finishReason: isSet(object.finishReason)
+        ? modelFinishReasonFromJSON(object.finishReason)
+        : isSet(object.finish_reason)
+        ? modelFinishReasonFromJSON(object.finish_reason)
+        : 0,
+      usage: isSet(object.usage) ? ModelUsage.fromJSON(object.usage) : undefined,
+      meta: isSet(object.meta) ? ModelExecutionMeta.fromJSON(object.meta) : undefined,
+      error: isSet(object.error) ? ModelError.fromJSON(object.error) : undefined,
+    };
+  },
+
+  toJSON(message: CompleteResponse): unknown {
+    const obj: any = {};
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.finishReason !== 0) {
+      obj.finishReason = modelFinishReasonToJSON(message.finishReason);
+    }
+    if (message.usage !== undefined) {
+      obj.usage = ModelUsage.toJSON(message.usage);
+    }
+    if (message.meta !== undefined) {
+      obj.meta = ModelExecutionMeta.toJSON(message.meta);
+    }
+    if (message.error !== undefined) {
+      obj.error = ModelError.toJSON(message.error);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CompleteResponse>, I>>(base?: I): CompleteResponse {
+    return CompleteResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CompleteResponse>, I>>(object: I): CompleteResponse {
+    const message = createBaseCompleteResponse();
+    message.text = object.text ?? "";
+    message.finishReason = object.finishReason ?? 0;
+    message.usage = (object.usage !== undefined && object.usage !== null)
+      ? ModelUsage.fromPartial(object.usage)
+      : undefined;
+    message.meta = (object.meta !== undefined && object.meta !== null)
+      ? ModelExecutionMeta.fromPartial(object.meta)
+      : undefined;
+    message.error = (object.error !== undefined && object.error !== null)
+      ? ModelError.fromPartial(object.error)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseStreamCompleteRequest(): StreamCompleteRequest {
+  return {
+    taskType: 0,
+    messages: [],
+    responseFormat: 0,
+    maxOutputTokens: 0,
+    sampling: undefined,
+    correlation: undefined,
+    emitTextDeltas: false,
+  };
+}
+
+export const StreamCompleteRequest: MessageFns<StreamCompleteRequest> = {
+  encode(message: StreamCompleteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.taskType !== 0) {
+      writer.uint32(8).int32(message.taskType);
+    }
+    for (const v of message.messages) {
+      ModelMessage.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.responseFormat !== 0) {
+      writer.uint32(24).int32(message.responseFormat);
+    }
+    if (message.maxOutputTokens !== 0) {
+      writer.uint32(32).int32(message.maxOutputTokens);
+    }
+    if (message.sampling !== undefined) {
+      ModelSamplingParams.encode(message.sampling, writer.uint32(42).fork()).join();
+    }
+    if (message.correlation !== undefined) {
+      ModelCorrelation.encode(message.correlation, writer.uint32(50).fork()).join();
+    }
+    if (message.emitTextDeltas !== false) {
+      writer.uint32(56).bool(message.emitTextDeltas);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StreamCompleteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseStreamCompleteRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.taskType = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.messages.push(ModelMessage.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.responseFormat = reader.int32() as any;
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.maxOutputTokens = reader.int32();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.sampling = ModelSamplingParams.decode(reader, reader.uint32());
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.correlation = ModelCorrelation.decode(reader, reader.uint32());
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.emitTextDeltas = reader.bool();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): StreamCompleteRequest {
+    return {
+      taskType: isSet(object.taskType)
+        ? modelTaskTypeFromJSON(object.taskType)
+        : isSet(object.task_type)
+        ? modelTaskTypeFromJSON(object.task_type)
+        : 0,
+      messages: globalThis.Array.isArray(object?.messages)
+        ? object.messages.map((e: any) => ModelMessage.fromJSON(e))
+        : [],
+      responseFormat: isSet(object.responseFormat)
+        ? modelResponseFormatFromJSON(object.responseFormat)
+        : isSet(object.response_format)
+        ? modelResponseFormatFromJSON(object.response_format)
+        : 0,
+      maxOutputTokens: isSet(object.maxOutputTokens)
+        ? globalThis.Number(object.maxOutputTokens)
+        : isSet(object.max_output_tokens)
+        ? globalThis.Number(object.max_output_tokens)
+        : 0,
+      sampling: isSet(object.sampling) ? ModelSamplingParams.fromJSON(object.sampling) : undefined,
+      correlation: isSet(object.correlation) ? ModelCorrelation.fromJSON(object.correlation) : undefined,
+      emitTextDeltas: isSet(object.emitTextDeltas)
+        ? globalThis.Boolean(object.emitTextDeltas)
+        : isSet(object.emit_text_deltas)
+        ? globalThis.Boolean(object.emit_text_deltas)
+        : false,
+    };
+  },
+
+  toJSON(message: StreamCompleteRequest): unknown {
+    const obj: any = {};
+    if (message.taskType !== 0) {
+      obj.taskType = modelTaskTypeToJSON(message.taskType);
+    }
+    if (message.messages?.length) {
+      obj.messages = message.messages.map((e) => ModelMessage.toJSON(e));
+    }
+    if (message.responseFormat !== 0) {
+      obj.responseFormat = modelResponseFormatToJSON(message.responseFormat);
+    }
+    if (message.maxOutputTokens !== 0) {
+      obj.maxOutputTokens = Math.round(message.maxOutputTokens);
+    }
+    if (message.sampling !== undefined) {
+      obj.sampling = ModelSamplingParams.toJSON(message.sampling);
+    }
+    if (message.correlation !== undefined) {
+      obj.correlation = ModelCorrelation.toJSON(message.correlation);
+    }
+    if (message.emitTextDeltas !== false) {
+      obj.emitTextDeltas = message.emitTextDeltas;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<StreamCompleteRequest>, I>>(base?: I): StreamCompleteRequest {
+    return StreamCompleteRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<StreamCompleteRequest>, I>>(object: I): StreamCompleteRequest {
+    const message = createBaseStreamCompleteRequest();
+    message.taskType = object.taskType ?? 0;
+    message.messages = object.messages?.map((e) => ModelMessage.fromPartial(e)) || [];
+    message.responseFormat = object.responseFormat ?? 0;
+    message.maxOutputTokens = object.maxOutputTokens ?? 0;
+    message.sampling = (object.sampling !== undefined && object.sampling !== null)
+      ? ModelSamplingParams.fromPartial(object.sampling)
+      : undefined;
+    message.correlation = (object.correlation !== undefined && object.correlation !== null)
+      ? ModelCorrelation.fromPartial(object.correlation)
+      : undefined;
+    message.emitTextDeltas = object.emitTextDeltas ?? false;
+    return message;
+  },
+};
+
+function createBaseModelStreamProgress(): ModelStreamProgress {
+  return { step: "", label: "" };
+}
+
+export const ModelStreamProgress: MessageFns<ModelStreamProgress> = {
+  encode(message: ModelStreamProgress, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.step !== "") {
+      writer.uint32(10).string(message.step);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelStreamProgress {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelStreamProgress();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.step = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.label = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelStreamProgress {
+    return {
+      step: isSet(object.step) ? globalThis.String(object.step) : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+    };
+  },
+
+  toJSON(message: ModelStreamProgress): unknown {
+    const obj: any = {};
+    if (message.step !== "") {
+      obj.step = message.step;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelStreamProgress>, I>>(base?: I): ModelStreamProgress {
+    return ModelStreamProgress.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelStreamProgress>, I>>(object: I): ModelStreamProgress {
+    const message = createBaseModelStreamProgress();
+    message.step = object.step ?? "";
+    message.label = object.label ?? "";
+    return message;
+  },
+};
+
+function createBaseModelStreamDelta(): ModelStreamDelta {
+  return { delta: "" };
+}
+
+export const ModelStreamDelta: MessageFns<ModelStreamDelta> = {
+  encode(message: ModelStreamDelta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.delta !== "") {
+      writer.uint32(10).string(message.delta);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelStreamDelta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelStreamDelta();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.delta = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelStreamDelta {
+    return { delta: isSet(object.delta) ? globalThis.String(object.delta) : "" };
+  },
+
+  toJSON(message: ModelStreamDelta): unknown {
+    const obj: any = {};
+    if (message.delta !== "") {
+      obj.delta = message.delta;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelStreamDelta>, I>>(base?: I): ModelStreamDelta {
+    return ModelStreamDelta.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelStreamDelta>, I>>(object: I): ModelStreamDelta {
+    const message = createBaseModelStreamDelta();
+    message.delta = object.delta ?? "";
+    return message;
+  },
+};
+
+function createBaseModelStreamTerminal(): ModelStreamTerminal {
+  return { status: 0, text: "", finishReason: 0, usage: undefined, meta: undefined, error: undefined };
+}
+
+export const ModelStreamTerminal: MessageFns<ModelStreamTerminal> = {
+  encode(message: ModelStreamTerminal, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== 0) {
+      writer.uint32(8).int32(message.status);
+    }
+    if (message.text !== "") {
+      writer.uint32(18).string(message.text);
+    }
+    if (message.finishReason !== 0) {
+      writer.uint32(24).int32(message.finishReason);
+    }
+    if (message.usage !== undefined) {
+      ModelUsage.encode(message.usage, writer.uint32(34).fork()).join();
+    }
+    if (message.meta !== undefined) {
+      ModelExecutionMeta.encode(message.meta, writer.uint32(42).fork()).join();
+    }
+    if (message.error !== undefined) {
+      ModelError.encode(message.error, writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelStreamTerminal {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelStreamTerminal();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.status = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.text = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.finishReason = reader.int32() as any;
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.usage = ModelUsage.decode(reader, reader.uint32());
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.meta = ModelExecutionMeta.decode(reader, reader.uint32());
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.error = ModelError.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelStreamTerminal {
+    return {
+      status: isSet(object.status) ? modelStreamTerminalStatusFromJSON(object.status) : 0,
+      text: isSet(object.text) ? globalThis.String(object.text) : "",
+      finishReason: isSet(object.finishReason)
+        ? modelFinishReasonFromJSON(object.finishReason)
+        : isSet(object.finish_reason)
+        ? modelFinishReasonFromJSON(object.finish_reason)
+        : 0,
+      usage: isSet(object.usage) ? ModelUsage.fromJSON(object.usage) : undefined,
+      meta: isSet(object.meta) ? ModelExecutionMeta.fromJSON(object.meta) : undefined,
+      error: isSet(object.error) ? ModelError.fromJSON(object.error) : undefined,
+    };
+  },
+
+  toJSON(message: ModelStreamTerminal): unknown {
+    const obj: any = {};
+    if (message.status !== 0) {
+      obj.status = modelStreamTerminalStatusToJSON(message.status);
+    }
+    if (message.text !== "") {
+      obj.text = message.text;
+    }
+    if (message.finishReason !== 0) {
+      obj.finishReason = modelFinishReasonToJSON(message.finishReason);
+    }
+    if (message.usage !== undefined) {
+      obj.usage = ModelUsage.toJSON(message.usage);
+    }
+    if (message.meta !== undefined) {
+      obj.meta = ModelExecutionMeta.toJSON(message.meta);
+    }
+    if (message.error !== undefined) {
+      obj.error = ModelError.toJSON(message.error);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelStreamTerminal>, I>>(base?: I): ModelStreamTerminal {
+    return ModelStreamTerminal.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelStreamTerminal>, I>>(object: I): ModelStreamTerminal {
+    const message = createBaseModelStreamTerminal();
+    message.status = object.status ?? 0;
+    message.text = object.text ?? "";
+    message.finishReason = object.finishReason ?? 0;
+    message.usage = (object.usage !== undefined && object.usage !== null)
+      ? ModelUsage.fromPartial(object.usage)
+      : undefined;
+    message.meta = (object.meta !== undefined && object.meta !== null)
+      ? ModelExecutionMeta.fromPartial(object.meta)
+      : undefined;
+    message.error = (object.error !== undefined && object.error !== null)
+      ? ModelError.fromPartial(object.error)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseStreamCompleteResponse(): StreamCompleteResponse {
+  return { seq: "0", progress: undefined, textDelta: undefined, terminal: undefined };
+}
+
+export const StreamCompleteResponse: MessageFns<StreamCompleteResponse> = {
+  encode(message: StreamCompleteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.seq !== "0") {
+      writer.uint32(8).int64(message.seq);
+    }
+    if (message.progress !== undefined) {
+      ModelStreamProgress.encode(message.progress, writer.uint32(18).fork()).join();
+    }
+    if (message.textDelta !== undefined) {
+      ModelStreamDelta.encode(message.textDelta, writer.uint32(26).fork()).join();
+    }
+    if (message.terminal !== undefined) {
+      ModelStreamTerminal.encode(message.terminal, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): StreamCompleteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseStreamCompleteResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.seq = reader.int64().toString();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.progress = ModelStreamProgress.decode(reader, reader.uint32());
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.textDelta = ModelStreamDelta.decode(reader, reader.uint32());
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.terminal = ModelStreamTerminal.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): StreamCompleteResponse {
+    return {
+      seq: isSet(object.seq) ? globalThis.String(object.seq) : "0",
+      progress: isSet(object.progress) ? ModelStreamProgress.fromJSON(object.progress) : undefined,
+      textDelta: isSet(object.textDelta)
+        ? ModelStreamDelta.fromJSON(object.textDelta)
+        : isSet(object.text_delta)
+        ? ModelStreamDelta.fromJSON(object.text_delta)
+        : undefined,
+      terminal: isSet(object.terminal) ? ModelStreamTerminal.fromJSON(object.terminal) : undefined,
+    };
+  },
+
+  toJSON(message: StreamCompleteResponse): unknown {
+    const obj: any = {};
+    if (message.seq !== "0") {
+      obj.seq = message.seq;
+    }
+    if (message.progress !== undefined) {
+      obj.progress = ModelStreamProgress.toJSON(message.progress);
+    }
+    if (message.textDelta !== undefined) {
+      obj.textDelta = ModelStreamDelta.toJSON(message.textDelta);
+    }
+    if (message.terminal !== undefined) {
+      obj.terminal = ModelStreamTerminal.toJSON(message.terminal);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<StreamCompleteResponse>, I>>(base?: I): StreamCompleteResponse {
+    return StreamCompleteResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<StreamCompleteResponse>, I>>(object: I): StreamCompleteResponse {
+    const message = createBaseStreamCompleteResponse();
+    message.seq = object.seq ?? "0";
+    message.progress = (object.progress !== undefined && object.progress !== null)
+      ? ModelStreamProgress.fromPartial(object.progress)
+      : undefined;
+    message.textDelta = (object.textDelta !== undefined && object.textDelta !== null)
+      ? ModelStreamDelta.fromPartial(object.textDelta)
+      : undefined;
+    message.terminal = (object.terminal !== undefined && object.terminal !== null)
+      ? ModelStreamTerminal.fromPartial(object.terminal)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseProbeModelRequest(): ProbeModelRequest {
+  return { modelConfigId: "", correlation: undefined };
+}
+
+export const ProbeModelRequest: MessageFns<ProbeModelRequest> = {
+  encode(message: ProbeModelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.modelConfigId !== "") {
+      writer.uint32(10).string(message.modelConfigId);
+    }
+    if (message.correlation !== undefined) {
+      ModelCorrelation.encode(message.correlation, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ProbeModelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseProbeModelRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.modelConfigId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.correlation = ModelCorrelation.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ProbeModelRequest {
+    return {
+      modelConfigId: isSet(object.modelConfigId)
+        ? globalThis.String(object.modelConfigId)
+        : isSet(object.model_config_id)
+        ? globalThis.String(object.model_config_id)
+        : "",
+      correlation: isSet(object.correlation) ? ModelCorrelation.fromJSON(object.correlation) : undefined,
+    };
+  },
+
+  toJSON(message: ProbeModelRequest): unknown {
+    const obj: any = {};
+    if (message.modelConfigId !== "") {
+      obj.modelConfigId = message.modelConfigId;
+    }
+    if (message.correlation !== undefined) {
+      obj.correlation = ModelCorrelation.toJSON(message.correlation);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ProbeModelRequest>, I>>(base?: I): ProbeModelRequest {
+    return ProbeModelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ProbeModelRequest>, I>>(object: I): ProbeModelRequest {
+    const message = createBaseProbeModelRequest();
+    message.modelConfigId = object.modelConfigId ?? "";
+    message.correlation = (object.correlation !== undefined && object.correlation !== null)
+      ? ModelCorrelation.fromPartial(object.correlation)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseProbeModelResponse(): ProbeModelResponse {
+  return { reachable: false, meta: undefined, usage: undefined, error: undefined };
+}
+
+export const ProbeModelResponse: MessageFns<ProbeModelResponse> = {
+  encode(message: ProbeModelResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.reachable !== false) {
+      writer.uint32(8).bool(message.reachable);
+    }
+    if (message.meta !== undefined) {
+      ModelExecutionMeta.encode(message.meta, writer.uint32(18).fork()).join();
+    }
+    if (message.usage !== undefined) {
+      ModelUsage.encode(message.usage, writer.uint32(26).fork()).join();
+    }
+    if (message.error !== undefined) {
+      ModelError.encode(message.error, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ProbeModelResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseProbeModelResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.reachable = reader.bool();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.meta = ModelExecutionMeta.decode(reader, reader.uint32());
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.usage = ModelUsage.decode(reader, reader.uint32());
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.error = ModelError.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ProbeModelResponse {
+    return {
+      reachable: isSet(object.reachable) ? globalThis.Boolean(object.reachable) : false,
+      meta: isSet(object.meta) ? ModelExecutionMeta.fromJSON(object.meta) : undefined,
+      usage: isSet(object.usage) ? ModelUsage.fromJSON(object.usage) : undefined,
+      error: isSet(object.error) ? ModelError.fromJSON(object.error) : undefined,
+    };
+  },
+
+  toJSON(message: ProbeModelResponse): unknown {
+    const obj: any = {};
+    if (message.reachable !== false) {
+      obj.reachable = message.reachable;
+    }
+    if (message.meta !== undefined) {
+      obj.meta = ModelExecutionMeta.toJSON(message.meta);
+    }
+    if (message.usage !== undefined) {
+      obj.usage = ModelUsage.toJSON(message.usage);
+    }
+    if (message.error !== undefined) {
+      obj.error = ModelError.toJSON(message.error);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ProbeModelResponse>, I>>(base?: I): ProbeModelResponse {
+    return ProbeModelResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ProbeModelResponse>, I>>(object: I): ProbeModelResponse {
+    const message = createBaseProbeModelResponse();
+    message.reachable = object.reachable ?? false;
+    message.meta = (object.meta !== undefined && object.meta !== null)
+      ? ModelExecutionMeta.fromPartial(object.meta)
+      : undefined;
+    message.usage = (object.usage !== undefined && object.usage !== null)
+      ? ModelUsage.fromPartial(object.usage)
+      : undefined;
+    message.error = (object.error !== undefined && object.error !== null)
+      ? ModelError.fromPartial(object.error)
+      : undefined;
+    return message;
+  },
+};
+
 /**
  * =============================================================================
  * AuthService: Single source of truth for AuthN & RBAC AuthZ
@@ -19671,6 +22039,144 @@ export const CopilotThreadServiceClient = makeGenericClientConstructor(
 ) as unknown as {
   new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): CopilotThreadServiceClient;
   service: typeof CopilotThreadServiceService;
+  serviceName: string;
+};
+
+/**
+ * =============================================================================
+ * ModelGatewayService (M7-05): Internal Go Model Inference Contract
+ * Strictly internal to authenticated AI orchestrator services with valid
+ * human-issued delegations. Workspace, user, and caller service identity are
+ * derived exclusively from verified gRPC metadata and delegation JWTs—never
+ * from request payloads. Model API keys NEVER leave Go Core.
+ * =============================================================================
+ */
+export type ModelGatewayServiceService = typeof ModelGatewayServiceService;
+export const ModelGatewayServiceService = {
+  /**
+   * Single non-streaming completion for route, query, generate, or repair tasks.
+   * Always resolves the workspace's enabled default model inside Go Core.
+   */
+  complete: {
+    path: "/forma.v1.ModelGatewayService/Complete",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: CompleteRequest): Buffer => Buffer.from(CompleteRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CompleteRequest => CompleteRequest.decode(value),
+    responseSerialize: (value: CompleteResponse): Buffer => Buffer.from(CompleteResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CompleteResponse => CompleteResponse.decode(value),
+  },
+  /**
+   * Server-streaming completion emitting strictly ordered events (seq >= 1)
+   * and terminating with exactly one terminal event (done, cancelled, or error).
+   */
+  streamComplete: {
+    path: "/forma.v1.ModelGatewayService/StreamComplete",
+    requestStream: false,
+    responseStream: true,
+    requestSerialize: (value: StreamCompleteRequest): Buffer =>
+      Buffer.from(StreamCompleteRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): StreamCompleteRequest => StreamCompleteRequest.decode(value),
+    responseSerialize: (value: StreamCompleteResponse): Buffer =>
+      Buffer.from(StreamCompleteResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): StreamCompleteResponse => StreamCompleteResponse.decode(value),
+  },
+  /**
+   * Fixed-probe connectivity check for an administrator-selected model config.
+   * Requires an admin-issued model_test delegation; never carries business
+   * prompts, never retries, and never mutates the workspace default model.
+   */
+  probeModel: {
+    path: "/forma.v1.ModelGatewayService/ProbeModel",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: ProbeModelRequest): Buffer => Buffer.from(ProbeModelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ProbeModelRequest => ProbeModelRequest.decode(value),
+    responseSerialize: (value: ProbeModelResponse): Buffer => Buffer.from(ProbeModelResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ProbeModelResponse => ProbeModelResponse.decode(value),
+  },
+} as const;
+
+export interface ModelGatewayServiceServer extends UntypedServiceImplementation {
+  /**
+   * Single non-streaming completion for route, query, generate, or repair tasks.
+   * Always resolves the workspace's enabled default model inside Go Core.
+   */
+  complete: handleUnaryCall<CompleteRequest, CompleteResponse>;
+  /**
+   * Server-streaming completion emitting strictly ordered events (seq >= 1)
+   * and terminating with exactly one terminal event (done, cancelled, or error).
+   */
+  streamComplete: handleServerStreamingCall<StreamCompleteRequest, StreamCompleteResponse>;
+  /**
+   * Fixed-probe connectivity check for an administrator-selected model config.
+   * Requires an admin-issued model_test delegation; never carries business
+   * prompts, never retries, and never mutates the workspace default model.
+   */
+  probeModel: handleUnaryCall<ProbeModelRequest, ProbeModelResponse>;
+}
+
+export interface ModelGatewayServiceClient extends Client {
+  /**
+   * Single non-streaming completion for route, query, generate, or repair tasks.
+   * Always resolves the workspace's enabled default model inside Go Core.
+   */
+  complete(
+    request: CompleteRequest,
+    callback: (error: ServiceError | null, response: CompleteResponse) => void,
+  ): ClientUnaryCall;
+  complete(
+    request: CompleteRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CompleteResponse) => void,
+  ): ClientUnaryCall;
+  complete(
+    request: CompleteRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CompleteResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Server-streaming completion emitting strictly ordered events (seq >= 1)
+   * and terminating with exactly one terminal event (done, cancelled, or error).
+   */
+  streamComplete(
+    request: StreamCompleteRequest,
+    options?: Partial<CallOptions>,
+  ): ClientReadableStream<StreamCompleteResponse>;
+  streamComplete(
+    request: StreamCompleteRequest,
+    metadata?: Metadata,
+    options?: Partial<CallOptions>,
+  ): ClientReadableStream<StreamCompleteResponse>;
+  /**
+   * Fixed-probe connectivity check for an administrator-selected model config.
+   * Requires an admin-issued model_test delegation; never carries business
+   * prompts, never retries, and never mutates the workspace default model.
+   */
+  probeModel(
+    request: ProbeModelRequest,
+    callback: (error: ServiceError | null, response: ProbeModelResponse) => void,
+  ): ClientUnaryCall;
+  probeModel(
+    request: ProbeModelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ProbeModelResponse) => void,
+  ): ClientUnaryCall;
+  probeModel(
+    request: ProbeModelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ProbeModelResponse) => void,
+  ): ClientUnaryCall;
+}
+
+export const ModelGatewayServiceClient = makeGenericClientConstructor(
+  ModelGatewayServiceService,
+  "forma.v1.ModelGatewayService",
+) as unknown as {
+  new (address: string, credentials: ChannelCredentials, options?: Partial<ClientOptions>): ModelGatewayServiceClient;
+  service: typeof ModelGatewayServiceService;
   serviceName: string;
 };
 

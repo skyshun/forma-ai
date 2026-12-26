@@ -23,6 +23,7 @@ import (
 	"github.com/forma-ai/forma/services/core-engine/internal/crud"
 	"github.com/forma-ai/forma/services/core-engine/internal/exportsvc"
 	"github.com/forma-ai/forma/services/core-engine/internal/gateway"
+	"github.com/forma-ai/forma/services/core-engine/internal/modelgateway"
 	"github.com/forma-ai/forma/services/core-engine/internal/models"
 	"github.com/forma-ai/forma/services/core-engine/internal/platform"
 	"github.com/forma-ai/forma/services/core-engine/internal/proposal"
@@ -191,7 +192,16 @@ func run(ctx context.Context, args []string) error {
 	defer stopCleanup()
 	go sessions.RunCleanup(cleanupCtx)
 	go threads.RunBackgroundCleanup(cleanupCtx)
-	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, models.New(deps.DB, os.Getenv), adminsvc.New(deps.DB), threads); err != nil {
+	modelSvc := models.New(deps.DB, os.Getenv)
+	modelTransport := modelgateway.NewTransportManager()
+	modelGov := modelgateway.NewGovernor(modelgateway.LoadGovernorConfig(os.Getenv))
+	modelRuntime := modelgateway.NewRuntimeWithGovernor(modelSvc, modelTransport, modelGov)
+	defer func() {
+		drainCtx, drainCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer drainCancel()
+		_ = modelRuntime.Shutdown(drainCtx)
+	}()
+	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, modelSvc, modelgateway.New(deps.DB, modelRuntime), adminsvc.New(deps.DB), threads); err != nil {
 		return err
 	}
 	slog.Info("core stopped cleanly")

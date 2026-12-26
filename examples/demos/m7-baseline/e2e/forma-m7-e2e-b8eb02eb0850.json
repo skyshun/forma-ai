@@ -1,0 +1,245 @@
+{
+  "project": "forma-m7-e2e-b8eb02eb0850",
+  "started": "2026-12-25T08:24:22.291Z",
+  "revision": "91d3c7434d1e1bb16d6bcda884d601a45afb5777",
+  "samples": [
+    {
+      "scenario": "probe",
+      "calls": 1,
+      "events": [
+        [
+          "test.start",
+          0.2
+        ],
+        [
+          "test.200",
+          263.7
+        ]
+      ]
+    },
+    {
+      "scenario": "clarify",
+      "calls": 1,
+      "events": [
+        [
+          "sessions.start",
+          0.5
+        ],
+        [
+          "sessions.201",
+          28.4
+        ],
+        [
+          "messages.start",
+          29
+        ],
+        [
+          "messages.200",
+          49.8
+        ],
+        [
+          "sse.meta",
+          51.4
+        ],
+        [
+          "sse.thread",
+          51.4
+        ],
+        [
+          "sse.status",
+          63.7
+        ],
+        [
+          "sse.session",
+          131.5
+        ],
+        [
+          "sse.text",
+          131.5
+        ],
+        [
+          "dom.result",
+          132.4
+        ],
+        [
+          "sse.thread",
+          139
+        ],
+        [
+          "sse.done",
+          139
+        ],
+        [
+          "stream.end",
+          139.3
+        ]
+      ]
+    },
+    {
+      "scenario": "query",
+      "calls": 2,
+      "events": [
+        [
+          "sessions.start",
+          0.3
+        ],
+        [
+          "sessions.201",
+          18
+        ],
+        [
+          "messages.start",
+          18.4
+        ],
+        [
+          "messages.200",
+          34.5
+        ],
+        [
+          "sse.meta",
+          35.2
+        ],
+        [
+          "sse.thread",
+          35.2
+        ],
+        [
+          "sse.status",
+          42.3
+        ],
+        [
+          "sse.session",
+          94.8
+        ],
+        [
+          "sse.status",
+          94.8
+        ],
+        [
+          "sse.text",
+          149
+        ],
+        [
+          "sse.answer",
+          149
+        ],
+        [
+          "dom.result",
+          160.7
+        ],
+        [
+          "sse.thread",
+          167.4
+        ],
+        [
+          "sse.done",
+          167.4
+        ],
+        [
+          "stream.end",
+          167.4
+        ]
+      ]
+    },
+    {
+      "scenario": "proposal",
+      "calls": 2,
+      "events": [
+        [
+          "sessions.start",
+          0.6
+        ],
+        [
+          "sessions.201",
+          19.6
+        ],
+        [
+          "messages.start",
+          20
+        ],
+        [
+          "messages.200",
+          33
+        ],
+        [
+          "sse.meta",
+          33.6
+        ],
+        [
+          "sse.thread",
+          33.6
+        ],
+        [
+          "sse.status",
+          46
+        ],
+        [
+          "sse.session",
+          105.3
+        ],
+        [
+          "sse.status",
+          105.3
+        ],
+        [
+          "sse.status",
+          169.8
+        ],
+        [
+          "sse.text",
+          176.8
+        ],
+        [
+          "sse.proposal",
+          176.8
+        ],
+        [
+          "dom.result",
+          181.3
+        ],
+        [
+          "sse.thread",
+          189.3
+        ],
+        [
+          "sse.done",
+          189.3
+        ],
+        [
+          "stream.end",
+          190.7
+        ]
+      ]
+    }
+  ],
+  "images": [
+    {
+      "service": "migrate",
+      "Id": "sha256:5635eef7fe8c85096f8d30ce5f321be9a854d5405427a1838e3ae275cbaacd6c",
+      "Created": "2026-12-25T07:16:30.797480254Z"
+    },
+    {
+      "service": "core-engine",
+      "Id": "sha256:675a41d55b56a13e01803fd658ca8b75dc183a1fea520898756ac5fd2d0badec",
+      "Created": "2026-12-25T07:36:30.340764283Z"
+    },
+    {
+      "service": "bff",
+      "Id": "sha256:765ec4b048641a532303f47e2b973ff8fa55d401435644a4d2343c94d5eaa3f5",
+      "Created": "2026-12-25T07:36:31.647801554Z"
+    },
+    {
+      "service": "web",
+      "Id": "sha256:ae92f1ccaf918ec8d2ce9669c6f663f0ad7f5287d0e62cd0765d5fefee46a4e6",
+      "Created": "2026-12-25T07:36:45.681625127Z"
+    },
+    {
+      "service": "ai-orchestrator",
+      "Id": "sha256:f39163105f57d8061e02fc35e0876fcba3834feebbf67e29579e7e8b6085f330",
+      "Created": "2026-12-25T07:36:25.045082871Z"
+    }
+  ],
+  "mode": "prebuilt with workspace Python mounted read-only",
+  "browser": "159.0.8154.110",
+  "finished": "2026-12-25T08:24:41.236Z"
+}

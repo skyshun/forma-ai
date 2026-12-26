@@ -1,5 +1,6 @@
 """Intent classification only. No tool calls or authority from model output."""
 
+import os
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict
 
 from app.contracts import ResourceSchemas
+from app.telemetry import current_stage
 
 
 class Decision(BaseModel):
@@ -83,6 +85,78 @@ DENIED = re.compile(
 PII = re.compile(r"[a-z0-9_.+-]+@[a-z0-9.-]+\.[a-z]+|\d[\d -]{6,}\d")
 FOLLOWUP = re.compile(r"这[个张]|该表|它|其中|上[个一]|^(?:那|再|继续)")
 UNKNOWN = re.compile(r"(?:查询|统计|查看|列出)\s*[\w]{2,}(?:表|资源)")
+META_QUESTION = re.compile(
+    r"有哪些|有什么|哪些(?:表|模块|资源|字段|列|按钮|动作|功能|筛选)|"
+    r"(?:什么|几个)(?:表|模块|字段|列|按钮|功能)|"
+    r"支持(?:什么|哪些)|怎么(?:用|操作|加|建|查)|如何(?:用|操作|加|建|查)|"
+    r"介绍|说明一下|能做什么|可以做什么|你好|您好",
+    re.IGNORECASE,
+)
+
+
+def route_fastpath_enabled() -> bool:
+    """Independent M7-04 toggle for controlled local route fast-path (default off for A/B/C parity)."""
+    return (os.getenv("AI_ROUTE_FASTPATH") or "0").strip() in ("1", "true", "True", "on")
+
+
+def _check_sensitive_denied(text: str, snapshot: ResourceSchemas) -> bool:
+    visible = {v.casefold() for f in snapshot.data.fields for v in (f.name, f.label)}
+    for pattern, names in SENSITIVE:
+        if pattern.search(text) and not names.intersection(visible):
+            return True
+    return False
+
+
+def _local_fastpath_plan(
+    text: str,
+    resources: dict[str, str],
+    *,
+    can_propose: bool,
+) -> tuple[str, str] | None:
+    """Return a deterministic (intent, resource) decision ONLY when unambiguous and non-expanding.
+
+    Returns None whenever intent or target could be ambiguous, conversational,
+    contextual (pronouns/follow-ups), multi-table, or meta-informational so the
+    caller falls through to the standard LLM route.
+    """
+    if FOLLOWUP.search(text) or META_QUESTION.search(text):
+        return None
+    modify = bool(CHANGE.search(text))
+    create = bool(CREATE.search(text)) and not modify
+    change = create or modify
+    query = bool(QUERY.search(text))
+
+    # Ambiguous mixed intent or no clear action signal -> fall through to LLM.
+    if (change and query) or (not change and not query):
+        return None
+
+    targets = [key for key, label in resources.items() if matches(text, key, label)]
+    if len(targets) > 1:
+        return None
+
+    # Unauthorized change attempt -> deterministic refusal without calling LLM.
+    if change and not can_propose:
+        return ("refuse", "")
+
+    if create:
+        # Creating a resource that already matches an existing resource name is ambiguous.
+        if targets:
+            return None
+        return ("change", "")
+
+    if not targets:
+        # Explicitly referencing a non-existent / unauthorized table name.
+        if UNKNOWN.search(text) and not re.search("这张表|这个表|该表", text):
+            return ("refuse", "")
+        return None
+
+    target = targets[0]
+    label = resources[target].strip().casefold()
+    stripped = text.strip("？！。，?!. ")
+    if stripped in {target, label, label.removesuffix("管理")}:
+        return None
+
+    return ("change" if modify else "query", target)
 SENSITIVE = (
     (
         re.compile(r"手机|电话|phone|mobile", re.IGNORECASE),
@@ -194,6 +268,31 @@ def _route_intelligent(
     history: Sequence[dict[str, Any]] | None,
     context_summary: str = "",
 ) -> Result:
+    if route_fastpath_enabled():
+        resources = catalog.list_resources()
+        planned = _local_fastpath_plan(text, resources, can_propose=can_propose)
+        if planned is not None:
+            intent, resource = planned
+            stage = current_stage()
+            if intent == "refuse":
+                if stage is not None:
+                    stage.route_fastpath = True
+                if not can_propose and (CHANGE.search(text) or CREATE.search(text)):
+                    return Result("refuse", guide="当前账号没有结构变更提案权限，仅支持只读查询与问答。")
+                return Result("refuse")
+            if resource:
+                snap = catalog.schemas(resource)
+                if _check_sensitive_denied(text, snap):
+                    if stage is not None:
+                        stage.route_fastpath = True
+                    return Result("refuse")
+                if stage is not None:
+                    stage.route_fastpath = True
+                return Result(intent, resource, snap.revision)
+            if stage is not None:
+                stage.route_fastpath = True
+            return Result(intent, "", 0)
+
     from app.agents.context import build_system_context
 
     system_context, snapshots = build_system_context(catalog, can_propose=can_propose)
@@ -240,3 +339,136 @@ def _route_intelligent(
             if pattern.search(text) and not names.intersection(visible):
                 return Result("refuse")
     return Result(intent, resource, revision)
+
+
+async def aroute(
+    question: str,
+    catalog: Any,
+    classifier: Any,
+    *,
+    last_resource: str,
+    can_propose: bool,
+    history: Sequence[dict[str, Any]] | None = None,
+    context_summary: str = "",
+    intelligent: bool = False,
+) -> Result:
+    text = question.strip().casefold()
+    if ADMIN_GUIDE.search(text) or ADMIN_CONFIRM.match(text):
+        return Result("refuse", guide=ADMIN_GUIDE_MESSAGE)
+    if DENIED.search(text) or ("导出" in text and not EXPORT_CHANGE.search(text)):
+        return Result("refuse")
+
+    if intelligent and hasattr(classifier, "aunderstand"):
+        if route_fastpath_enabled():
+            resources = await catalog.list_resources()
+            planned = _local_fastpath_plan(text, resources, can_propose=can_propose)
+            if planned is not None:
+                intent, resource = planned
+                stage = current_stage()
+                if intent == "refuse":
+                    if stage is not None:
+                        stage.route_fastpath = True
+                    if not can_propose and (CHANGE.search(text) or CREATE.search(text)):
+                        return Result("refuse", guide="当前账号没有结构变更提案权限，仅支持只读查询与问答。")
+                    return Result("refuse")
+                if resource:
+                    snap = await catalog.schemas(resource)
+                    if _check_sensitive_denied(text, snap):
+                        if stage is not None:
+                            stage.route_fastpath = True
+                        return Result("refuse")
+                    if stage is not None:
+                        stage.route_fastpath = True
+                    return Result(intent, resource, snap.revision)
+                if stage is not None:
+                    stage.route_fastpath = True
+                return Result(intent, "", 0)
+
+        from app.agents.context import abuild_system_context
+
+        system_context, snapshots, resources = await abuild_system_context(
+            catalog, can_propose=can_propose
+        )
+        direct_targets = [key for key, label in resources.items() if matches(text, key, label)]
+        if len(direct_targets) == 1:
+            snap = snapshots[direct_targets[0]]
+            visible = {v.casefold() for f in snap.data.fields for v in (f.name, f.label)}
+            for pattern, names in SENSITIVE:
+                if pattern.search(text) and not names.intersection(visible):
+                    return Result("refuse")
+
+        decision = await classifier.aunderstand(
+            question,
+            system_context=system_context,
+            history=list(history) if history else [],
+            context_summary=context_summary,
+            last_resource=last_resource,
+            can_propose=can_propose,
+        )
+        intent = decision.intent
+        resource = decision.resource if decision.resource in snapshots else ""
+        reply = decision.reply
+
+        if intent == "refuse":
+            return Result("refuse", guide=reply)
+        if intent == "clarify":
+            return Result("clarify", guide=reply)
+        if intent == "change" and not can_propose:
+            return Result("refuse", guide="当前账号没有结构变更提案权限，仅支持只读查询与问答。")
+        if intent == "query" and not resource:
+            if UNKNOWN.search(text) and not re.search("这张表|这个表|该表", text):
+                return Result("refuse")
+            return Result("clarify", guide=reply)
+
+        revision = 0
+        if resource:
+            snap = snapshots[resource]
+            revision = snap.revision
+            visible = {v.casefold() for f in snap.data.fields for v in (f.name, f.label)}
+            for pattern, names in SENSITIVE:
+                if pattern.search(text) and not names.intersection(visible):
+                    return Result("refuse")
+        return Result(intent, resource, revision)
+
+    modify = CHANGE.search(text)
+    create = bool(CREATE.search(text)) and not modify
+    change = bool(create or modify)
+    query = bool(QUERY.search(text))
+    if change and not can_propose:
+        return Result("refuse")
+    if change and query:
+        return Result("clarify")
+    resources = await catalog.list_resources()
+    targets = [key for key, label in resources.items() if matches(text, key, label)]
+    if len(targets) > 1 or (create and targets):
+        return Result("clarify")
+    if not targets and not create:
+        if UNKNOWN.search(text) and not re.search("这张表|这个表|该表", text):
+            return Result("refuse")
+        if FOLLOWUP.search(text) and last_resource in resources:
+            targets = [last_resource]
+        else:
+            return Result("clarify")
+
+    resource = targets[0] if targets else ""
+    revision = 0
+    if resource:
+        label = resources[resource].strip().casefold()
+        if text.strip("？！。，?!. ") in {resource, label, label.removesuffix("管理")}:
+            return Result("clarify")
+        snapshot = await catalog.schemas(resource)
+        revision = snapshot.revision
+        visible = {v.casefold() for f in snapshot.data.fields for v in [f.name, f.label]}
+        for pattern, names in SENSITIVE:
+            if pattern.search(text) and not names.intersection(visible):
+                return Result("refuse")
+    decision = classifier.classify(PII.sub("[已隐藏]", text), resource)
+    if decision.intent in ("clarify", "refuse"):
+        return Result(decision.intent)
+    if decision.intent == "change" and not can_propose:
+        return Result("refuse")
+    if (decision.intent == "query" and (not resource or change)) or (
+        decision.intent == "change" and query
+    ):
+        return Result("clarify")
+    return Result(decision.intent, resource, revision)

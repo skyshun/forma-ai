@@ -1,6 +1,6 @@
 # M7 · Go 大模型网关与 AI 推理性能优化开发进度表
 
-编制日期 2026-12-25 ｜ 当前状态为待开发、未压测 ｜ 前置基础为 [M5 权限管理](./m5-user-permissions.md) 和 [M6 会话管理](./m6-copilot-sessions.md)
+编制日期 2026-12-25 ｜ [Python A 组基线](../examples/demos/m7-baseline/)、[M7-01 G01 全链路追踪](../examples/demos/m7-baseline/m7-01-g01-report.md)、[M7-03 B 组优化对照](../examples/demos/m7-baseline/m7-03-b-report.md)、[M7-04 独立开关评估](../examples/demos/m7-baseline/m7-04-report.md)与 [M7-05 推理契约冻结](../examples/demos/m7-baseline/m7-05-contract-spec.md)已归档，P0 已全部完成（4/4），P1 已完成 2/6 ｜ 前置基础为 [M5 权限管理](./m5-user-permissions.md) 和 [M6 会话管理](./m6-copilot-sessions.md)
 
 > **目标是缩短用户等待时间，提高多人同时使用时的稳定吞吐量，并让模型密钥留在 Go Core。** 先测现有 Python，再比较优化后的 Python 和 Go 网关。只有通过正确性、安全与性能验收的路径才可切换。当前没有任何实测提速结论。
 
@@ -8,11 +8,11 @@
 
 | 阶段 | 进度 | 交付结果 |
 |---|---|---|
-| P0 · 建立基线与优化现有链路 | 0/4 | M7-01 至 M7-04。定位排队、连接、模型推理、重复调用和页面等待各自的耗时，交付可复现的 Python 对照组 |
-| P1 · Go 网关与切换决策 | 0/6 | M7-05 至 M7-10。完成协议兼容、密钥隔离、限流、取消、三组对照和上线或暂缓决定 |
+| P0 · 建立基线与优化现有链路 | 4/4 | M7-01（三端细分计时、G01 7 场景对账与 0 泄露）、M7-02（A 组基线）、M7-03（B 组异步分片连接池与 gRPC 复用，50 并发 P95 -48.9% / 吞吐 +52.2%）与 M7-04（独立开关 `AI_ROUTE_FASTPATH` / `AI_STREAM_TEXT`、G04 省 50% 调用与 G05 流式首段 -55.5% 及停止生成）均已完成；下一步进入 P1 · M7-05 |
+| P1 · Go 网关与切换决策 | 2/6 | M7-05（内部推理契约与 G06 边界）与 M7-06（Go 共享 HTTP Transport、短事务内部解密、连接测试及 Chat Completions / Responses 双协议兼容）已完成；下一步 M7-07 至 M7-10（并发限流/退避/熔断/取消、适配接入、三组对照和上线或暂缓决定） |
 | P2 · 多模型调度 | 0/2 | M7-11 至 M7-12。按任务评估模型分工、受控分流和独立部署收益 |
 
-**第一项执行 M7-01。** 在隔离环境固定当前提交、容器资源和模型响应样本。先跑一次单用户的澄清、统计查询、业务变更与连接测试，按请求 ID 还原各阶段、外部调用次数和等待时间。保存未经优化的原始报告后再改请求链路。
+**P0 阶段已全部收官，P1 已完成 M7-05 与 M7-06，下一步进入 M7-07（Go 有界并发、等待队列、RPM/TPM 限流、截止时间、取消、退避重试、熔断与用量统计）。** M7-06 已在 `internal/modelgateway` 实现共享无 Cookie/禁重定向/抗 DNS 重绑定 HTTP Transport、`models.ResolveForGateway` 短事务内部解密、`ProbeModel` 固定探测（0 重试 + 审计）以及 Chat Completions / Responses 双协议与 SSE 兼容解析，并接入 `cmd/server`。后续 Go 网关（C 组）将以 B 组（`b-20261226`）为主要对照基线。
 
 ### 当前实现与验证假设
 
@@ -57,17 +57,17 @@ Web → Node.js BFF → Python AI 编排 → 内部 gRPC → Go Core 模型网�
 
 | 状态 | 编号 / 前置 | 责任与交付 | 完成标准 |
 |---|---|---|---|
-| [ ] | M7-01 / M6 | BFF、Python、Go。串联轮次、阶段、模型请求和实际 HTTP 尝试。区分排队、建连、首字、生成、校验和渲染 | G01。可还原一轮调用，正常、失败及取消均可对账。冻结测试数据与默认阈值 |
-| [ ] | M7-02 / 01 | 测试。建立固定模型桩、隔离数据、并发驱动器和原始报告。测量 Python 现状 A | G02。保存 1、10、50、100 并发基线和冷启动数据，报告可复跑 |
-| [ ] | M7-03 / 02 | Python。进程内复用 HTTP 客户端和连接池，按请求传入凭据，限制并发和等待。评估线程池、异步客户端、进程数及 gRPC 通道复用 | G03。先单独测连接复用，再逐项试验，保留最优合格配置为 B。退出可释放资源，无跨账号或配置串用 |
-| [ ] | M7-04 / 02 | Python、BFF、Web。针对明确且安全的意图减少模型往返，评估原生流式响应和停止生成。独立开关控制两类优化 | G04、G05。分别报告模型调用次数和用户可见等待时间。不能改变审批、授权、澄清和拒绝语义 |
+| [x] | M7-01 / M6 | BFF、Python、Go。串联轮次、阶段、模型请求和实际 HTTP 尝试。区分排队、建连、首字、生成、校验和渲染 | G01 已全量验收。三端 `m7_trace` 串联正常、修复、失败、取消及连接测试，9 类敏感项 0 泄露；冻结数据与默认阈值见 [m7-01-frozen-spec.json](../examples/demos/m7-baseline/m7-01-frozen-spec.json)，对账报告见 [m7-01-g01-report.md](../examples/demos/m7-baseline/m7-01-g01-report.md)（配合 [单用户浏览器渲染基线](../examples/demos/m7-baseline/e2e/)） |
+| [x] | M7-02 / 01 | 测试。建立固定模型桩、隔离数据、并发驱动器和原始报告。测量 Python 现状 A | G02 的 A 组已实测，包含冷请求及四档三轮稳态。见 [A 组实测与复测步骤](../examples/demos/m7-baseline/)。B/C 组由 M7-09 补齐 |
+| [x] | M7-03 / 02 | Python。进程内复用 HTTP 客户端和连接池，按请求传入凭据，限制并发和等待。评估线程池、异步客户端、进程数及 gRPC 通道复用 | G03 已全量验收。按 B1→B2→B3a/b/c/d 逐项实测并保留最优配置 B3c 为正式 B 组（[M7-03 对照报告](../examples/demos/m7-baseline/m7-03-b-report.md)、[`b-20261226`](../examples/demos/m7-baseline/b-20261226/complete.json)）：50 并发 P95 `531.8 ms`（-48.91%）、`96.33 rps`（+52.21%）；100 并发 P95 `582.8 ms`（-69.69%）、`184.33 rps`（+191.50%）；稳态 100% 连接复用、优雅退出释放资源、无跨账号/配置串用 |
+| [x] | M7-04 / 02 | Python、BFF、Web。针对明确且安全的意图减少模型往返，评估原生流式响应和停止生成。独立开关控制两类优化 | G04、G05 已全量验收（[M7-04 评估报告](../examples/demos/m7-baseline/m7-04-report.md)、[原始 JSON](../examples/demos/m7-baseline/m7-04-report.json)）。`AI_ROUTE_FASTPATH` 与 `AI_STREAM_TEXT` 默认均为 `0` 且相互独立；开启路由快速路径后明确查询/变更由 2 次模型调用降至 1 次（-50%，省 416.5–439.0 ms），30/30 冻结路由回归一致且含糊指代/M5 保护/模型故障语义不变；开启纯文本流式后澄清首个有效 SSE（`text_delta`，不含 `status`）由 `634.8 ms` 降至 `282.8 ms`（-55.5%），结构化 `query`/`change` 发出 0 条 `text_delta`，首段前/首段后停止生成与重连幂等均通过 |
 
 ### P1 · Go 模型网关试点
 
 | 状态 | 编号 / 前置 | 责任与交付 | 完成标准 |
 |---|---|---|---|
-| [ ] | M7-05 / 01 | Go、契约。冻结内部推理 RPC、分段响应、错误映射、配置版本、使用量、取消和兼容策略 | G06。生成 Go、Python、TS 契约并通过一致性检查。新契约不返回 API Key |
-| [ ] | M7-06 / 05 | Go。实现共享 HTTP Transport、配置解析、密钥使用、模型连接测试及 Chat Completions、Responses 两种协议 | G03、G06、G07。现有 OpenAI、Gemini 兼容地址及自定义接口样本均通过 |
+| [x] | M7-05 / 01 | Go、契约。冻结内部推理 RPC、分段响应、错误映射、配置版本、使用量、取消和兼容策略 | G06 契约与权限边界已验收（[契约冻结规范](../examples/demos/m7-baseline/m7-05-contract-spec.md)）。`core.proto` 新增 `ModelGatewayService`（`Complete`/`StreamComplete`/`ProbeModel`），已生成 Go/Python/TS 三端契约并通过 `buf lint` 与 `check:contracts`（0 漂移）；反射/描述符单测确认新契约 0 个 API Key/凭据字段；Go `internal/gateway`、`internal/models` 与独立 `internal/modelgateway` 落地委托范围校验、单调流序号与唯一终态、`UNKNOWN` 用量口径、独立 `ai_gateway` 密钥隔离及 `CORE_DISABLE_LEGACY_MODEL_RESOLVE=1` 旧接口撤销 |
+| [x] | M7-06 / 05 | Go。实现共享 HTTP Transport、配置解析、密钥使用、模型连接测试及 Chat Completions、Responses 两种协议 | G03、G06、G07 已通过单元测试与本地回环集成验证（`internal/modelgateway/policy_transport.go`、`protocols.go`、`runtime.go`、`runtime_test.go` 及 `internal/models/server.go`）。覆盖 OpenAI（`max_completion_tokens`）、Gemini 兼容与自定义直连地址、Chat Completions/Responses 双协议与兼容回退、JSON/SSE、推理块过滤、截断、`UNKNOWN` 用量、固定探测 0 重试 + 审计、同源连接复用与密钥轮换、0 Cookie 泄露、禁重定向与私有/回环/CGNAT/元数据地址拦截 |
 | [ ] | M7-07 / 06 | Go。实现有界并发、等待队列、RPM/TPM、截止时间、取消、退避、熔断和用量统计 | G08、G09。模拟慢响应、429、5xx、断流、耗尽配额和恢复。模型饱和时普通 CRUD 可用 |
 | [ ] | M7-08 / 04、07 | Python、BFF。接入 Go 适配器，覆盖连接测试、路由、查询、生成与修复，打通取消和受控流式反馈 | G04 至 G10。切换无需改变业务 Prompt、历史归属、查询计划约束或审批方式 |
 | [ ] | M7-09 / 03、08 | 测试。完成 A/B/C 对照、稳定性与回退演练，输出分阶段耗时和资源成本 | G02、G10、G11。对照数据齐全，给出 Go 上线或暂缓的可复核结论 |
@@ -175,7 +175,7 @@ pnpm run test:permissions
 pnpm run test:copilot-sessions
 ```
 
-**计划新增，当前不可直接执行**　M7-02 增加 `pnpm run bench:model-gateway` 生成原始数据和对照报告。M7-09 增加 `pnpm run test:model-gateway`，将固定响应、协议、权限和故障回归接入 CI。完整压测在固定资源环境独立运行。已有 `eval:*` 使用真实模型，需另行控制额度。
+**A 组复测**　使用 [PowerShell 启动器](../scripts/m7-benchmark.ps1) 和 [复核脚本](../scripts/m7-report.py)，完整命令和指标口径见 [Python 基线](../examples/demos/m7-baseline/)。完整压测在固定资源环境独立运行。计划中的 `pnpm run bench:model-gateway` 封装和 M7-09 的 `pnpm run test:model-gateway` CI 回归入口尚未实现。已有 `eval:*` 使用真实模型，需另行控制额度。
 
 ### 发布与回退清单
 
@@ -192,3 +192,10 @@ pnpm run test:copilot-sessions
 | 日期 | 任务 / 用例 | 提交、环境与命令 | 结果与证据 | 下一步 |
 |---|---|---|---|---|
 | 2026-12-25 | M7 规划建立 | 文档阶段 | 尚未实施、未压测、未调用付费模型 | M7-01 建立分阶段计时和固定样本 |
+| 2026-12-25 | M7-01 / G01 部分 | `91d3c74`，`node scripts/m7-e2e.mjs --local-images` | [单用户正常流程](../examples/demos/m7-baseline/e2e/)完成。澄清、统计和提案分别发起 1、2、2 次模型请求，连接测试 1 次 | 待测失败、取消和独立分段计时 |
+| 2026-12-25 | M7-02 / G02 A 组 | `91d3c74`，4 CPU、2 GiB，`scripts/m7-benchmark.ps1 -Mode matrix -Name a-20261225` | [报告与原始数据](../examples/demos/m7-baseline/)。79,844 次稳态请求全部成功。50 并发 P95 为 1040.9 ms，100 并发为 1923.0 ms | 保留 A 组，后续用新目录单独测连接池与入口等待 |
+| 2026-12-25 | M7-01 / G01 完成 | 基线 `91d3c74` + M7-01 三端埋点，Windows、Node 22.23.5、pnpm 10.17.0、Go 1.24.5、Python 3.12。执行 `pnpm run check:contracts`、`build`、`typecheck`、`test`、Go `go vet`/`go test -count=1 ./...`、Python `ruff` 与 `pytest` 及 `node scripts/m7-g01-trace.mjs` | 通过。三端落地脱敏 `m7_trace`（Go `core_rpc`/`core_model_resolve`/`core_model_test_report`、Python `M7TimingMiddleware` + `TracingTransport` 拆分排队/DNS/TCP/TLS/TTFB/首块/上游/解析/校验且未知用量标 `unknown`、BFF `bff_stage`/`bff_turn`/`bff_model_test` 排除初始 `status` 计 `first_meaningful_sse_ms`）。全量回归通过：契约 0 漂移、BFF 25/25、Web 41/41、Go 16/16、Python 230/230（Ruff 0 错误）。G01 隔离全栈 7 场景（`model_test`、`clarify`、`query`、`query_repair`、`change_repair`、`error_upstream`、`cancelled`）全部按 `request_id` 还原对账，9 类敏感项扫描 0 泄露；冻结规范见 [m7-01-frozen-spec.json](../examples/demos/m7-baseline/m7-01-frozen-spec.json)，对账报告见 [m7-01-g01-report.md](../examples/demos/m7-baseline/m7-01-g01-report.md)。未执行 `eval:*` 付费模型调用 | 进入 M7-03（独立验证 Python 连接池复用与并发调优，构建 B 组对照） |
+| 2026-12-26 | M7-03 / G03（B 组定型） | 基线 `91d3c74` + M7-01/M7-03 改动，同构镜像 `f39163105f57`（4 vCPU / 2 GiB）。依次运行冒烟对照 `b1-conn-reuse`、`b2-grpc-reuse`、`b3a-threadpool-128`、`b3b-async-io`、`b3c-async-sharded` 与双进程对照；选定 B3c 运行 `scripts/m7-benchmark.ps1 -Mode matrix -Image $aImage -Name b-20261226` 与 `scripts/m7-report.py`；运行 Python `ruff`/`pytest`（含 `test_m7_pool_g03.py`）、`node scripts/m7-g01-trace.mjs` 与全仓构建测试 | 通过（[M7-03 对照报告](../examples/demos/m7-baseline/m7-03-b-report.md)、[`b-20261226/complete.json`](../examples/demos/m7-baseline/b-20261226/complete.json) `source_verified: true`）。共校验 190,622 次请求、0 失败；每轮均 1 次模型调用、稳态新建连接均为 0（100% 复用）。1/10/50/100 并发稳态中位数 P95 分别为 `512.3 / 524.8 / 531.8 / 582.8 ms`（较 A 降 `-3.92% / -7.15% / -48.91% / -69.69%`），成功轮/s 分别为 `1.96 / 19.32 / 96.33 / 184.33`（较 A 增 `+3.65% / +5.06% / +52.21% / +191.50%`），CPU 核 `0.013 / 0.087 / 0.406 / 0.736`（50 并发省 7×），RSS 峰值 `107.7 / 104.3 / 105.6 / 108.1 MiB`（省 4.3×）。G03 单测验证同源切换模型/密钥、`_NullCookieJar` 防 Cookie 跨账号泄露、未授权目标拦截、有界并发拒绝及优雅退出释放资源；B3c 全栈 G01 7/7 通过且 `connect_ms=0`、0 泄露；Python Ruff 0 错误、232/232 通过。普通 CRUD 伴随压力对比留待 M7-09，未运行 `eval:*` 付费模型调用 | 进入 M7-04（受控本地路由优化与流式体验）或 M7-05（Go 网关契约冻结） |
+| 2026-12-26 | M7-04 / G04 & G05 | 基线 `91d3c74` + M7-04（Python `router.py`/`streaming.py`/`gateway.py`/`sessions.py`/`telemetry.py`、BFF `app.ts`/`copilot.ts`、Web `sse.ts`/`CopilotPanel.tsx`）。执行 `node scripts/m7-04-eval.mjs`（隔离 Docker Postgres/Redis + 原生 Go Core/Python/BFF + 120ms 首块 / 280ms 尾块 SSE 桩）、`pnpm run check:contracts`、`pnpm run build`、`pnpm run typecheck`、`pnpm test`、Go `go vet`/`go test -count=1 ./...`、Python `ruff` 与 `pytest -q` | 通过（[M7-04 评估报告](../examples/demos/m7-baseline/m7-04-report.md)、[原始数据](../examples/demos/m7-baseline/m7-04-report.json)）。四组独立开关组合（`off_off` / `fastpath_only` / `stream_only` / `both_on`）全部通过：① `AI_ROUTE_FASTPATH=1` 使明确单资源 `query`/`change` 模型调用由 2 次降至 1 次（-50%，端到端分别减少 `439.0 ms` / `416.5 ms`），30/30 冻结路由回归一致，含糊指代（1 次调用）、M5 超管保护（0 次调用拒绝）与模型故障（不切回 `rules`）语义完全不变；② `AI_STREAM_TEXT=1` 使纯文本 `clarify` 首个有效 SSE（`text_delta`，不含 `status`）由 `634.8 ms` 提前至 `282.8 ms`（-55.5%），`query`/`change` 结构化 JSON 发出 0 条 `text_delta`，首段前/首段后取消即时中止上游并落入唯一 `cancelled` 终态，同 `Idempotency-Key` 重连 0 重复调用；③ 全仓回归全绿：契约 0 漂移、BFF 27/27、Web 44/44（含 `CopilotPanel` 首段前后停止生成修复与单测）、Go 16/16、Python Ruff 0 错误 / 237/237。未运行 `eval:*` 付费模型调用 | 进入 P1 · M7-05（Go 大模型网关内部推理契约冻结） |
+| 2026-12-26 | M7-05 / G06（契约冻结） | 基线 `91d3c74` + M7-05（`contracts/proto/forma/v1/core.proto`、三端生成代码、`services/core-engine/internal/modelgateway`、`internal/gateway`、`internal/models`、`internal/platform`、`cmd/server`）。执行 `pnpm run gen:contracts`、`pnpm run check:contracts`、`pnpm run build`、`pnpm run typecheck`、`pnpm test`、Go `go vet -mod=readonly ./...` / `go test -mod=readonly -count=1 ./...`、Python `ruff` 与 `pytest -q` | 通过（[契约冻结规范](../examples/demos/m7-baseline/m7-05-contract-spec.md)）。`ModelGatewayService`（`Complete`/`StreamComplete`/`ProbeModel`）通过 `buf lint`（STANDARD）与三端契约一致性检查（0 漂移）；Go/Python/TS 三端反射与描述符单测均验证新契约 0 个 API Key/凭据字段；G06 单测覆盖错误委托范围、过期/跨受众令牌、普通用户指定模型、`model_test` 禁止提交业务 Prompt、管理员聊天不取得 M5 管理写权限、独立服务身份 `ai_gateway` 永久禁止 `ResolveModel` 以及 `CORE_DISABLE_LEGACY_MODEL_RESOLVE=1` 双层撤销旧凭据接口；契约单测验证流式 `seq` 单调递增、唯一终态、JSON 模式 0 `text_delta`、`MODEL_USAGE_STATUS_UNKNOWN` 不按零计费与多维最小截止时间。全仓回归全绿：契约 0 漂移、BFF 28/28、Web 44/44、Go 17/17、Python Ruff 0 错误 / 239/239。未运行 `eval:*` 付费模型调用 | 进入 M7-06（Go 共享 HTTP Transport、内部解密、连接测试与双协议兼容） |
+| 2026-12-26 | M7-06 / G03, G06, G07 | 基线 `91d3c74` + M7-06（`services/core-engine/internal/models/server.go`、`internal/modelgateway/{policy_transport,protocols,runtime,runtime_test}.go`、`cmd/server/main.go`）。执行 `go vet -mod=readonly ./...`、`go build -mod=readonly ./...`、`go test -mod=readonly -count=1 ./...` | 通过（Go 17/17 包全绿）。① **G03**：本地回环验证同源切换模型/API Key 复用同一 TCP 连接（`reused_conn=true`、`connect_ms=0`）、每次附带最新 `Authorization` 头且响应结束后 `clear(key)` 清零、0 Cookie 跨请求泄露、清空默认项立即返回 `FailedPrecondition`；② **G07**：覆盖 OpenAI（优先 `max_completion_tokens`）、Gemini 兼容与直连 `/chat/completions`（`max_tokens`→`max_completion_tokens` 兼容回退）、`/responses` 主格式→精简输入回退、普通 JSON 与 SSE 流解析、隐藏 `reasoning` / `reasoning_content` 严格剔除、空内容与纯推理响应拦截、截断映射 `LENGTH`、缺省用量标 `UNKNOWN`、`ProbeModel` 固定探测严格 1 次尝试（0 重试）+ 审计写入与错误脱敏；③ **出站安全**：禁止 3xx 重定向（0 请求落到重定向目标）、禁用未授权代理、动态公网目标在 `DialContext` 逐 IP 核验（拦截私网/回环/元数据/CGNAT 与裸 RFC2544 IP 字面量）、无 `CORE_MODEL_KEY` 时返回 `ErrVaultUnavailable` 不影响普通 CRUD。本步仅改 Go 端，未重跑未变动的 JS/Python/付费模型 `eval:*` | 进入 M7-07（Go 有界并发、队列、RPM/TPM 限流、退避、熔断与用量统计） |

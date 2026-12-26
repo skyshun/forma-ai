@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 import grpc
@@ -13,6 +14,7 @@ import grpc
 from app.agents.context import build_resource_detail, sanitize_history, scrub_text
 from app.agents.gateway import ModelGateway, Unavailable, unwrap_json_fence
 from app.contracts import ResourceSchemas
+from app.telemetry import current_stage
 from app.text2sql.cards import build_answer
 from app.text2sql.plan import PlanError, parse_plan
 from forma.v1 import core_pb2 as pb
@@ -129,12 +131,19 @@ def answer_query(
                 continue
             if exc.category != "invalid_response":
                 raise
+            stage = current_stage()
+            if stage is not None:
+                stage.repair_attempts += 1
             failures.append("structure")
             context["repair"] = "输出完整、无额外内容的纯 JSON 查询计划对象。"
             continue
 
+        val_started = time.perf_counter()
         clarify_candidate = _extract_clarify(raw)
         if clarify_candidate is not None:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
             failures.append("ambiguous")
             clarify_msg = clarify_candidate or None
             break
@@ -142,6 +151,10 @@ def answer_query(
         try:
             plan = parse_plan(raw, snapshot)
         except PlanError as exc:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+                stage.repair_attempts += 1
             failures.append(exc.stage)
             context["repair"] = exc.hint
             logger.warning(
@@ -151,6 +164,9 @@ def answer_query(
                 exc.stage,
             )
             continue
+        stage = current_stage()
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - val_started)
 
         if time.monotonic() >= deadline:
             raise Unavailable("deadline")
@@ -161,12 +177,120 @@ def answer_query(
             # Semantic rejection from Core is repairable within budget.
             # Permission, auth, stale context, and timeout errors terminate immediately.
             if exc.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                if stage is not None:
+                    stage.repair_attempts += 1
                 failures.append("semantic")
                 context["repair"] = _core_hint(exc.details())
                 continue
             raise
 
-        return build_answer(plan, snapshot, reply, attempts=attempt, failures=failures)
+        card_started = time.perf_counter()
+        answer = build_answer(plan, snapshot, reply, attempts=attempt, failures=failures)
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - card_started)
+        return answer
+
+    return {
+        "intent": "clarify",
+        "resource": snapshot.resource,
+        "revision": snapshot.revision,
+        "attempts": attempt,
+        "failures": failures,
+        "message": clarify_msg or "请明确要查询或统计的字段、筛选条件及统计口径后再试。",
+    }
+
+
+async def aanswer_query(
+    gateway: ModelGateway,
+    question: str,
+    snapshot: ResourceSchemas,
+    execute: Callable[[dict], Awaitable[pb.ExecuteReadQueryResponse]],
+    deadline: float,
+    *,
+    history: Sequence[dict[str, Any]] | None = None,
+    context_summary: str = "",
+) -> dict:
+    context = _schema_context(question, snapshot, history, context_summary)
+    failures: list[str] = []
+    retries = 0
+    attempt = 0
+    clarify_msg: str | None = None
+
+    for attempt in range(1, MAX_CALLS + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise Unavailable("deadline")
+        try:
+            raw = await gateway.acomplete(
+                PROMPT,
+                json.dumps(context, ensure_ascii=False),
+                generation_timeout=remaining,
+            )
+        except Unavailable as exc:
+            logger.warning(
+                "chatbi_gateway_error attempt=%s resource=%s category=%s retryable=%s",
+                attempt,
+                snapshot.resource,
+                exc.category,
+                exc.retryable,
+            )
+            if exc.retryable and retries < gateway.retries and attempt < MAX_CALLS:
+                retries += 1
+                failures.append("transport")
+                await asyncio.sleep(min(0.5 * 2 ** (retries - 1), remaining))
+                continue
+            if exc.category != "invalid_response":
+                raise
+            stage = current_stage()
+            if stage is not None:
+                stage.repair_attempts += 1
+            failures.append("structure")
+            context["repair"] = "输出完整、无额外内容的纯 JSON 查询计划对象。"
+            continue
+
+        val_started = time.perf_counter()
+        clarify_candidate = _extract_clarify(raw)
+        if clarify_candidate is not None:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+            failures.append("ambiguous")
+            clarify_msg = clarify_candidate or None
+            break
+
+        try:
+            plan = parse_plan(raw, snapshot)
+        except PlanError as exc:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+                stage.repair_attempts += 1
+            failures.append(exc.stage)
+            context["repair"] = exc.hint
+            continue
+        stage = current_stage()
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - val_started)
+
+        if time.monotonic() >= deadline:
+            raise Unavailable("deadline")
+
+        try:
+            reply = await execute(plan)
+        except grpc.RpcError as exc:
+            if exc.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                if stage is not None:
+                    stage.repair_attempts += 1
+                failures.append("semantic")
+                context["repair"] = _core_hint(exc.details())
+                continue
+            raise
+
+        card_started = time.perf_counter()
+        answer = build_answer(plan, snapshot, reply, attempts=attempt, failures=failures)
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - card_started)
+        return answer
 
     return {
         "intent": "clarify",

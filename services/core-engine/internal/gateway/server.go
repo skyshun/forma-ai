@@ -54,11 +54,23 @@ type authStream struct {
 
 func (s authStream) Context() context.Context { return s.ctx }
 
+func roundMs(d time.Duration) float64 {
+	return float64(d.Microseconds()) / 1000.0
+}
+
+func rpcTimeout(fullMethod string) time.Duration {
+	if strings.HasPrefix(fullMethod, "/forma.v1.ModelGatewayService/") {
+		return 180 * time.Second
+	}
+	return 30 * time.Second
+}
+
 func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, next grpc.StreamHandler) error {
 	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
 		return next(srv, ss)
 	}
-	ctx, cancel := context.WithTimeout(ss.Context(), 30*time.Second)
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(ss.Context(), rpcTimeout(info.FullMethod))
 	defer cancel()
 	md, _ := metadata.FromIncomingContext(ctx)
 	service := single(md, "x-forma-service")
@@ -67,6 +79,19 @@ func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerIn
 		id = rand.Text()
 	}
 	_ = ss.SetHeader(metadata.Pairs("x-request-id", id))
+	logRPC := func(caller, resource, result string) {
+		slog.Info("m7_trace",
+			"event", "core_rpc",
+			"service", "core",
+			"request_id", id,
+			"caller_service", caller,
+			"method", info.FullMethod,
+			"resource", resource,
+			"grpc_code", result,
+			"stream", true,
+			"elapsed_ms", roundMs(time.Since(started)),
+		)
+	}
 	if !s.cfg.authenticatedService(service, single(md, "x-forma-service-key")) {
 		slog.Warn("service authentication rejected", "method", info.FullMethod, "request_id", id)
 		if s.db != nil {
@@ -75,11 +100,13 @@ func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerIn
 				slog.Error("service rejection audit unavailable", "request_id", id)
 			}
 		}
+		logRPC("unknown", "core", codes.Unauthenticated.String())
 		return unauthenticated
 	}
 	e := event{actor: "anonymous", service: service, action: info.FullMethod, resource: "core", requestID: id}
 	raw, ok := strings.CutPrefix(single(md, "authorization"), "Bearer ")
 	if !ok {
+		logRPC(service, e.resource, codes.Unauthenticated.String())
 		if e.failure(ctx, s.db, "Unauthenticated") != nil {
 			return unavailable
 		}
@@ -87,7 +114,9 @@ func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerIn
 	}
 	p, err := s.principal(ctx, service, raw)
 	if err != nil {
-		if e.failure(ctx, s.db, status.Code(err).String()) != nil {
+		code := status.Code(err).String()
+		logRPC(service, e.resource, code)
+		if e.failure(ctx, s.db, code) != nil {
 			return unavailable
 		}
 		return err
@@ -101,6 +130,7 @@ func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerIn
 	ctx = context.WithValue(ctx, principalKey{}, p)
 	err = next(srv, authStream{ss, ctx})
 	result := status.Code(err).String()
+	logRPC(service, e.resource, result)
 	if err != nil {
 		if e.failure(ctx, s.db, result) != nil {
 			return unavailable
@@ -117,7 +147,8 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 	if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
 		return next(ctx, req)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout(info.FullMethod))
 	defer cancel()
 	md, _ := metadata.FromIncomingContext(ctx)
 	service := single(md, "x-forma-service")
@@ -126,6 +157,19 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 		id = rand.Text()
 	}
 	_ = grpc.SetHeader(ctx, metadata.Pairs("x-request-id", id))
+	logRPC := func(caller, resource, result string) {
+		slog.Info("m7_trace",
+			"event", "core_rpc",
+			"service", "core",
+			"request_id", id,
+			"caller_service", caller,
+			"method", info.FullMethod,
+			"resource", resource,
+			"grpc_code", result,
+			"stream", false,
+			"elapsed_ms", roundMs(time.Since(started)),
+		)
+	}
 	if !s.cfg.authenticatedService(service, single(md, "x-forma-service-key")) {
 		slog.Warn("service authentication rejected", "method", info.FullMethod, "request_id", id)
 		if s.db != nil {
@@ -134,6 +178,7 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 				slog.Error("service rejection audit unavailable", "request_id", id)
 			}
 		}
+		logRPC("unknown", "core", codes.Unauthenticated.String())
 		return nil, unauthenticated
 	}
 	e := event{actor: "anonymous", service: service, action: info.FullMethod, resource: "core", requestID: id}
@@ -154,6 +199,7 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 	if r, ok := resp.(*pb.CheckPermissionResponse); ok && r != nil && !r.Allowed {
 		result = "PermissionDenied"
 	}
+	logRPC(service, e.resource, result)
 	if err != nil {
 		if e.failure(ctx, s.db, result) != nil {
 			return nil, unavailable
@@ -257,7 +303,7 @@ func (s *Server) CheckPermission(ctx context.Context, r *pb.CheckPermissionReque
 
 func (s *Server) IssueDelegation(ctx context.Context, r *pb.IssueDelegationRequest) (*pb.IssueDelegationResponse, error) {
 	p, ok := FromContext(ctx)
-	if !ok || !p.authorize(r) || s.cfg.services[ai] == "" {
+	if !ok || !p.authorize(r) || !s.cfg.hasAIService() {
 		return nil, denied
 	}
 	expiry := time.Now().UTC().Add(time.Minute).Truncate(time.Second)

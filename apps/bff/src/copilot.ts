@@ -18,6 +18,7 @@ import {
   type CopilotTurn as ProtoCopilotTurn,
 } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, invalid, parse } from './http.js';
+import { emitBffTrace, roundMs } from './telemetry.js';
 
 const sessionIdSchema = z.string().uuid();
 const turnKeySchema = z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/);
@@ -149,7 +150,7 @@ export type CopilotSessionSummary = {
 };
 
 type SseEvent = {
-  event: 'meta' | 'status' | 'session' | 'thread' | 'text' | 'answer' | 'proposal' | 'error' | 'done';
+  event: 'meta' | 'status' | 'session' | 'thread' | 'text_delta' | 'text' | 'answer' | 'proposal' | 'error' | 'done';
   data: unknown;
 };
 
@@ -347,7 +348,136 @@ function mapStreamError(err: unknown): { code: string; message: string; retryabl
   return { code: 'AI_UNAVAILABLE', message: '请求未完成，请稍后查询结果或重试', retryable: true };
 }
 
-export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number) {
+const aiRouteDeltaSchema = z.object({
+  seq: z.number().int().min(1),
+  delta: z.string(),
+});
+
+function mapAiHttpStatus(httpStatus: number): ApiError {
+  switch (httpStatus) {
+    case 401:
+      return new ApiError(401, 'UNAUTHENTICATED', '会话已失效，请重新登录');
+    case 403:
+      return new ApiError(403, 'PERMISSION_DENIED', '没有执行该请求的权限');
+    case 404:
+      return new ApiError(404, 'NOT_FOUND', '会话或目标资源不存在');
+    case 409:
+      return new ApiError(409, 'ABORTED', '会话或资源版本已变化，请刷新后再试');
+    case 422:
+    case 400:
+      return new ApiError(422, 'INVALID_ARGUMENT', '输入参数不符合要求');
+    case 504:
+      return new ApiError(504, 'DEADLINE_EXCEEDED', '请求超时，请稍后查询结果', '', true);
+    default:
+      return new ApiError(503, 'AI_UNAVAILABLE', 'AI 不可用，请检查模型配置或稍后重试', '', true);
+  }
+}
+
+async function callAiRouteStream(
+  aiUrl: string,
+  path: string,
+  token: string,
+  requestId: string,
+  signal: AbortSignal,
+  payload: unknown,
+  onDelta: (item: { seq: number; delta: string }) => void,
+): Promise<z.infer<typeof aiRouteSchema>> {
+  let response: Response;
+  try {
+    response = await fetch(new URL(path, aiUrl), {
+      method: 'POST',
+      redirect: 'error',
+      signal,
+      headers: {
+        authorization: 'Bearer ' + token,
+        'x-request-id': requestId,
+        'content-type': 'application/json',
+        accept: 'text/event-stream',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new ApiError(503, 'AI_UNAVAILABLE', 'AI 服务暂不可用，请稍后重试', '', true);
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw mapAiHttpStatus(response.status);
+  }
+  if (!response.body) {
+    throw new ApiError(502, 'INVALID_AI_RESPONSE', 'AI 返回了无效的结果');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let result: z.infer<typeof aiRouteSchema> | null = null;
+  let streamErr: ApiError | null = null;
+
+  const handleBlock = (block: string) => {
+    let eventName = '';
+    const dataLines: string[] = [];
+    for (const rawLine of block.split(/\r?\n/)) {
+      if (!rawLine || rawLine.startsWith(':')) continue;
+      const idx = rawLine.indexOf(':');
+      const field = idx === -1 ? rawLine : rawLine.slice(0, idx);
+      let value = idx === -1 ? '' : rawLine.slice(idx + 1);
+      if (value.startsWith(' ')) value = value.slice(1);
+      if (field === 'event') eventName = value;
+      else if (field === 'data') dataLines.push(value);
+    }
+    if (!eventName || !dataLines.length) return;
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(dataLines.join('\n'));
+    } catch {
+      return;
+    }
+    if (eventName === 'text_delta') {
+      const p = aiRouteDeltaSchema.safeParse(parsedJson);
+      if (p.success) onDelta(p.data);
+    } else if (eventName === 'result') {
+      const p = aiRouteSchema.safeParse(parsedJson);
+      if (p.success) result = p.data;
+    } else if (eventName === 'error') {
+      const statusVal =
+        typeof parsedJson === 'object' && parsedJson !== null && 'status' in parsedJson
+          ? Number((parsedJson as { status?: unknown }).status)
+          : 503;
+      streamErr = mapAiHttpStatus(Number.isFinite(statusVal) ? statusVal : 503);
+    }
+  };
+
+  const onAbort = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal.addEventListener('abort', onAbort, { once: true });
+  try {
+    while (true) {
+      if (signal.aborted) break;
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() ?? '';
+      for (const part of parts) {
+        if (part.trim()) handleBlock(part);
+      }
+    }
+    if (signal.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+    buffer += decoder.decode();
+    if (buffer.trim()) handleBlock(buffer);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+    reader.releaseLock();
+  }
+
+  if (streamErr) throw streamErr;
+  if (!result) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'AI 返回了无效的结果');
+  return result;
+}
+
+export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number, streamText = false) {
   const turns = new Map<string, TurnRecord>();
   const sseTimeout = timeoutMs < 30_000 ? timeoutMs : 105_000;
 
@@ -777,6 +907,47 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
       c.set('deadline', Math.max(prevDeadline, Date.now() + sseTimeout));
       c.set('signal', pipelineSignal);
 
+      let turnIntent = '';
+      let turnResource = '';
+      let turnRevision = 0;
+      let turnOutcome: 'done' | 'cancelled' | 'timeout' | 'error' = 'error';
+      let turnErrorCode = '';
+      let contextMs: number | null = null;
+      let routeMs: number | null = null;
+      let executeStage: 'query' | 'generate' | '' = '';
+      let executeMs: number | null = null;
+      let proposalFetchMs: number | null = null;
+      let persistMs: number | null = null;
+      let firstMeaningfulSseMs: number | null = null;
+      let firstMeaningfulEvent: 'text_delta' | 'text' | 'answer' | 'proposal' | '' = '';
+      const turnStarted = performance.now();
+
+      const emitMeasured = (item: SseEvent) => {
+        if (
+          firstMeaningfulSseMs === null
+          && (item.event === 'text_delta' || item.event === 'text' || item.event === 'answer' || item.event === 'proposal')
+        ) {
+          firstMeaningfulSseMs = roundMs(performance.now() - turnStarted);
+          firstMeaningfulEvent = item.event;
+        }
+        emit(activeTurn, item);
+      };
+
+      const emitStage = (stage: string, startedPerf: number, outcome: string, errorCode = '') => {
+        const elapsed = roundMs(performance.now() - startedPerf);
+        emitBffTrace('bff_stage', {
+          request_id: requestId,
+          turn_key: rawKey,
+          session_id: sessionId,
+          thread_id: activeTurn.threadId ?? '',
+          stage,
+          elapsed_ms: elapsed,
+          outcome,
+          error_code: errorCode,
+        });
+        return elapsed;
+      };
+
       const persistCompletion = async (payload: {
         status: 'done' | 'cancelled' | 'error';
         intent?: string;
@@ -791,9 +962,10 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
         autoTitle?: string;
       }) => {
         if (!persistThread || !activeTurn.threadId) return;
+        const persistStarted = performance.now();
         try {
-          // Persist sanitized events (omit raw ChatBI data rows from persisted SSE log).
-          const safeEvents = activeTurn.events.filter((ev) => ev.event !== 'answer');
+          // Persist sanitized events (omit raw ChatBI data rows and transient text_delta chunks).
+          const safeEvents = activeTurn.events.filter((ev) => ev.event !== 'answer' && ev.event !== 'text_delta');
           const res = await call(c, copilotThreads.completeCopilotTurn, {
             threadId: activeTurn.threadId,
             turnKey: rawKey,
@@ -814,70 +986,103 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
           });
           if (res.thread) {
             activeTurn.thread = toThread(res.thread);
-            emit(activeTurn, { event: 'thread', data: activeTurn.thread });
+            emitMeasured({ event: 'thread', data: activeTurn.thread });
           }
+          persistMs = emitStage('persist', persistStarted, 'ok');
         } catch {
+          persistMs = emitStage('persist', persistStarted, 'error', 'PERSIST_FAILED');
           // Thread may have been deleted while generating; do not resurrect deleted content.
         }
       };
 
       void (async () => {
-        emit(activeTurn, {
-          event: 'meta',
-          data: { turnKey: rawKey, requestId, sessionId, ...(activeTurn.threadId ? { threadId: activeTurn.threadId } : {}) },
-        });
-        if (activeTurn.thread) {
-          emit(activeTurn, { event: 'thread', data: activeTurn.thread });
-        }
-
-        // M6-04 / M6-05 / M6-08: Rebuild conversation context + grounded summary strictly from Core.
-        let priorHistory: HistoryItem[] = [];
-        let contextSummary = '';
-        if (persistThread && activeTurn.threadId) {
-          try {
-            const ctxRes = await call(c, copilotThreads.getCopilotContext, {
-              threadId: activeTurn.threadId,
-              maxMessages: 12,
-            });
-            priorHistory = (ctxRes.messages ?? []).map((m) => ({
-              role: m.role === 'assistant' ? 'assistant' : 'user',
-              content: m.content,
-              intent: (m.intent as HistoryItem['intent']) || '',
-              resource: m.resource || '',
-            }));
-            contextSummary = (ctxRes.summaryText ?? '').trim();
-          } catch {
-            priorHistory = [];
-            contextSummary = '';
-          }
-        }
-
         try {
-          emit(activeTurn, { event: 'status', data: { step: 'routing', label: '正在结合系统全局信息与上下文理解意图…' } });
-          const routeToken = await issueScope(c, 'route');
-          const routed = await callAiJson(
-            aiUrl,
-            `/internal/ai/sessions/${sessionId}/route`,
-            routeToken,
-            requestId,
-            pipelineSignal,
-            aiRouteSchema,
-            {
-              question: input.question,
-              expected_seq: input.expectedSeq,
-              ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
-              ...(contextSummary ? { context_summary: contextSummary } : {}),
-            },
-          );
+          emitMeasured({
+            event: 'meta',
+            data: { turnKey: rawKey, requestId, sessionId, ...(activeTurn.threadId ? { threadId: activeTurn.threadId } : {}) },
+          });
+          if (activeTurn.thread) {
+            emitMeasured({ event: 'thread', data: activeTurn.thread });
+          }
+
+          // M6-04 / M6-05 / M6-08: Rebuild conversation context + grounded summary strictly from Core.
+          let priorHistory: HistoryItem[] = [];
+          let contextSummary = '';
+          if (persistThread && activeTurn.threadId) {
+            const ctxStarted = performance.now();
+            try {
+              const ctxRes = await call(c, copilotThreads.getCopilotContext, {
+                threadId: activeTurn.threadId,
+                maxMessages: 12,
+              });
+              priorHistory = (ctxRes.messages ?? []).map((m) => ({
+                role: m.role === 'assistant' ? 'assistant' : 'user',
+                content: m.content,
+                intent: (m.intent as HistoryItem['intent']) || '',
+                resource: m.resource || '',
+              }));
+              contextSummary = (ctxRes.summaryText ?? '').trim();
+              contextMs = emitStage('context', ctxStarted, 'ok');
+            } catch {
+              priorHistory = [];
+              contextSummary = '';
+              contextMs = emitStage('context', ctxStarted, 'error', 'CONTEXT_FAILED');
+            }
+          }
+
+          emitMeasured({ event: 'status', data: { step: 'routing', label: '正在结合系统全局信息与上下文理解意图…' } });
+          const routeStarted = performance.now();
+          let routed: z.infer<typeof aiRouteSchema>;
+          const routePayload = {
+            question: input.question,
+            expected_seq: input.expectedSeq,
+            ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+            ...(contextSummary ? { context_summary: contextSummary } : {}),
+          };
+          try {
+            const routeToken = await issueScope(c, 'route');
+            routed = streamText
+              ? await callAiRouteStream(
+                  aiUrl,
+                  `/internal/ai/sessions/${sessionId}/route/stream`,
+                  routeToken,
+                  requestId,
+                  pipelineSignal,
+                  routePayload,
+                  (delta) => emitMeasured({ event: 'text_delta', data: delta }),
+                )
+              : await callAiJson(
+                  aiUrl,
+                  `/internal/ai/sessions/${sessionId}/route`,
+                  routeToken,
+                  requestId,
+                  pipelineSignal,
+                  aiRouteSchema,
+                  routePayload,
+                );
+            routeMs = emitStage('route', routeStarted, 'ok');
+          } catch (routeErr) {
+            const code = activeTurn.controller.signal.aborted
+              ? 'CANCELLED'
+              : pipelineSignal.aborted
+                ? 'DEADLINE_EXCEEDED'
+                : mapStreamError(routeErr).code;
+            routeMs = emitStage('route', routeStarted, activeTurn.controller.signal.aborted ? 'cancelled' : 'error', code);
+            throw routeErr;
+          }
+          turnIntent = routed.intent;
+          turnResource = routed.resource;
+          turnRevision = routed.revision;
           activeTurn.session = toSession(routed.session);
-          emit(activeTurn, { event: 'session', data: activeTurn.session });
+          emitMeasured({ event: 'session', data: activeTurn.session });
 
           if (routed.intent === 'clarify' || routed.intent === 'refuse') {
-            emit(activeTurn, {
+            emitMeasured({
               event: 'text',
               data: { intent: routed.intent, message: routed.message, resource: routed.resource, revision: routed.revision },
             });
             activeTurn.status = 'done';
+            turnOutcome = 'done';
             await persistCompletion({
               status: 'done',
               intent: routed.intent,
@@ -887,35 +1092,51 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               sensitivityFlags: { resource: routed.resource, fields: [], containsSensitiveQuery: false },
               autoTitle: routed.intent === 'refuse' ? '' : input.question,
             });
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+            emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
           if (routed.intent === 'query') {
-            emit(activeTurn, { event: 'status', data: { step: 'querying', label: '正在执行受控只读统计…' } });
-            const queryToken = await issueScope(c, 'query');
-            const answered = await callAiJson(
-              aiUrl,
-              `/internal/ai/sessions/${sessionId}/query`,
-              queryToken,
-              requestId,
-              pipelineSignal,
-              aiQuerySchema,
-              {
-                question: input.question,
-                resource: routed.resource,
-                expected_revision: routed.revision,
-                expected_seq: activeTurn.session.lastSeq,
-                ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
-                ...(contextSummary ? { context_summary: contextSummary } : {}),
-              },
-            );
+            emitMeasured({ event: 'status', data: { step: 'querying', label: '正在执行受控只读统计…' } });
+            executeStage = 'query';
+            const queryStarted = performance.now();
+            let answered: z.infer<typeof aiQuerySchema>;
+            try {
+              const queryToken = await issueScope(c, 'query');
+              answered = await callAiJson(
+                aiUrl,
+                `/internal/ai/sessions/${sessionId}/query`,
+                queryToken,
+                requestId,
+                pipelineSignal,
+                aiQuerySchema,
+                {
+                  question: input.question,
+                  resource: routed.resource,
+                  expected_revision: routed.revision,
+                  expected_seq: activeTurn.session.lastSeq,
+                  ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+                  ...(contextSummary ? { context_summary: contextSummary } : {}),
+                },
+              );
+              executeMs = emitStage('query', queryStarted, 'ok');
+            } catch (queryErr) {
+              const code = activeTurn.controller.signal.aborted
+                ? 'CANCELLED'
+                : pipelineSignal.aborted
+                  ? 'DEADLINE_EXCEEDED'
+                  : mapStreamError(queryErr).code;
+              executeMs = emitStage('query', queryStarted, activeTurn.controller.signal.aborted ? 'cancelled' : 'error', code);
+              throw queryErr;
+            }
             if (answered.intent === 'clarify') {
-              emit(activeTurn, {
+              turnIntent = 'clarify';
+              emitMeasured({
                 event: 'text',
                 data: { intent: 'clarify', message: answered.message, resource: answered.resource, revision: answered.revision },
               });
               activeTurn.status = 'done';
+              turnOutcome = 'done';
               await persistCompletion({
                 status: 'done',
                 intent: 'clarify',
@@ -929,12 +1150,13 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               const queriedFields = answered.table.columns
                 .map((col) => col.key)
                 .filter((k) => /^[a-z][a-z0-9_]{1,62}$/.test(k));
-              emit(activeTurn, {
+              emitMeasured({
                 event: 'text',
                 data: { intent: 'query', message: answered.summary, resource: answered.resource, revision: answered.revision },
               });
-              emit(activeTurn, { event: 'answer', data: answered });
+              emitMeasured({ event: 'answer', data: answered });
               activeTurn.status = 'done';
+              turnOutcome = 'done';
               // M6 Section 3.2 #3: persist controlled query spec & timestamp instead of raw rows.
               await persistCompletion({
                 status: 'done',
@@ -958,35 +1180,51 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
                 autoTitle: input.question,
               });
             }
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+            emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
           // routed.intent === 'change'
-          emit(activeTurn, { event: 'status', data: { step: 'generating', label: '正在生成结构变更并送交 Core 隔离预演…' } });
-          const genToken = await issueScope(c, 'generate');
-          const generated = await callAiJson(
-            aiUrl,
-            `/internal/ai/sessions/${sessionId}/generate`,
-            genToken,
-            requestId,
-            pipelineSignal,
-            aiGenerateSchema,
-            {
-              question: input.question,
-              resource: routed.resource || input.targetResource,
-              base_revision: routed.revision,
-              expected_seq: activeTurn.session.lastSeq,
-              ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
-              ...(contextSummary ? { context_summary: contextSummary } : {}),
-            },
-          );
+          emitMeasured({ event: 'status', data: { step: 'generating', label: '正在生成结构变更并送交 Core 隔离预演…' } });
+          executeStage = 'generate';
+          const genStarted = performance.now();
+          let generated: z.infer<typeof aiGenerateSchema>;
+          try {
+            const genToken = await issueScope(c, 'generate');
+            generated = await callAiJson(
+              aiUrl,
+              `/internal/ai/sessions/${sessionId}/generate`,
+              genToken,
+              requestId,
+              pipelineSignal,
+              aiGenerateSchema,
+              {
+                question: input.question,
+                resource: routed.resource || input.targetResource,
+                base_revision: routed.revision,
+                expected_seq: activeTurn.session.lastSeq,
+                ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
+                ...(contextSummary ? { context_summary: contextSummary } : {}),
+              },
+            );
+            executeMs = emitStage('generate', genStarted, 'ok');
+          } catch (genErr) {
+            const code = activeTurn.controller.signal.aborted
+              ? 'CANCELLED'
+              : pipelineSignal.aborted
+                ? 'DEADLINE_EXCEEDED'
+                : mapStreamError(genErr).code;
+            executeMs = emitStage('generate', genStarted, activeTurn.controller.signal.aborted ? 'cancelled' : 'error', code);
+            throw genErr;
+          }
           if (generated.intent === 'clarify') {
-            emit(activeTurn, {
+            turnIntent = 'clarify';
+            emitMeasured({
               event: 'text',
               data: { intent: 'clarify', message: generated.message, resource: routed.resource, revision: routed.revision },
             });
             activeTurn.status = 'done';
+            turnOutcome = 'done';
             await persistCompletion({
               status: 'done',
               intent: 'clarify',
@@ -996,26 +1234,37 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               sensitivityFlags: { resource: routed.resource, fields: [], containsSensitiveQuery: false },
               autoTitle: input.question,
             });
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+            emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
 
           activeTurn.proposalId = generated.proposal_id;
-          emit(activeTurn, { event: 'status', data: { step: 'loading_proposal', label: '正在从 Core 读取可信审批计划…' } });
+          emitMeasured({ event: 'status', data: { step: 'loading_proposal', label: '正在从 Core 读取可信审批计划…' } });
           // ADR-008: always fetch the authoritative proposal with the human BFF session.
           // Never trust model-authored SQL/diff text and never auto-approve from SSE.
-          const fetched = await call(c, proposals.getProposal, { proposalId: generated.proposal_id });
-          if (!fetched.proposal) {
-            throw new ApiError(502, 'MISSING_PROPOSAL', '未能从 Core 读取提案摘要');
+          const fetchStarted = performance.now();
+          let trusted: ChangeProposalType;
+          try {
+            const fetched = await call(c, proposals.getProposal, { proposalId: generated.proposal_id });
+            if (!fetched.proposal) {
+              throw new ApiError(502, 'MISSING_PROPOSAL', '未能从 Core 读取提案摘要');
+            }
+            trusted = ChangeProposalSchema.parse(decodeJson(fetched.proposal.proposalJson));
+            proposalFetchMs = emitStage('proposal_fetch', fetchStarted, 'ok');
+          } catch (fetchErr) {
+            proposalFetchMs = emitStage('proposal_fetch', fetchStarted, 'error', mapStreamError(fetchErr).code);
+            throw fetchErr;
           }
-          const trusted = ChangeProposalSchema.parse(decodeJson(fetched.proposal.proposalJson));
+          turnResource = trusted.resource;
+          turnRevision = trusted.baseRevision;
           activeTurn.proposal = trusted;
-          emit(activeTurn, {
+          emitMeasured({
             event: 'text',
             data: { intent: 'change', message: generated.message, resource: trusted.resource, revision: trusted.baseRevision },
           });
-          emit(activeTurn, { event: 'proposal', data: trusted });
+          emitMeasured({ event: 'proposal', data: trusted });
           activeTurn.status = 'done';
+          turnOutcome = 'done';
           await persistCompletion({
             status: 'done',
             intent: 'change',
@@ -1026,11 +1275,13 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
             sensitivityFlags: { resource: trusted.resource, fields: [], containsSensitiveQuery: false },
             autoTitle: input.question,
           });
-          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+          emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'done', session: activeTurn.session, thread: activeTurn.thread ?? null } });
         } catch (err) {
           if (activeTurn.controller.signal.aborted) {
             activeTurn.status = 'cancelled';
-            emit(activeTurn, {
+            turnOutcome = 'cancelled';
+            turnErrorCode = 'CANCELLED';
+            emitMeasured({
               event: 'error',
               data: { code: 'CANCELLED', message: '请求已取消', retryable: false, proposalId: activeTurn.proposalId },
             });
@@ -1040,14 +1291,16 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
               errorMessage: '请求已取消',
               proposalId: activeTurn.proposalId,
             });
-            emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'cancelled', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+            emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'cancelled', session: activeTurn.session, thread: activeTurn.thread ?? null } });
             return;
           }
           const mapped = pipelineSignal.aborted
             ? { code: 'DEADLINE_EXCEEDED', message: '请求超时，请查询本次结果', retryable: true }
             : mapStreamError(err);
           activeTurn.status = 'error';
-          emit(activeTurn, {
+          turnOutcome = pipelineSignal.aborted ? 'timeout' : 'error';
+          turnErrorCode = mapped.code;
+          emitMeasured({
             event: 'error',
             data: { ...mapped, ...(activeTurn.proposalId ? { proposalId: activeTurn.proposalId } : {}) },
           });
@@ -1057,7 +1310,29 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
             errorMessage: mapped.message,
             proposalId: activeTurn.proposalId,
           });
-          emit(activeTurn, { event: 'done', data: { turnKey: rawKey, status: 'error', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+          emitMeasured({ event: 'done', data: { turnKey: rawKey, status: 'error', session: activeTurn.session, thread: activeTurn.thread ?? null } });
+        } finally {
+          emitBffTrace('bff_turn', {
+            request_id: requestId,
+            turn_key: rawKey,
+            session_id: sessionId,
+            thread_id: activeTurn.threadId ?? '',
+            intent: turnIntent,
+            resource: turnResource,
+            revision: turnRevision,
+            proposal_id: activeTurn.proposalId ?? '',
+            outcome: turnOutcome,
+            error_code: turnErrorCode,
+            context_ms: contextMs,
+            route_ms: routeMs,
+            execute_stage: executeStage,
+            execute_ms: executeMs,
+            proposal_fetch_ms: proposalFetchMs,
+            persist_ms: persistMs,
+            first_meaningful_sse_ms: firstMeaningfulSseMs,
+            first_meaningful_event: firstMeaningfulEvent,
+            total_ms: roundMs(performance.now() - turnStarted),
+          });
         }
       })();
     }

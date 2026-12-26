@@ -1,9 +1,10 @@
 """Bounded generation of an untrusted draft followed by authoritative Core preview."""
 
+import asyncio
 import json
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 import grpc
@@ -12,6 +13,7 @@ from app.agents.context import build_resource_detail, sanitize_history, scrub_te
 from app.agents.drafts import DraftError, build_proposal
 from app.agents.gateway import ModelGateway, Unavailable, unwrap_json_fence
 from app.contracts import ResourceSchemas
+from app.telemetry import current_stage
 from forma.v1 import core_pb2 as pb
 
 logger = logging.getLogger(__name__)
@@ -128,12 +130,19 @@ def generate(
                 continue
             if exc.category != "invalid_response":
                 raise
+            stage = current_stage()
+            if stage is not None:
+                stage.repair_attempts += 1
             failures.append("structure")
             context["repair"] = "输出完整、无额外内容的纯 JSON。"
             continue
 
+        val_started = time.perf_counter()
         clarify_candidate = _extract_clarify_message(raw)
         if clarify_candidate is not None:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
             failures.append("ambiguous")
             clarify_msg = clarify_candidate or None
             logger.info(
@@ -147,6 +156,10 @@ def generate(
         try:
             proposal = build_proposal(raw, resource, snapshot)
         except DraftError as exc:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+                stage.repair_attempts += 1
             failures.append(exc.stage)
             last_hint = exc.hint
             context["repair"] = exc.hint
@@ -158,6 +171,9 @@ def generate(
                 exc.hint,
             )
             continue
+        stage = current_stage()
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - val_started)
 
         if time.monotonic() >= deadline:
             raise Unavailable("deadline")
@@ -172,6 +188,8 @@ def generate(
             )
             if not preview_failed and exc.code() != grpc.StatusCode.INVALID_ARGUMENT:
                 raise
+            if stage is not None:
+                stage.repair_attempts += 1
             failures.append("preview")
             logger.warning(
                 "generation_preview_rejected attempt=%s resource=%s code=%s",
@@ -191,6 +209,141 @@ def generate(
             ref.proposal_id,
             failures,
         )
+        return {
+            "intent": "change",
+            "attempts": attempt,
+            "failures": failures,
+            "proposal_id": ref.proposal_id,
+            "resource": ref.resource,
+            "status": ref.status,
+            "message": "提案已生成，请在审批页查看当前状态和预演结果。",
+        }
+
+    fallback = clarify_msg or (
+        f"未能自动生成符合契约的变更提案（{last_hint}），请补充细节或换种表述再试。"
+        if last_hint
+        else "请明确目标表、要修改的字段/视图/按钮细节，或拆分为单个变更后再试。"
+    )
+    return {
+        "intent": "clarify",
+        "attempts": attempt,
+        "failures": failures,
+        "message": fallback,
+    }
+
+
+async def agenerate(
+    gateway: ModelGateway,
+    question: str,
+    resource: str,
+    snapshot: ResourceSchemas | None,
+    submit: Callable[[dict], Awaitable[pb.ProposalSummary]],
+    deadline: float,
+    *,
+    history: Sequence[dict[str, Any]] | None = None,
+    context_summary: str = "",
+) -> dict:
+    context: dict[str, Any] = {
+        "question": scrub_text(question, max_len=2000),
+        "resource": resource,
+    }
+    if snapshot:
+        detail = build_resource_detail(snapshot, include_system_fields=False)
+        context["displayName"] = detail["displayName"]
+        context["revision"] = detail["revision"]
+        context["fields"] = detail["fields"]
+        context["view"] = detail["view"]
+        context["actions"] = detail["actions"]
+    cleaned_history = sanitize_history(history)
+    if cleaned_history:
+        context["history"] = cleaned_history
+    cleaned_summary = scrub_text(context_summary, max_len=1600) if context_summary else ""
+    if cleaned_summary:
+        context["earlierSummary"] = cleaned_summary
+
+    instruction = COMMON + (PATCH if snapshot else CREATE)
+    failures: list[str] = []
+    retries = 0
+    clarify_msg: str | None = None
+    last_hint = ""
+    attempt = 0
+    for attempt in range(1, MAX_CALLS + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise Unavailable("deadline")
+        started = time.perf_counter()
+        try:
+            raw = await gateway.acomplete(
+                instruction, json.dumps(context, ensure_ascii=False), generation_timeout=remaining
+            )
+        except Unavailable as exc:
+            elapsed_ms = int((time.perf_counter() - started) * 1000)
+            logger.warning(
+                "generation_gateway_error attempt=%s resource=%s category=%s retryable=%s elapsed_ms=%s",
+                attempt,
+                resource,
+                exc.category,
+                exc.retryable,
+                elapsed_ms,
+            )
+            if exc.retryable and retries < gateway.retries and attempt < MAX_CALLS:
+                retries += 1
+                failures.append("transport")
+                await asyncio.sleep(min(0.5 * 2 ** (retries - 1), remaining))
+                continue
+            if exc.category != "invalid_response":
+                raise
+            stage = current_stage()
+            if stage is not None:
+                stage.repair_attempts += 1
+            failures.append("structure")
+            context["repair"] = "输出完整、无额外内容的纯 JSON。"
+            continue
+
+        val_started = time.perf_counter()
+        clarify_candidate = _extract_clarify_message(raw)
+        if clarify_candidate is not None:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+            failures.append("ambiguous")
+            clarify_msg = clarify_candidate or None
+            break
+
+        try:
+            proposal = build_proposal(raw, resource, snapshot)
+        except DraftError as exc:
+            stage = current_stage()
+            if stage is not None:
+                stage.add_validate(time.perf_counter() - val_started)
+                stage.repair_attempts += 1
+            failures.append(exc.stage)
+            last_hint = exc.hint
+            context["repair"] = exc.hint
+            continue
+        stage = current_stage()
+        if stage is not None:
+            stage.add_validate(time.perf_counter() - val_started)
+
+        if time.monotonic() >= deadline:
+            raise Unavailable("deadline")
+        try:
+            ref = await submit(proposal)
+        except grpc.RpcError as exc:
+            preview_failed = (
+                exc.code() == grpc.StatusCode.FAILED_PRECONDITION
+                and exc.details() == "isolated schema preview failed"
+            )
+            if not preview_failed and exc.code() != grpc.StatusCode.INVALID_ARGUMENT:
+                raise
+            if stage is not None:
+                stage.repair_attempts += 1
+            failures.append("preview")
+            context["repair"] = (
+                "Core 校验未通过。核对字段约束、类型、默认值和动作依赖，保持原需求。"
+            )
+            continue
+
         return {
             "intent": "change",
             "attempts": attempt,

@@ -2988,3 +2988,215 @@ var CopilotThreadService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "forma/v1/core.proto",
 }
+
+const (
+	ModelGatewayService_Complete_FullMethodName       = "/forma.v1.ModelGatewayService/Complete"
+	ModelGatewayService_StreamComplete_FullMethodName = "/forma.v1.ModelGatewayService/StreamComplete"
+	ModelGatewayService_ProbeModel_FullMethodName     = "/forma.v1.ModelGatewayService/ProbeModel"
+)
+
+// ModelGatewayServiceClient is the client API for ModelGatewayService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// =============================================================================
+// ModelGatewayService (M7-05): Internal Go Model Inference Contract
+// Strictly internal to authenticated AI orchestrator services with valid
+// human-issued delegations. Workspace, user, and caller service identity are
+// derived exclusively from verified gRPC metadata and delegation JWTs—never
+// from request payloads. Model API keys NEVER leave Go Core.
+// =============================================================================
+type ModelGatewayServiceClient interface {
+	// Single non-streaming completion for route, query, generate, or repair tasks.
+	// Always resolves the workspace's enabled default model inside Go Core.
+	Complete(ctx context.Context, in *CompleteRequest, opts ...grpc.CallOption) (*CompleteResponse, error)
+	// Server-streaming completion emitting strictly ordered events (seq >= 1)
+	// and terminating with exactly one terminal event (done, cancelled, or error).
+	StreamComplete(ctx context.Context, in *StreamCompleteRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StreamCompleteResponse], error)
+	// Fixed-probe connectivity check for an administrator-selected model config.
+	// Requires an admin-issued model_test delegation; never carries business
+	// prompts, never retries, and never mutates the workspace default model.
+	ProbeModel(ctx context.Context, in *ProbeModelRequest, opts ...grpc.CallOption) (*ProbeModelResponse, error)
+}
+
+type modelGatewayServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewModelGatewayServiceClient(cc grpc.ClientConnInterface) ModelGatewayServiceClient {
+	return &modelGatewayServiceClient{cc}
+}
+
+func (c *modelGatewayServiceClient) Complete(ctx context.Context, in *CompleteRequest, opts ...grpc.CallOption) (*CompleteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CompleteResponse)
+	err := c.cc.Invoke(ctx, ModelGatewayService_Complete_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *modelGatewayServiceClient) StreamComplete(ctx context.Context, in *StreamCompleteRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StreamCompleteResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ModelGatewayService_ServiceDesc.Streams[0], ModelGatewayService_StreamComplete_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[StreamCompleteRequest, StreamCompleteResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ModelGatewayService_StreamCompleteClient = grpc.ServerStreamingClient[StreamCompleteResponse]
+
+func (c *modelGatewayServiceClient) ProbeModel(ctx context.Context, in *ProbeModelRequest, opts ...grpc.CallOption) (*ProbeModelResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProbeModelResponse)
+	err := c.cc.Invoke(ctx, ModelGatewayService_ProbeModel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ModelGatewayServiceServer is the server API for ModelGatewayService service.
+// All implementations must embed UnimplementedModelGatewayServiceServer
+// for forward compatibility.
+//
+// =============================================================================
+// ModelGatewayService (M7-05): Internal Go Model Inference Contract
+// Strictly internal to authenticated AI orchestrator services with valid
+// human-issued delegations. Workspace, user, and caller service identity are
+// derived exclusively from verified gRPC metadata and delegation JWTs—never
+// from request payloads. Model API keys NEVER leave Go Core.
+// =============================================================================
+type ModelGatewayServiceServer interface {
+	// Single non-streaming completion for route, query, generate, or repair tasks.
+	// Always resolves the workspace's enabled default model inside Go Core.
+	Complete(context.Context, *CompleteRequest) (*CompleteResponse, error)
+	// Server-streaming completion emitting strictly ordered events (seq >= 1)
+	// and terminating with exactly one terminal event (done, cancelled, or error).
+	StreamComplete(*StreamCompleteRequest, grpc.ServerStreamingServer[StreamCompleteResponse]) error
+	// Fixed-probe connectivity check for an administrator-selected model config.
+	// Requires an admin-issued model_test delegation; never carries business
+	// prompts, never retries, and never mutates the workspace default model.
+	ProbeModel(context.Context, *ProbeModelRequest) (*ProbeModelResponse, error)
+	mustEmbedUnimplementedModelGatewayServiceServer()
+}
+
+// UnimplementedModelGatewayServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedModelGatewayServiceServer struct{}
+
+func (UnimplementedModelGatewayServiceServer) Complete(context.Context, *CompleteRequest) (*CompleteResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Complete not implemented")
+}
+func (UnimplementedModelGatewayServiceServer) StreamComplete(*StreamCompleteRequest, grpc.ServerStreamingServer[StreamCompleteResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method StreamComplete not implemented")
+}
+func (UnimplementedModelGatewayServiceServer) ProbeModel(context.Context, *ProbeModelRequest) (*ProbeModelResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ProbeModel not implemented")
+}
+func (UnimplementedModelGatewayServiceServer) mustEmbedUnimplementedModelGatewayServiceServer() {}
+func (UnimplementedModelGatewayServiceServer) testEmbeddedByValue()                             {}
+
+// UnsafeModelGatewayServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ModelGatewayServiceServer will
+// result in compilation errors.
+type UnsafeModelGatewayServiceServer interface {
+	mustEmbedUnimplementedModelGatewayServiceServer()
+}
+
+func RegisterModelGatewayServiceServer(s grpc.ServiceRegistrar, srv ModelGatewayServiceServer) {
+	// If the following call pancis, it indicates UnimplementedModelGatewayServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ModelGatewayService_ServiceDesc, srv)
+}
+
+func _ModelGatewayService_Complete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModelGatewayServiceServer).Complete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModelGatewayService_Complete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModelGatewayServiceServer).Complete(ctx, req.(*CompleteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModelGatewayService_StreamComplete_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(StreamCompleteRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ModelGatewayServiceServer).StreamComplete(m, &grpc.GenericServerStream[StreamCompleteRequest, StreamCompleteResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ModelGatewayService_StreamCompleteServer = grpc.ServerStreamingServer[StreamCompleteResponse]
+
+func _ModelGatewayService_ProbeModel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProbeModelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModelGatewayServiceServer).ProbeModel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModelGatewayService_ProbeModel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModelGatewayServiceServer).ProbeModel(ctx, req.(*ProbeModelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// ModelGatewayService_ServiceDesc is the grpc.ServiceDesc for ModelGatewayService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ModelGatewayService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "forma.v1.ModelGatewayService",
+	HandlerType: (*ModelGatewayServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Complete",
+			Handler:    _ModelGatewayService_Complete_Handler,
+		},
+		{
+			MethodName: "ProbeModel",
+			Handler:    _ModelGatewayService_ProbeModel_Handler,
+		},
+	},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "StreamComplete",
+			Handler:       _ModelGatewayService_StreamComplete_Handler,
+			ServerStreams: true,
+		},
+	},
+	Metadata: "forma/v1/core.proto",
+}

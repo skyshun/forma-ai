@@ -1,27 +1,63 @@
 import logging
+import logging.handlers
+import os
+import queue
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
+import anyio
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, ORJSONResponse
 
 from app.agents.gateway import Unavailable
+from app.agents.pool import shared_async_http_pool, shared_http_pool
 from app.exports import export_router
-from app.sessions import model_router, router
+from app.sessions import (
+    close_shared_async_grpc_channels,
+    close_shared_grpc_channels,
+    model_router,
+    router,
+)
+from app.telemetry import M7TimingMiddleware
 
 _app_logger = logging.getLogger("app")
+_log_queue: queue.SimpleQueue[logging.LogRecord] = queue.SimpleQueue()
+_stream_handler = logging.StreamHandler()
+_stream_handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
+_log_listener = logging.handlers.QueueListener(_log_queue, _stream_handler, respect_handler_level=True)
 if not _app_logger.handlers:
-    _handler = logging.StreamHandler()
-    _handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
-    _app_logger.addHandler(_handler)
+    _app_logger.addHandler(logging.handlers.QueueHandler(_log_queue))
 _app_logger.setLevel(logging.INFO)
 _app_logger.propagate = False
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    raw_tokens = (os.getenv("AI_THREADPOOL_TOKENS") or "128").strip()
+    try:
+        tokens = max(8, min(512, int(raw_tokens)))
+    except ValueError:
+        tokens = 128
+    anyio.to_thread.current_default_thread_limiter().total_tokens = tokens
+    _log_listener.start()
+    try:
+        yield
+    finally:
+        await shared_async_http_pool().ashutdown(drain_timeout=10.0)
+        await close_shared_async_grpc_channels()
+        shared_http_pool().shutdown(drain_timeout=10.0)
+        close_shared_grpc_channels()
+        _log_listener.stop()
+
 
 app = FastAPI(
     title="Forma AI Orchestrator",
     version="0.1.0",
     default_response_class=ORJSONResponse,
+    lifespan=_lifespan,
 )
+app.add_middleware(M7TimingMiddleware)
 app.include_router(router)
 app.include_router(model_router)
 app.include_router(export_router)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Sequence
 from typing import Any
@@ -227,3 +228,49 @@ def build_system_context(
         "capabilities": capability_summary,
     }
     return context, loaded
+
+
+async def abuild_system_context(
+    catalog: Any,
+    *,
+    can_propose: bool,
+    snapshots: dict[str, ResourceSchemas] | None = None,
+) -> tuple[dict[str, Any], dict[str, ResourceSchemas], dict[str, str]]:
+    """Async counterpart of build_system_context using concurrent schema loads."""
+    resources_map: dict[str, str] = await catalog.list_resources()
+    loaded: dict[str, ResourceSchemas] = dict(snapshots or {})
+    missing = [name for name in sorted(resources_map) if name not in loaded]
+    if missing:
+        fetched = await asyncio.gather(*(catalog.schemas(name) for name in missing))
+        for name, snap in zip(missing, fetched, strict=True):
+            loaded[name] = snap
+    resource_details = [
+        build_resource_detail(loaded[res_name], include_system_fields=True)
+        for res_name in sorted(resources_map)
+    ]
+
+    class _CachedCatalog:
+        def list_resources(self) -> dict[str, str]:
+            return resources_map
+
+        def schemas(self, resource: str) -> ResourceSchemas:
+            return loaded[resource]
+
+    caps = build_authorized_capabilities(_CachedCatalog(), can_propose=can_propose)
+    capability_summary = [
+        {
+            "id": c.capability_id,
+            "label": c.label,
+            "category": c.category,
+            "resource": c.resource,
+            "mode": c.ai_mode,
+            "summary": (c.model_extra or {}).get("businessSummary", ""),
+        }
+        for c in caps
+    ]
+    context = {
+        "canPropose": can_propose,
+        "resources": resource_details,
+        "capabilities": capability_summary,
+    }
+    return context, loaded, resources_map

@@ -21,6 +21,406 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ModelTaskType int32
+
+const (
+	ModelTaskType_MODEL_TASK_TYPE_UNSPECIFIED ModelTaskType = 0
+	ModelTaskType_MODEL_TASK_TYPE_ROUTE       ModelTaskType = 1
+	ModelTaskType_MODEL_TASK_TYPE_QUERY       ModelTaskType = 2
+	ModelTaskType_MODEL_TASK_TYPE_GENERATE    ModelTaskType = 3
+	ModelTaskType_MODEL_TASK_TYPE_REPAIR      ModelTaskType = 4
+)
+
+// Enum value maps for ModelTaskType.
+var (
+	ModelTaskType_name = map[int32]string{
+		0: "MODEL_TASK_TYPE_UNSPECIFIED",
+		1: "MODEL_TASK_TYPE_ROUTE",
+		2: "MODEL_TASK_TYPE_QUERY",
+		3: "MODEL_TASK_TYPE_GENERATE",
+		4: "MODEL_TASK_TYPE_REPAIR",
+	}
+	ModelTaskType_value = map[string]int32{
+		"MODEL_TASK_TYPE_UNSPECIFIED": 0,
+		"MODEL_TASK_TYPE_ROUTE":       1,
+		"MODEL_TASK_TYPE_QUERY":       2,
+		"MODEL_TASK_TYPE_GENERATE":    3,
+		"MODEL_TASK_TYPE_REPAIR":      4,
+	}
+)
+
+func (x ModelTaskType) Enum() *ModelTaskType {
+	p := new(ModelTaskType)
+	*p = x
+	return p
+}
+
+func (x ModelTaskType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelTaskType) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[0].Descriptor()
+}
+
+func (ModelTaskType) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[0]
+}
+
+func (x ModelTaskType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelTaskType.Descriptor instead.
+func (ModelTaskType) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{0}
+}
+
+type ModelMessageRole int32
+
+const (
+	ModelMessageRole_MODEL_MESSAGE_ROLE_UNSPECIFIED ModelMessageRole = 0
+	ModelMessageRole_MODEL_MESSAGE_ROLE_SYSTEM      ModelMessageRole = 1
+	ModelMessageRole_MODEL_MESSAGE_ROLE_USER        ModelMessageRole = 2
+	ModelMessageRole_MODEL_MESSAGE_ROLE_ASSISTANT   ModelMessageRole = 3
+)
+
+// Enum value maps for ModelMessageRole.
+var (
+	ModelMessageRole_name = map[int32]string{
+		0: "MODEL_MESSAGE_ROLE_UNSPECIFIED",
+		1: "MODEL_MESSAGE_ROLE_SYSTEM",
+		2: "MODEL_MESSAGE_ROLE_USER",
+		3: "MODEL_MESSAGE_ROLE_ASSISTANT",
+	}
+	ModelMessageRole_value = map[string]int32{
+		"MODEL_MESSAGE_ROLE_UNSPECIFIED": 0,
+		"MODEL_MESSAGE_ROLE_SYSTEM":      1,
+		"MODEL_MESSAGE_ROLE_USER":        2,
+		"MODEL_MESSAGE_ROLE_ASSISTANT":   3,
+	}
+)
+
+func (x ModelMessageRole) Enum() *ModelMessageRole {
+	p := new(ModelMessageRole)
+	*p = x
+	return p
+}
+
+func (x ModelMessageRole) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelMessageRole) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[1].Descriptor()
+}
+
+func (ModelMessageRole) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[1]
+}
+
+func (x ModelMessageRole) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelMessageRole.Descriptor instead.
+func (ModelMessageRole) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{1}
+}
+
+type ModelResponseFormat int32
+
+const (
+	ModelResponseFormat_MODEL_RESPONSE_FORMAT_UNSPECIFIED ModelResponseFormat = 0
+	ModelResponseFormat_MODEL_RESPONSE_FORMAT_TEXT        ModelResponseFormat = 1
+	ModelResponseFormat_MODEL_RESPONSE_FORMAT_JSON_OBJECT ModelResponseFormat = 2
+)
+
+// Enum value maps for ModelResponseFormat.
+var (
+	ModelResponseFormat_name = map[int32]string{
+		0: "MODEL_RESPONSE_FORMAT_UNSPECIFIED",
+		1: "MODEL_RESPONSE_FORMAT_TEXT",
+		2: "MODEL_RESPONSE_FORMAT_JSON_OBJECT",
+	}
+	ModelResponseFormat_value = map[string]int32{
+		"MODEL_RESPONSE_FORMAT_UNSPECIFIED": 0,
+		"MODEL_RESPONSE_FORMAT_TEXT":        1,
+		"MODEL_RESPONSE_FORMAT_JSON_OBJECT": 2,
+	}
+)
+
+func (x ModelResponseFormat) Enum() *ModelResponseFormat {
+	p := new(ModelResponseFormat)
+	*p = x
+	return p
+}
+
+func (x ModelResponseFormat) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelResponseFormat) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[2].Descriptor()
+}
+
+func (ModelResponseFormat) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[2]
+}
+
+func (x ModelResponseFormat) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelResponseFormat.Descriptor instead.
+func (ModelResponseFormat) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{2}
+}
+
+type ModelFinishReason int32
+
+const (
+	ModelFinishReason_MODEL_FINISH_REASON_UNSPECIFIED    ModelFinishReason = 0
+	ModelFinishReason_MODEL_FINISH_REASON_STOP           ModelFinishReason = 1
+	ModelFinishReason_MODEL_FINISH_REASON_LENGTH         ModelFinishReason = 2
+	ModelFinishReason_MODEL_FINISH_REASON_CONTENT_FILTER ModelFinishReason = 3
+	ModelFinishReason_MODEL_FINISH_REASON_CANCELLED      ModelFinishReason = 4
+	ModelFinishReason_MODEL_FINISH_REASON_ERROR          ModelFinishReason = 5
+)
+
+// Enum value maps for ModelFinishReason.
+var (
+	ModelFinishReason_name = map[int32]string{
+		0: "MODEL_FINISH_REASON_UNSPECIFIED",
+		1: "MODEL_FINISH_REASON_STOP",
+		2: "MODEL_FINISH_REASON_LENGTH",
+		3: "MODEL_FINISH_REASON_CONTENT_FILTER",
+		4: "MODEL_FINISH_REASON_CANCELLED",
+		5: "MODEL_FINISH_REASON_ERROR",
+	}
+	ModelFinishReason_value = map[string]int32{
+		"MODEL_FINISH_REASON_UNSPECIFIED":    0,
+		"MODEL_FINISH_REASON_STOP":           1,
+		"MODEL_FINISH_REASON_LENGTH":         2,
+		"MODEL_FINISH_REASON_CONTENT_FILTER": 3,
+		"MODEL_FINISH_REASON_CANCELLED":      4,
+		"MODEL_FINISH_REASON_ERROR":          5,
+	}
+)
+
+func (x ModelFinishReason) Enum() *ModelFinishReason {
+	p := new(ModelFinishReason)
+	*p = x
+	return p
+}
+
+func (x ModelFinishReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelFinishReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[3].Descriptor()
+}
+
+func (ModelFinishReason) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[3]
+}
+
+func (x ModelFinishReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelFinishReason.Descriptor instead.
+func (ModelFinishReason) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{3}
+}
+
+type ModelUsageStatus int32
+
+const (
+	ModelUsageStatus_MODEL_USAGE_STATUS_UNSPECIFIED ModelUsageStatus = 0
+	ModelUsageStatus_MODEL_USAGE_STATUS_KNOWN       ModelUsageStatus = 1
+	ModelUsageStatus_MODEL_USAGE_STATUS_PARTIAL     ModelUsageStatus = 2
+	ModelUsageStatus_MODEL_USAGE_STATUS_UNKNOWN     ModelUsageStatus = 3
+)
+
+// Enum value maps for ModelUsageStatus.
+var (
+	ModelUsageStatus_name = map[int32]string{
+		0: "MODEL_USAGE_STATUS_UNSPECIFIED",
+		1: "MODEL_USAGE_STATUS_KNOWN",
+		2: "MODEL_USAGE_STATUS_PARTIAL",
+		3: "MODEL_USAGE_STATUS_UNKNOWN",
+	}
+	ModelUsageStatus_value = map[string]int32{
+		"MODEL_USAGE_STATUS_UNSPECIFIED": 0,
+		"MODEL_USAGE_STATUS_KNOWN":       1,
+		"MODEL_USAGE_STATUS_PARTIAL":     2,
+		"MODEL_USAGE_STATUS_UNKNOWN":     3,
+	}
+)
+
+func (x ModelUsageStatus) Enum() *ModelUsageStatus {
+	p := new(ModelUsageStatus)
+	*p = x
+	return p
+}
+
+func (x ModelUsageStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelUsageStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[4].Descriptor()
+}
+
+func (ModelUsageStatus) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[4]
+}
+
+func (x ModelUsageStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelUsageStatus.Descriptor instead.
+func (ModelUsageStatus) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{4}
+}
+
+type ModelErrorCode int32
+
+const (
+	ModelErrorCode_MODEL_ERROR_CODE_UNSPECIFIED          ModelErrorCode = 0
+	ModelErrorCode_MODEL_ERROR_CODE_NO_DEFAULT_MODEL     ModelErrorCode = 1
+	ModelErrorCode_MODEL_ERROR_CODE_CONFIG_INVALID       ModelErrorCode = 2
+	ModelErrorCode_MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN   ModelErrorCode = 3
+	ModelErrorCode_MODEL_ERROR_CODE_UPSTREAM_AUTH        ModelErrorCode = 4
+	ModelErrorCode_MODEL_ERROR_CODE_RATE_LIMITED         ModelErrorCode = 5
+	ModelErrorCode_MODEL_ERROR_CODE_QUEUE_SATURATED      ModelErrorCode = 6
+	ModelErrorCode_MODEL_ERROR_CODE_CIRCUIT_OPEN         ModelErrorCode = 7
+	ModelErrorCode_MODEL_ERROR_CODE_TIMEOUT              ModelErrorCode = 8
+	ModelErrorCode_MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE ModelErrorCode = 9
+	ModelErrorCode_MODEL_ERROR_CODE_PROTOCOL_INVALID     ModelErrorCode = 10
+	ModelErrorCode_MODEL_ERROR_CODE_CANCELLED            ModelErrorCode = 11
+	ModelErrorCode_MODEL_ERROR_CODE_BUDGET_EXHAUSTED     ModelErrorCode = 12
+	ModelErrorCode_MODEL_ERROR_CODE_PERMISSION_DENIED    ModelErrorCode = 13
+)
+
+// Enum value maps for ModelErrorCode.
+var (
+	ModelErrorCode_name = map[int32]string{
+		0:  "MODEL_ERROR_CODE_UNSPECIFIED",
+		1:  "MODEL_ERROR_CODE_NO_DEFAULT_MODEL",
+		2:  "MODEL_ERROR_CODE_CONFIG_INVALID",
+		3:  "MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN",
+		4:  "MODEL_ERROR_CODE_UPSTREAM_AUTH",
+		5:  "MODEL_ERROR_CODE_RATE_LIMITED",
+		6:  "MODEL_ERROR_CODE_QUEUE_SATURATED",
+		7:  "MODEL_ERROR_CODE_CIRCUIT_OPEN",
+		8:  "MODEL_ERROR_CODE_TIMEOUT",
+		9:  "MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE",
+		10: "MODEL_ERROR_CODE_PROTOCOL_INVALID",
+		11: "MODEL_ERROR_CODE_CANCELLED",
+		12: "MODEL_ERROR_CODE_BUDGET_EXHAUSTED",
+		13: "MODEL_ERROR_CODE_PERMISSION_DENIED",
+	}
+	ModelErrorCode_value = map[string]int32{
+		"MODEL_ERROR_CODE_UNSPECIFIED":          0,
+		"MODEL_ERROR_CODE_NO_DEFAULT_MODEL":     1,
+		"MODEL_ERROR_CODE_CONFIG_INVALID":       2,
+		"MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN":   3,
+		"MODEL_ERROR_CODE_UPSTREAM_AUTH":        4,
+		"MODEL_ERROR_CODE_RATE_LIMITED":         5,
+		"MODEL_ERROR_CODE_QUEUE_SATURATED":      6,
+		"MODEL_ERROR_CODE_CIRCUIT_OPEN":         7,
+		"MODEL_ERROR_CODE_TIMEOUT":              8,
+		"MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE": 9,
+		"MODEL_ERROR_CODE_PROTOCOL_INVALID":     10,
+		"MODEL_ERROR_CODE_CANCELLED":            11,
+		"MODEL_ERROR_CODE_BUDGET_EXHAUSTED":     12,
+		"MODEL_ERROR_CODE_PERMISSION_DENIED":    13,
+	}
+)
+
+func (x ModelErrorCode) Enum() *ModelErrorCode {
+	p := new(ModelErrorCode)
+	*p = x
+	return p
+}
+
+func (x ModelErrorCode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelErrorCode) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[5].Descriptor()
+}
+
+func (ModelErrorCode) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[5]
+}
+
+func (x ModelErrorCode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelErrorCode.Descriptor instead.
+func (ModelErrorCode) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{5}
+}
+
+type ModelStreamTerminalStatus int32
+
+const (
+	ModelStreamTerminalStatus_MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED ModelStreamTerminalStatus = 0
+	ModelStreamTerminalStatus_MODEL_STREAM_TERMINAL_STATUS_DONE        ModelStreamTerminalStatus = 1
+	ModelStreamTerminalStatus_MODEL_STREAM_TERMINAL_STATUS_CANCELLED   ModelStreamTerminalStatus = 2
+	ModelStreamTerminalStatus_MODEL_STREAM_TERMINAL_STATUS_ERROR       ModelStreamTerminalStatus = 3
+)
+
+// Enum value maps for ModelStreamTerminalStatus.
+var (
+	ModelStreamTerminalStatus_name = map[int32]string{
+		0: "MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED",
+		1: "MODEL_STREAM_TERMINAL_STATUS_DONE",
+		2: "MODEL_STREAM_TERMINAL_STATUS_CANCELLED",
+		3: "MODEL_STREAM_TERMINAL_STATUS_ERROR",
+	}
+	ModelStreamTerminalStatus_value = map[string]int32{
+		"MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED": 0,
+		"MODEL_STREAM_TERMINAL_STATUS_DONE":        1,
+		"MODEL_STREAM_TERMINAL_STATUS_CANCELLED":   2,
+		"MODEL_STREAM_TERMINAL_STATUS_ERROR":       3,
+	}
+)
+
+func (x ModelStreamTerminalStatus) Enum() *ModelStreamTerminalStatus {
+	p := new(ModelStreamTerminalStatus)
+	*p = x
+	return p
+}
+
+func (x ModelStreamTerminalStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelStreamTerminalStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_forma_v1_core_proto_enumTypes[6].Descriptor()
+}
+
+func (ModelStreamTerminalStatus) Type() protoreflect.EnumType {
+	return &file_forma_v1_core_proto_enumTypes[6]
+}
+
+func (x ModelStreamTerminalStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelStreamTerminalStatus.Descriptor instead.
+func (ModelStreamTerminalStatus) EnumDescriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{6}
+}
+
 type IssueDelegationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Scope string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"` // catalog, route, propose, generate, query, export or model_test
@@ -9679,6 +10079,1096 @@ func (x *UpdateCopilotRetentionPolicyResponse) GetPolicy() *CopilotRetentionPoli
 	return nil
 }
 
+type ModelMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Role          ModelMessageRole       `protobuf:"varint,1,opt,name=role,proto3,enum=forma.v1.ModelMessageRole" json:"role,omitempty"`
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelMessage) Reset() {
+	*x = ModelMessage{}
+	mi := &file_forma_v1_core_proto_msgTypes[148]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelMessage) ProtoMessage() {}
+
+func (x *ModelMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[148]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelMessage.ProtoReflect.Descriptor instead.
+func (*ModelMessage) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{148}
+}
+
+func (x *ModelMessage) GetRole() ModelMessageRole {
+	if x != nil {
+		return x.Role
+	}
+	return ModelMessageRole_MODEL_MESSAGE_ROLE_UNSPECIFIED
+}
+
+func (x *ModelMessage) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+type ModelSamplingParams struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Temperature   float64                `protobuf:"fixed64,1,opt,name=temperature,proto3" json:"temperature,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelSamplingParams) Reset() {
+	*x = ModelSamplingParams{}
+	mi := &file_forma_v1_core_proto_msgTypes[149]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelSamplingParams) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelSamplingParams) ProtoMessage() {}
+
+func (x *ModelSamplingParams) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[149]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelSamplingParams.ProtoReflect.Descriptor instead.
+func (*ModelSamplingParams) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{149}
+}
+
+func (x *ModelSamplingParams) GetTemperature() float64 {
+	if x != nil {
+		return x.Temperature
+	}
+	return 0
+}
+
+type ModelCorrelation struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	RequestId              string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	TurnKey                string                 `protobuf:"bytes,2,opt,name=turn_key,json=turnKey,proto3" json:"turn_key,omitempty"`
+	SessionId              string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Stage                  string                 `protobuf:"bytes,4,opt,name=stage,proto3" json:"stage,omitempty"`
+	AttemptBudgetRemaining int32                  `protobuf:"varint,5,opt,name=attempt_budget_remaining,json=attemptBudgetRemaining,proto3" json:"attempt_budget_remaining,omitempty"` // Total HTTP attempts remaining across repair + network retries.
+	DeadlineMs             int32                  `protobuf:"varint,6,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`                                       // Optional remaining turn budget in ms; Core takes the strict minimum.
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *ModelCorrelation) Reset() {
+	*x = ModelCorrelation{}
+	mi := &file_forma_v1_core_proto_msgTypes[150]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelCorrelation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelCorrelation) ProtoMessage() {}
+
+func (x *ModelCorrelation) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[150]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelCorrelation.ProtoReflect.Descriptor instead.
+func (*ModelCorrelation) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{150}
+}
+
+func (x *ModelCorrelation) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *ModelCorrelation) GetTurnKey() string {
+	if x != nil {
+		return x.TurnKey
+	}
+	return ""
+}
+
+func (x *ModelCorrelation) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *ModelCorrelation) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *ModelCorrelation) GetAttemptBudgetRemaining() int32 {
+	if x != nil {
+		return x.AttemptBudgetRemaining
+	}
+	return 0
+}
+
+func (x *ModelCorrelation) GetDeadlineMs() int32 {
+	if x != nil {
+		return x.DeadlineMs
+	}
+	return 0
+}
+
+type ModelUsage struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Status           ModelUsageStatus       `protobuf:"varint,1,opt,name=status,proto3,enum=forma.v1.ModelUsageStatus" json:"status,omitempty"` // Providers omitting usage MUST report UNKNOWN, never zero consumption.
+	PromptTokens     int32                  `protobuf:"varint,2,opt,name=prompt_tokens,json=promptTokens,proto3" json:"prompt_tokens,omitempty"`
+	CompletionTokens int32                  `protobuf:"varint,3,opt,name=completion_tokens,json=completionTokens,proto3" json:"completion_tokens,omitempty"`
+	TotalTokens      int32                  `protobuf:"varint,4,opt,name=total_tokens,json=totalTokens,proto3" json:"total_tokens,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ModelUsage) Reset() {
+	*x = ModelUsage{}
+	mi := &file_forma_v1_core_proto_msgTypes[151]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelUsage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelUsage) ProtoMessage() {}
+
+func (x *ModelUsage) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[151]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelUsage.ProtoReflect.Descriptor instead.
+func (*ModelUsage) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{151}
+}
+
+func (x *ModelUsage) GetStatus() ModelUsageStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ModelUsageStatus_MODEL_USAGE_STATUS_UNSPECIFIED
+}
+
+func (x *ModelUsage) GetPromptTokens() int32 {
+	if x != nil {
+		return x.PromptTokens
+	}
+	return 0
+}
+
+func (x *ModelUsage) GetCompletionTokens() int32 {
+	if x != nil {
+		return x.CompletionTokens
+	}
+	return 0
+}
+
+func (x *ModelUsage) GetTotalTokens() int32 {
+	if x != nil {
+		return x.TotalTokens
+	}
+	return 0
+}
+
+type ModelError struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Code               ModelErrorCode         `protobuf:"varint,1,opt,name=code,proto3,enum=forma.v1.ModelErrorCode" json:"code,omitempty"`
+	Message            string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"` // Safe public summary; never includes raw provider payloads, URLs, or secrets.
+	Retryable          bool                   `protobuf:"varint,3,opt,name=retryable,proto3" json:"retryable,omitempty"`
+	RetryAfterMs       int32                  `protobuf:"varint,4,opt,name=retry_after_ms,json=retryAfterMs,proto3" json:"retry_after_ms,omitempty"`
+	UpstreamHttpStatus int32                  `protobuf:"varint,5,opt,name=upstream_http_status,json=upstreamHttpStatus,proto3" json:"upstream_http_status,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ModelError) Reset() {
+	*x = ModelError{}
+	mi := &file_forma_v1_core_proto_msgTypes[152]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelError) ProtoMessage() {}
+
+func (x *ModelError) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[152]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelError.ProtoReflect.Descriptor instead.
+func (*ModelError) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{152}
+}
+
+func (x *ModelError) GetCode() ModelErrorCode {
+	if x != nil {
+		return x.Code
+	}
+	return ModelErrorCode_MODEL_ERROR_CODE_UNSPECIFIED
+}
+
+func (x *ModelError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *ModelError) GetRetryable() bool {
+	if x != nil {
+		return x.Retryable
+	}
+	return false
+}
+
+func (x *ModelError) GetRetryAfterMs() int32 {
+	if x != nil {
+		return x.RetryAfterMs
+	}
+	return 0
+}
+
+func (x *ModelError) GetUpstreamHttpStatus() int32 {
+	if x != nil {
+		return x.UpstreamHttpStatus
+	}
+	return 0
+}
+
+type ModelExecutionMeta struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ConfigId      string                 `protobuf:"bytes,1,opt,name=config_id,json=configId,proto3" json:"config_id,omitempty"`
+	ConfigVersion int32                  `protobuf:"varint,2,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
+	ModelId       string                 `protobuf:"bytes,3,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	Protocol      string                 `protobuf:"bytes,4,opt,name=protocol,proto3" json:"protocol,omitempty"` // "chat_completions" or "responses".
+	AttemptsUsed  int32                  `protobuf:"varint,5,opt,name=attempts_used,json=attemptsUsed,proto3" json:"attempts_used,omitempty"`
+	QueueWaitMs   float64                `protobuf:"fixed64,6,opt,name=queue_wait_ms,json=queueWaitMs,proto3" json:"queue_wait_ms,omitempty"`
+	FirstChunkMs  float64                `protobuf:"fixed64,7,opt,name=first_chunk_ms,json=firstChunkMs,proto3" json:"first_chunk_ms,omitempty"`
+	UpstreamMs    float64                `protobuf:"fixed64,8,opt,name=upstream_ms,json=upstreamMs,proto3" json:"upstream_ms,omitempty"`
+	TotalMs       float64                `protobuf:"fixed64,9,opt,name=total_ms,json=totalMs,proto3" json:"total_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelExecutionMeta) Reset() {
+	*x = ModelExecutionMeta{}
+	mi := &file_forma_v1_core_proto_msgTypes[153]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelExecutionMeta) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelExecutionMeta) ProtoMessage() {}
+
+func (x *ModelExecutionMeta) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[153]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelExecutionMeta.ProtoReflect.Descriptor instead.
+func (*ModelExecutionMeta) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{153}
+}
+
+func (x *ModelExecutionMeta) GetConfigId() string {
+	if x != nil {
+		return x.ConfigId
+	}
+	return ""
+}
+
+func (x *ModelExecutionMeta) GetConfigVersion() int32 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
+}
+
+func (x *ModelExecutionMeta) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *ModelExecutionMeta) GetProtocol() string {
+	if x != nil {
+		return x.Protocol
+	}
+	return ""
+}
+
+func (x *ModelExecutionMeta) GetAttemptsUsed() int32 {
+	if x != nil {
+		return x.AttemptsUsed
+	}
+	return 0
+}
+
+func (x *ModelExecutionMeta) GetQueueWaitMs() float64 {
+	if x != nil {
+		return x.QueueWaitMs
+	}
+	return 0
+}
+
+func (x *ModelExecutionMeta) GetFirstChunkMs() float64 {
+	if x != nil {
+		return x.FirstChunkMs
+	}
+	return 0
+}
+
+func (x *ModelExecutionMeta) GetUpstreamMs() float64 {
+	if x != nil {
+		return x.UpstreamMs
+	}
+	return 0
+}
+
+func (x *ModelExecutionMeta) GetTotalMs() float64 {
+	if x != nil {
+		return x.TotalMs
+	}
+	return 0
+}
+
+type CompleteRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskType        ModelTaskType          `protobuf:"varint,1,opt,name=task_type,json=taskType,proto3,enum=forma.v1.ModelTaskType" json:"task_type,omitempty"`
+	Messages        []*ModelMessage        `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
+	ResponseFormat  ModelResponseFormat    `protobuf:"varint,3,opt,name=response_format,json=responseFormat,proto3,enum=forma.v1.ModelResponseFormat" json:"response_format,omitempty"`
+	MaxOutputTokens int32                  `protobuf:"varint,4,opt,name=max_output_tokens,json=maxOutputTokens,proto3" json:"max_output_tokens,omitempty"`
+	Sampling        *ModelSamplingParams   `protobuf:"bytes,5,opt,name=sampling,proto3" json:"sampling,omitempty"`
+	Correlation     *ModelCorrelation      `protobuf:"bytes,6,opt,name=correlation,proto3" json:"correlation,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CompleteRequest) Reset() {
+	*x = CompleteRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[154]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteRequest) ProtoMessage() {}
+
+func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[154]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteRequest.ProtoReflect.Descriptor instead.
+func (*CompleteRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{154}
+}
+
+func (x *CompleteRequest) GetTaskType() ModelTaskType {
+	if x != nil {
+		return x.TaskType
+	}
+	return ModelTaskType_MODEL_TASK_TYPE_UNSPECIFIED
+}
+
+func (x *CompleteRequest) GetMessages() []*ModelMessage {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *CompleteRequest) GetResponseFormat() ModelResponseFormat {
+	if x != nil {
+		return x.ResponseFormat
+	}
+	return ModelResponseFormat_MODEL_RESPONSE_FORMAT_UNSPECIFIED
+}
+
+func (x *CompleteRequest) GetMaxOutputTokens() int32 {
+	if x != nil {
+		return x.MaxOutputTokens
+	}
+	return 0
+}
+
+func (x *CompleteRequest) GetSampling() *ModelSamplingParams {
+	if x != nil {
+		return x.Sampling
+	}
+	return nil
+}
+
+func (x *CompleteRequest) GetCorrelation() *ModelCorrelation {
+	if x != nil {
+		return x.Correlation
+	}
+	return nil
+}
+
+type CompleteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"` // Normalized assistant output; never raw provider JSON or hidden reasoning blocks.
+	FinishReason  ModelFinishReason      `protobuf:"varint,2,opt,name=finish_reason,json=finishReason,proto3,enum=forma.v1.ModelFinishReason" json:"finish_reason,omitempty"`
+	Usage         *ModelUsage            `protobuf:"bytes,3,opt,name=usage,proto3" json:"usage,omitempty"`
+	Meta          *ModelExecutionMeta    `protobuf:"bytes,4,opt,name=meta,proto3" json:"meta,omitempty"`
+	Error         *ModelError            `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompleteResponse) Reset() {
+	*x = CompleteResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[155]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompleteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompleteResponse) ProtoMessage() {}
+
+func (x *CompleteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[155]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompleteResponse.ProtoReflect.Descriptor instead.
+func (*CompleteResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{155}
+}
+
+func (x *CompleteResponse) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *CompleteResponse) GetFinishReason() ModelFinishReason {
+	if x != nil {
+		return x.FinishReason
+	}
+	return ModelFinishReason_MODEL_FINISH_REASON_UNSPECIFIED
+}
+
+func (x *CompleteResponse) GetUsage() *ModelUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *CompleteResponse) GetMeta() *ModelExecutionMeta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *CompleteResponse) GetError() *ModelError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type StreamCompleteRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskType        ModelTaskType          `protobuf:"varint,1,opt,name=task_type,json=taskType,proto3,enum=forma.v1.ModelTaskType" json:"task_type,omitempty"`
+	Messages        []*ModelMessage        `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
+	ResponseFormat  ModelResponseFormat    `protobuf:"varint,3,opt,name=response_format,json=responseFormat,proto3,enum=forma.v1.ModelResponseFormat" json:"response_format,omitempty"`
+	MaxOutputTokens int32                  `protobuf:"varint,4,opt,name=max_output_tokens,json=maxOutputTokens,proto3" json:"max_output_tokens,omitempty"`
+	Sampling        *ModelSamplingParams   `protobuf:"bytes,5,opt,name=sampling,proto3" json:"sampling,omitempty"`
+	Correlation     *ModelCorrelation      `protobuf:"bytes,6,opt,name=correlation,proto3" json:"correlation,omitempty"`
+	EmitTextDeltas  bool                   `protobuf:"varint,7,opt,name=emit_text_deltas,json=emitTextDeltas,proto3" json:"emit_text_deltas,omitempty"` // Plain-text streaming opt-in; ignored when response_format is JSON_OBJECT.
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *StreamCompleteRequest) Reset() {
+	*x = StreamCompleteRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[156]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamCompleteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamCompleteRequest) ProtoMessage() {}
+
+func (x *StreamCompleteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[156]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamCompleteRequest.ProtoReflect.Descriptor instead.
+func (*StreamCompleteRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{156}
+}
+
+func (x *StreamCompleteRequest) GetTaskType() ModelTaskType {
+	if x != nil {
+		return x.TaskType
+	}
+	return ModelTaskType_MODEL_TASK_TYPE_UNSPECIFIED
+}
+
+func (x *StreamCompleteRequest) GetMessages() []*ModelMessage {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *StreamCompleteRequest) GetResponseFormat() ModelResponseFormat {
+	if x != nil {
+		return x.ResponseFormat
+	}
+	return ModelResponseFormat_MODEL_RESPONSE_FORMAT_UNSPECIFIED
+}
+
+func (x *StreamCompleteRequest) GetMaxOutputTokens() int32 {
+	if x != nil {
+		return x.MaxOutputTokens
+	}
+	return 0
+}
+
+func (x *StreamCompleteRequest) GetSampling() *ModelSamplingParams {
+	if x != nil {
+		return x.Sampling
+	}
+	return nil
+}
+
+func (x *StreamCompleteRequest) GetCorrelation() *ModelCorrelation {
+	if x != nil {
+		return x.Correlation
+	}
+	return nil
+}
+
+func (x *StreamCompleteRequest) GetEmitTextDeltas() bool {
+	if x != nil {
+		return x.EmitTextDeltas
+	}
+	return false
+}
+
+type ModelStreamProgress struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Step          string                 `protobuf:"bytes,1,opt,name=step,proto3" json:"step,omitempty"` // Real server progress stage (e.g., "queued", "connecting", "generating").
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelStreamProgress) Reset() {
+	*x = ModelStreamProgress{}
+	mi := &file_forma_v1_core_proto_msgTypes[157]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelStreamProgress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelStreamProgress) ProtoMessage() {}
+
+func (x *ModelStreamProgress) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[157]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelStreamProgress.ProtoReflect.Descriptor instead.
+func (*ModelStreamProgress) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{157}
+}
+
+func (x *ModelStreamProgress) GetStep() string {
+	if x != nil {
+		return x.Step
+	}
+	return ""
+}
+
+func (x *ModelStreamProgress) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type ModelStreamDelta struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Delta         string                 `protobuf:"bytes,1,opt,name=delta,proto3" json:"delta,omitempty"` // Verified plain-text fragment only; never emitted for structured JSON outputs.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelStreamDelta) Reset() {
+	*x = ModelStreamDelta{}
+	mi := &file_forma_v1_core_proto_msgTypes[158]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelStreamDelta) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelStreamDelta) ProtoMessage() {}
+
+func (x *ModelStreamDelta) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[158]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelStreamDelta.ProtoReflect.Descriptor instead.
+func (*ModelStreamDelta) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{158}
+}
+
+func (x *ModelStreamDelta) GetDelta() string {
+	if x != nil {
+		return x.Delta
+	}
+	return ""
+}
+
+type ModelStreamTerminal struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Status        ModelStreamTerminalStatus `protobuf:"varint,1,opt,name=status,proto3,enum=forma.v1.ModelStreamTerminalStatus" json:"status,omitempty"`
+	Text          string                    `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	FinishReason  ModelFinishReason         `protobuf:"varint,3,opt,name=finish_reason,json=finishReason,proto3,enum=forma.v1.ModelFinishReason" json:"finish_reason,omitempty"`
+	Usage         *ModelUsage               `protobuf:"bytes,4,opt,name=usage,proto3" json:"usage,omitempty"`
+	Meta          *ModelExecutionMeta       `protobuf:"bytes,5,opt,name=meta,proto3" json:"meta,omitempty"`
+	Error         *ModelError               `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelStreamTerminal) Reset() {
+	*x = ModelStreamTerminal{}
+	mi := &file_forma_v1_core_proto_msgTypes[159]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelStreamTerminal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelStreamTerminal) ProtoMessage() {}
+
+func (x *ModelStreamTerminal) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[159]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelStreamTerminal.ProtoReflect.Descriptor instead.
+func (*ModelStreamTerminal) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{159}
+}
+
+func (x *ModelStreamTerminal) GetStatus() ModelStreamTerminalStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ModelStreamTerminalStatus_MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED
+}
+
+func (x *ModelStreamTerminal) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ModelStreamTerminal) GetFinishReason() ModelFinishReason {
+	if x != nil {
+		return x.FinishReason
+	}
+	return ModelFinishReason_MODEL_FINISH_REASON_UNSPECIFIED
+}
+
+func (x *ModelStreamTerminal) GetUsage() *ModelUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *ModelStreamTerminal) GetMeta() *ModelExecutionMeta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *ModelStreamTerminal) GetError() *ModelError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type StreamCompleteResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Seq   int64                  `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"` // Strictly monotonic 1, 2, ... within one stream.
+	// Types that are valid to be assigned to Event:
+	//
+	//	*StreamCompleteResponse_Progress
+	//	*StreamCompleteResponse_TextDelta
+	//	*StreamCompleteResponse_Terminal
+	Event         isStreamCompleteResponse_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamCompleteResponse) Reset() {
+	*x = StreamCompleteResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[160]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamCompleteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamCompleteResponse) ProtoMessage() {}
+
+func (x *StreamCompleteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[160]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamCompleteResponse.ProtoReflect.Descriptor instead.
+func (*StreamCompleteResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{160}
+}
+
+func (x *StreamCompleteResponse) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *StreamCompleteResponse) GetEvent() isStreamCompleteResponse_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *StreamCompleteResponse) GetProgress() *ModelStreamProgress {
+	if x != nil {
+		if x, ok := x.Event.(*StreamCompleteResponse_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *StreamCompleteResponse) GetTextDelta() *ModelStreamDelta {
+	if x != nil {
+		if x, ok := x.Event.(*StreamCompleteResponse_TextDelta); ok {
+			return x.TextDelta
+		}
+	}
+	return nil
+}
+
+func (x *StreamCompleteResponse) GetTerminal() *ModelStreamTerminal {
+	if x != nil {
+		if x, ok := x.Event.(*StreamCompleteResponse_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isStreamCompleteResponse_Event interface {
+	isStreamCompleteResponse_Event()
+}
+
+type StreamCompleteResponse_Progress struct {
+	Progress *ModelStreamProgress `protobuf:"bytes,2,opt,name=progress,proto3,oneof"`
+}
+
+type StreamCompleteResponse_TextDelta struct {
+	TextDelta *ModelStreamDelta `protobuf:"bytes,3,opt,name=text_delta,json=textDelta,proto3,oneof"`
+}
+
+type StreamCompleteResponse_Terminal struct {
+	Terminal *ModelStreamTerminal `protobuf:"bytes,4,opt,name=terminal,proto3,oneof"`
+}
+
+func (*StreamCompleteResponse_Progress) isStreamCompleteResponse_Event() {}
+
+func (*StreamCompleteResponse_TextDelta) isStreamCompleteResponse_Event() {}
+
+func (*StreamCompleteResponse_Terminal) isStreamCompleteResponse_Event() {}
+
+type ProbeModelRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ModelConfigId string                 `protobuf:"bytes,1,opt,name=model_config_id,json=modelConfigId,proto3" json:"model_config_id,omitempty"` // Required UUID of the configuration to probe.
+	Correlation   *ModelCorrelation      `protobuf:"bytes,2,opt,name=correlation,proto3" json:"correlation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProbeModelRequest) Reset() {
+	*x = ProbeModelRequest{}
+	mi := &file_forma_v1_core_proto_msgTypes[161]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProbeModelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProbeModelRequest) ProtoMessage() {}
+
+func (x *ProbeModelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[161]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProbeModelRequest.ProtoReflect.Descriptor instead.
+func (*ProbeModelRequest) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{161}
+}
+
+func (x *ProbeModelRequest) GetModelConfigId() string {
+	if x != nil {
+		return x.ModelConfigId
+	}
+	return ""
+}
+
+func (x *ProbeModelRequest) GetCorrelation() *ModelCorrelation {
+	if x != nil {
+		return x.Correlation
+	}
+	return nil
+}
+
+type ProbeModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reachable     bool                   `protobuf:"varint,1,opt,name=reachable,proto3" json:"reachable,omitempty"`
+	Meta          *ModelExecutionMeta    `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
+	Usage         *ModelUsage            `protobuf:"bytes,3,opt,name=usage,proto3" json:"usage,omitempty"`
+	Error         *ModelError            `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProbeModelResponse) Reset() {
+	*x = ProbeModelResponse{}
+	mi := &file_forma_v1_core_proto_msgTypes[162]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProbeModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProbeModelResponse) ProtoMessage() {}
+
+func (x *ProbeModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_forma_v1_core_proto_msgTypes[162]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProbeModelResponse.ProtoReflect.Descriptor instead.
+func (*ProbeModelResponse) Descriptor() ([]byte, []int) {
+	return file_forma_v1_core_proto_rawDescGZIP(), []int{162}
+}
+
+func (x *ProbeModelResponse) GetReachable() bool {
+	if x != nil {
+		return x.Reachable
+	}
+	return false
+}
+
+func (x *ProbeModelResponse) GetMeta() *ModelExecutionMeta {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *ProbeModelResponse) GetUsage() *ModelUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *ProbeModelResponse) GetError() *ModelError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
 var File_forma_v1_core_proto protoreflect.FileDescriptor
 
 const file_forma_v1_core_proto_rawDesc = "" +
@@ -10466,7 +11956,142 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\x16archive_retention_days\x18\x02 \x01(\x05R\x14archiveRetentionDays\x12.\n" +
 	"\x13enterprise_max_days\x18\x03 \x01(\x05R\x11enterpriseMaxDays\"`\n" +
 	"$UpdateCopilotRetentionPolicyResponse\x128\n" +
-	"\x06policy\x18\x01 \x01(\v2 .forma.v1.CopilotRetentionPolicyR\x06policy2\xc3\x02\n" +
+	"\x06policy\x18\x01 \x01(\v2 .forma.v1.CopilotRetentionPolicyR\x06policy\"X\n" +
+	"\fModelMessage\x12.\n" +
+	"\x04role\x18\x01 \x01(\x0e2\x1a.forma.v1.ModelMessageRoleR\x04role\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\"7\n" +
+	"\x13ModelSamplingParams\x12 \n" +
+	"\vtemperature\x18\x01 \x01(\x01R\vtemperature\"\xdc\x01\n" +
+	"\x10ModelCorrelation\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\x12\x19\n" +
+	"\bturn_key\x18\x02 \x01(\tR\aturnKey\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x03 \x01(\tR\tsessionId\x12\x14\n" +
+	"\x05stage\x18\x04 \x01(\tR\x05stage\x128\n" +
+	"\x18attempt_budget_remaining\x18\x05 \x01(\x05R\x16attemptBudgetRemaining\x12\x1f\n" +
+	"\vdeadline_ms\x18\x06 \x01(\x05R\n" +
+	"deadlineMs\"\xb5\x01\n" +
+	"\n" +
+	"ModelUsage\x122\n" +
+	"\x06status\x18\x01 \x01(\x0e2\x1a.forma.v1.ModelUsageStatusR\x06status\x12#\n" +
+	"\rprompt_tokens\x18\x02 \x01(\x05R\fpromptTokens\x12+\n" +
+	"\x11completion_tokens\x18\x03 \x01(\x05R\x10completionTokens\x12!\n" +
+	"\ftotal_tokens\x18\x04 \x01(\x05R\vtotalTokens\"\xca\x01\n" +
+	"\n" +
+	"ModelError\x12,\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x18.forma.v1.ModelErrorCodeR\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\x12\x1c\n" +
+	"\tretryable\x18\x03 \x01(\bR\tretryable\x12$\n" +
+	"\x0eretry_after_ms\x18\x04 \x01(\x05R\fretryAfterMs\x120\n" +
+	"\x14upstream_http_status\x18\x05 \x01(\x05R\x12upstreamHttpStatus\"\xba\x02\n" +
+	"\x12ModelExecutionMeta\x12\x1b\n" +
+	"\tconfig_id\x18\x01 \x01(\tR\bconfigId\x12%\n" +
+	"\x0econfig_version\x18\x02 \x01(\x05R\rconfigVersion\x12\x19\n" +
+	"\bmodel_id\x18\x03 \x01(\tR\amodelId\x12\x1a\n" +
+	"\bprotocol\x18\x04 \x01(\tR\bprotocol\x12#\n" +
+	"\rattempts_used\x18\x05 \x01(\x05R\fattemptsUsed\x12\"\n" +
+	"\rqueue_wait_ms\x18\x06 \x01(\x01R\vqueueWaitMs\x12$\n" +
+	"\x0efirst_chunk_ms\x18\a \x01(\x01R\ffirstChunkMs\x12\x1f\n" +
+	"\vupstream_ms\x18\b \x01(\x01R\n" +
+	"upstreamMs\x12\x19\n" +
+	"\btotal_ms\x18\t \x01(\x01R\atotalMs\"\xe8\x02\n" +
+	"\x0fCompleteRequest\x124\n" +
+	"\ttask_type\x18\x01 \x01(\x0e2\x17.forma.v1.ModelTaskTypeR\btaskType\x122\n" +
+	"\bmessages\x18\x02 \x03(\v2\x16.forma.v1.ModelMessageR\bmessages\x12F\n" +
+	"\x0fresponse_format\x18\x03 \x01(\x0e2\x1d.forma.v1.ModelResponseFormatR\x0eresponseFormat\x12*\n" +
+	"\x11max_output_tokens\x18\x04 \x01(\x05R\x0fmaxOutputTokens\x129\n" +
+	"\bsampling\x18\x05 \x01(\v2\x1d.forma.v1.ModelSamplingParamsR\bsampling\x12<\n" +
+	"\vcorrelation\x18\x06 \x01(\v2\x1a.forma.v1.ModelCorrelationR\vcorrelation\"\xf2\x01\n" +
+	"\x10CompleteResponse\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12@\n" +
+	"\rfinish_reason\x18\x02 \x01(\x0e2\x1b.forma.v1.ModelFinishReasonR\ffinishReason\x12*\n" +
+	"\x05usage\x18\x03 \x01(\v2\x14.forma.v1.ModelUsageR\x05usage\x120\n" +
+	"\x04meta\x18\x04 \x01(\v2\x1c.forma.v1.ModelExecutionMetaR\x04meta\x12*\n" +
+	"\x05error\x18\x05 \x01(\v2\x14.forma.v1.ModelErrorR\x05error\"\x98\x03\n" +
+	"\x15StreamCompleteRequest\x124\n" +
+	"\ttask_type\x18\x01 \x01(\x0e2\x17.forma.v1.ModelTaskTypeR\btaskType\x122\n" +
+	"\bmessages\x18\x02 \x03(\v2\x16.forma.v1.ModelMessageR\bmessages\x12F\n" +
+	"\x0fresponse_format\x18\x03 \x01(\x0e2\x1d.forma.v1.ModelResponseFormatR\x0eresponseFormat\x12*\n" +
+	"\x11max_output_tokens\x18\x04 \x01(\x05R\x0fmaxOutputTokens\x129\n" +
+	"\bsampling\x18\x05 \x01(\v2\x1d.forma.v1.ModelSamplingParamsR\bsampling\x12<\n" +
+	"\vcorrelation\x18\x06 \x01(\v2\x1a.forma.v1.ModelCorrelationR\vcorrelation\x12(\n" +
+	"\x10emit_text_deltas\x18\a \x01(\bR\x0eemitTextDeltas\"?\n" +
+	"\x13ModelStreamProgress\x12\x12\n" +
+	"\x04step\x18\x01 \x01(\tR\x04step\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\"(\n" +
+	"\x10ModelStreamDelta\x12\x14\n" +
+	"\x05delta\x18\x01 \x01(\tR\x05delta\"\xb2\x02\n" +
+	"\x13ModelStreamTerminal\x12;\n" +
+	"\x06status\x18\x01 \x01(\x0e2#.forma.v1.ModelStreamTerminalStatusR\x06status\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12@\n" +
+	"\rfinish_reason\x18\x03 \x01(\x0e2\x1b.forma.v1.ModelFinishReasonR\ffinishReason\x12*\n" +
+	"\x05usage\x18\x04 \x01(\v2\x14.forma.v1.ModelUsageR\x05usage\x120\n" +
+	"\x04meta\x18\x05 \x01(\v2\x1c.forma.v1.ModelExecutionMetaR\x04meta\x12*\n" +
+	"\x05error\x18\x06 \x01(\v2\x14.forma.v1.ModelErrorR\x05error\"\xea\x01\n" +
+	"\x16StreamCompleteResponse\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\x03R\x03seq\x12;\n" +
+	"\bprogress\x18\x02 \x01(\v2\x1d.forma.v1.ModelStreamProgressH\x00R\bprogress\x12;\n" +
+	"\n" +
+	"text_delta\x18\x03 \x01(\v2\x1a.forma.v1.ModelStreamDeltaH\x00R\ttextDelta\x12;\n" +
+	"\bterminal\x18\x04 \x01(\v2\x1d.forma.v1.ModelStreamTerminalH\x00R\bterminalB\a\n" +
+	"\x05event\"y\n" +
+	"\x11ProbeModelRequest\x12&\n" +
+	"\x0fmodel_config_id\x18\x01 \x01(\tR\rmodelConfigId\x12<\n" +
+	"\vcorrelation\x18\x02 \x01(\v2\x1a.forma.v1.ModelCorrelationR\vcorrelation\"\xbc\x01\n" +
+	"\x12ProbeModelResponse\x12\x1c\n" +
+	"\treachable\x18\x01 \x01(\bR\treachable\x120\n" +
+	"\x04meta\x18\x02 \x01(\v2\x1c.forma.v1.ModelExecutionMetaR\x04meta\x12*\n" +
+	"\x05usage\x18\x03 \x01(\v2\x14.forma.v1.ModelUsageR\x05usage\x12*\n" +
+	"\x05error\x18\x04 \x01(\v2\x14.forma.v1.ModelErrorR\x05error*\xa0\x01\n" +
+	"\rModelTaskType\x12\x1f\n" +
+	"\x1bMODEL_TASK_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15MODEL_TASK_TYPE_ROUTE\x10\x01\x12\x19\n" +
+	"\x15MODEL_TASK_TYPE_QUERY\x10\x02\x12\x1c\n" +
+	"\x18MODEL_TASK_TYPE_GENERATE\x10\x03\x12\x1a\n" +
+	"\x16MODEL_TASK_TYPE_REPAIR\x10\x04*\x94\x01\n" +
+	"\x10ModelMessageRole\x12\"\n" +
+	"\x1eMODEL_MESSAGE_ROLE_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19MODEL_MESSAGE_ROLE_SYSTEM\x10\x01\x12\x1b\n" +
+	"\x17MODEL_MESSAGE_ROLE_USER\x10\x02\x12 \n" +
+	"\x1cMODEL_MESSAGE_ROLE_ASSISTANT\x10\x03*\x83\x01\n" +
+	"\x13ModelResponseFormat\x12%\n" +
+	"!MODEL_RESPONSE_FORMAT_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aMODEL_RESPONSE_FORMAT_TEXT\x10\x01\x12%\n" +
+	"!MODEL_RESPONSE_FORMAT_JSON_OBJECT\x10\x02*\xe0\x01\n" +
+	"\x11ModelFinishReason\x12#\n" +
+	"\x1fMODEL_FINISH_REASON_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18MODEL_FINISH_REASON_STOP\x10\x01\x12\x1e\n" +
+	"\x1aMODEL_FINISH_REASON_LENGTH\x10\x02\x12&\n" +
+	"\"MODEL_FINISH_REASON_CONTENT_FILTER\x10\x03\x12!\n" +
+	"\x1dMODEL_FINISH_REASON_CANCELLED\x10\x04\x12\x1d\n" +
+	"\x19MODEL_FINISH_REASON_ERROR\x10\x05*\x94\x01\n" +
+	"\x10ModelUsageStatus\x12\"\n" +
+	"\x1eMODEL_USAGE_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18MODEL_USAGE_STATUS_KNOWN\x10\x01\x12\x1e\n" +
+	"\x1aMODEL_USAGE_STATUS_PARTIAL\x10\x02\x12\x1e\n" +
+	"\x1aMODEL_USAGE_STATUS_UNKNOWN\x10\x03*\x96\x04\n" +
+	"\x0eModelErrorCode\x12 \n" +
+	"\x1cMODEL_ERROR_CODE_UNSPECIFIED\x10\x00\x12%\n" +
+	"!MODEL_ERROR_CODE_NO_DEFAULT_MODEL\x10\x01\x12#\n" +
+	"\x1fMODEL_ERROR_CODE_CONFIG_INVALID\x10\x02\x12'\n" +
+	"#MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN\x10\x03\x12\"\n" +
+	"\x1eMODEL_ERROR_CODE_UPSTREAM_AUTH\x10\x04\x12!\n" +
+	"\x1dMODEL_ERROR_CODE_RATE_LIMITED\x10\x05\x12$\n" +
+	" MODEL_ERROR_CODE_QUEUE_SATURATED\x10\x06\x12!\n" +
+	"\x1dMODEL_ERROR_CODE_CIRCUIT_OPEN\x10\a\x12\x1c\n" +
+	"\x18MODEL_ERROR_CODE_TIMEOUT\x10\b\x12)\n" +
+	"%MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE\x10\t\x12%\n" +
+	"!MODEL_ERROR_CODE_PROTOCOL_INVALID\x10\n" +
+	"\x12\x1e\n" +
+	"\x1aMODEL_ERROR_CODE_CANCELLED\x10\v\x12%\n" +
+	"!MODEL_ERROR_CODE_BUDGET_EXHAUSTED\x10\f\x12&\n" +
+	"\"MODEL_ERROR_CODE_PERMISSION_DENIED\x10\r*\xc4\x01\n" +
+	"\x19ModelStreamTerminalStatus\x12,\n" +
+	"(MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED\x10\x00\x12%\n" +
+	"!MODEL_STREAM_TERMINAL_STATUS_DONE\x10\x01\x12*\n" +
+	"&MODEL_STREAM_TERMINAL_STATUS_CANCELLED\x10\x02\x12&\n" +
+	"\"MODEL_STREAM_TERMINAL_STATUS_ERROR\x10\x032\xc3\x02\n" +
 	"\vAuthService\x128\n" +
 	"\x05Login\x12\x16.forma.v1.LoginRequest\x1a\x17.forma.v1.LoginResponse\x12J\n" +
 	"\vVerifyToken\x12\x1c.forma.v1.VerifyTokenRequest\x1a\x1d.forma.v1.VerifyTokenResponse\x12V\n" +
@@ -10542,7 +12167,12 @@ const file_forma_v1_core_proto_rawDesc = "" +
 	"\x11GetCopilotContext\x12\".forma.v1.GetCopilotContextRequest\x1a#.forma.v1.GetCopilotContextResponse\x12\\\n" +
 	"\x11RunCopilotCleanup\x12\".forma.v1.RunCopilotCleanupRequest\x1a#.forma.v1.RunCopilotCleanupResponse\x12t\n" +
 	"\x19GetCopilotRetentionPolicy\x12*.forma.v1.GetCopilotRetentionPolicyRequest\x1a+.forma.v1.GetCopilotRetentionPolicyResponse\x12}\n" +
-	"\x1cUpdateCopilotRetentionPolicy\x12-.forma.v1.UpdateCopilotRetentionPolicyRequest\x1a..forma.v1.UpdateCopilotRetentionPolicyResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
+	"\x1cUpdateCopilotRetentionPolicy\x12-.forma.v1.UpdateCopilotRetentionPolicyRequest\x1a..forma.v1.UpdateCopilotRetentionPolicyResponse2\xf8\x01\n" +
+	"\x13ModelGatewayService\x12A\n" +
+	"\bComplete\x12\x19.forma.v1.CompleteRequest\x1a\x1a.forma.v1.CompleteResponse\x12U\n" +
+	"\x0eStreamComplete\x12\x1f.forma.v1.StreamCompleteRequest\x1a .forma.v1.StreamCompleteResponse0\x01\x12G\n" +
+	"\n" +
+	"ProbeModel\x12\x1b.forma.v1.ProbeModelRequest\x1a\x1c.forma.v1.ProbeModelResponseBEZCgithub.com/forma-ai/forma/services/core-engine/gen/forma/v1;formav1b\x06proto3"
 
 var (
 	file_forma_v1_core_proto_rawDescOnce sync.Once
@@ -10556,350 +12186,408 @@ func file_forma_v1_core_proto_rawDescGZIP() []byte {
 	return file_forma_v1_core_proto_rawDescData
 }
 
-var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 149)
+var file_forma_v1_core_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_forma_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 164)
 var file_forma_v1_core_proto_goTypes = []any{
-	(*IssueDelegationRequest)(nil),               // 0: forma.v1.IssueDelegationRequest
-	(*IssueDelegationResponse)(nil),              // 1: forma.v1.IssueDelegationResponse
-	(*LoginRequest)(nil),                         // 2: forma.v1.LoginRequest
-	(*LoginResponse)(nil),                        // 3: forma.v1.LoginResponse
-	(*VerifyTokenRequest)(nil),                   // 4: forma.v1.VerifyTokenRequest
-	(*VerifyTokenResponse)(nil),                  // 5: forma.v1.VerifyTokenResponse
-	(*CheckPermissionRequest)(nil),               // 6: forma.v1.CheckPermissionRequest
-	(*CheckPermissionResponse)(nil),              // 7: forma.v1.CheckPermissionResponse
-	(*ListResourcesRequest)(nil),                 // 8: forma.v1.ListResourcesRequest
-	(*ResourceSummary)(nil),                      // 9: forma.v1.ResourceSummary
-	(*ListResourcesResponse)(nil),                // 10: forma.v1.ListResourcesResponse
-	(*GetResourceSchemasRequest)(nil),            // 11: forma.v1.GetResourceSchemasRequest
-	(*GetResourceSchemasResponse)(nil),           // 12: forma.v1.GetResourceSchemasResponse
-	(*AiSession)(nil),                            // 13: forma.v1.AiSession
-	(*CreateSessionRequest)(nil),                 // 14: forma.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),                // 15: forma.v1.CreateSessionResponse
-	(*GetSessionRequest)(nil),                    // 16: forma.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),                   // 17: forma.v1.GetSessionResponse
-	(*AppendTurnRequest)(nil),                    // 18: forma.v1.AppendTurnRequest
-	(*AppendTurnResponse)(nil),                   // 19: forma.v1.AppendTurnResponse
-	(*CloseSessionRequest)(nil),                  // 20: forma.v1.CloseSessionRequest
-	(*CloseSessionResponse)(nil),                 // 21: forma.v1.CloseSessionResponse
-	(*ProposalSummary)(nil),                      // 22: forma.v1.ProposalSummary
-	(*RevisionResult)(nil),                       // 23: forma.v1.RevisionResult
-	(*CreateProposalRequest)(nil),                // 24: forma.v1.CreateProposalRequest
-	(*CreateProposalResponse)(nil),               // 25: forma.v1.CreateProposalResponse
-	(*GetProposalRequest)(nil),                   // 26: forma.v1.GetProposalRequest
-	(*GetProposalResponse)(nil),                  // 27: forma.v1.GetProposalResponse
-	(*ApproveAndApplyProposalRequest)(nil),       // 28: forma.v1.ApproveAndApplyProposalRequest
-	(*ApproveAndApplyProposalResponse)(nil),      // 29: forma.v1.ApproveAndApplyProposalResponse
-	(*RejectProposalRequest)(nil),                // 30: forma.v1.RejectProposalRequest
-	(*RejectProposalResponse)(nil),               // 31: forma.v1.RejectProposalResponse
-	(*CreateRollbackProposalRequest)(nil),        // 32: forma.v1.CreateRollbackProposalRequest
-	(*CreateRollbackProposalResponse)(nil),       // 33: forma.v1.CreateRollbackProposalResponse
-	(*ListRecordsRequest)(nil),                   // 34: forma.v1.ListRecordsRequest
-	(*ListRecordsResponse)(nil),                  // 35: forma.v1.ListRecordsResponse
-	(*CreateRecordRequest)(nil),                  // 36: forma.v1.CreateRecordRequest
-	(*CreateRecordResponse)(nil),                 // 37: forma.v1.CreateRecordResponse
-	(*UpdateRecordRequest)(nil),                  // 38: forma.v1.UpdateRecordRequest
-	(*UpdateRecordResponse)(nil),                 // 39: forma.v1.UpdateRecordResponse
-	(*DeleteRecordRequest)(nil),                  // 40: forma.v1.DeleteRecordRequest
-	(*DeleteRecordResponse)(nil),                 // 41: forma.v1.DeleteRecordResponse
-	(*ExecuteReadQueryRequest)(nil),              // 42: forma.v1.ExecuteReadQueryRequest
-	(*QueryColumn)(nil),                          // 43: forma.v1.QueryColumn
-	(*ExecuteReadQueryResponse)(nil),             // 44: forma.v1.ExecuteReadQueryResponse
-	(*StreamExportRequest)(nil),                  // 45: forma.v1.StreamExportRequest
-	(*ExportColumn)(nil),                         // 46: forma.v1.ExportColumn
-	(*ExportHeader)(nil),                         // 47: forma.v1.ExportHeader
-	(*StreamExportResponse)(nil),                 // 48: forma.v1.StreamExportResponse
-	(*ModelConfig)(nil),                          // 49: forma.v1.ModelConfig
-	(*ListModelsRequest)(nil),                    // 50: forma.v1.ListModelsRequest
-	(*ListModelsResponse)(nil),                   // 51: forma.v1.ListModelsResponse
-	(*SaveModelRequest)(nil),                     // 52: forma.v1.SaveModelRequest
-	(*SaveModelResponse)(nil),                    // 53: forma.v1.SaveModelResponse
-	(*DeleteModelRequest)(nil),                   // 54: forma.v1.DeleteModelRequest
-	(*DeleteModelResponse)(nil),                  // 55: forma.v1.DeleteModelResponse
-	(*SetDefaultModelRequest)(nil),               // 56: forma.v1.SetDefaultModelRequest
-	(*SetDefaultModelResponse)(nil),              // 57: forma.v1.SetDefaultModelResponse
-	(*ResolveModelRequest)(nil),                  // 58: forma.v1.ResolveModelRequest
-	(*ResolveModelResponse)(nil),                 // 59: forma.v1.ResolveModelResponse
-	(*ReportModelTestRequest)(nil),               // 60: forma.v1.ReportModelTestRequest
-	(*ReportModelTestResponse)(nil),              // 61: forma.v1.ReportModelTestResponse
-	(*AdminUser)(nil),                            // 62: forma.v1.AdminUser
-	(*ListUsersRequest)(nil),                     // 63: forma.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),                    // 64: forma.v1.ListUsersResponse
-	(*CreateUserRequest)(nil),                    // 65: forma.v1.CreateUserRequest
-	(*CreateUserResponse)(nil),                   // 66: forma.v1.CreateUserResponse
-	(*UpdateUserProfileRequest)(nil),             // 67: forma.v1.UpdateUserProfileRequest
-	(*UpdateUserProfileResponse)(nil),            // 68: forma.v1.UpdateUserProfileResponse
-	(*SetUserStatusRequest)(nil),                 // 69: forma.v1.SetUserStatusRequest
-	(*SetUserStatusResponse)(nil),                // 70: forma.v1.SetUserStatusResponse
-	(*ResetUserPasswordRequest)(nil),             // 71: forma.v1.ResetUserPasswordRequest
-	(*ResetUserPasswordResponse)(nil),            // 72: forma.v1.ResetUserPasswordResponse
-	(*AssignUserRolesRequest)(nil),               // 73: forma.v1.AssignUserRolesRequest
-	(*AssignUserRolesResponse)(nil),              // 74: forma.v1.AssignUserRolesResponse
-	(*ChangePrivilegedRoleRequest)(nil),          // 75: forma.v1.ChangePrivilegedRoleRequest
-	(*ChangePrivilegedRoleResponse)(nil),         // 76: forma.v1.ChangePrivilegedRoleResponse
-	(*VerifyReauthRequest)(nil),                  // 77: forma.v1.VerifyReauthRequest
-	(*VerifyReauthResponse)(nil),                 // 78: forma.v1.VerifyReauthResponse
-	(*AdminRole)(nil),                            // 79: forma.v1.AdminRole
-	(*ListRolesRequest)(nil),                     // 80: forma.v1.ListRolesRequest
-	(*ListRolesResponse)(nil),                    // 81: forma.v1.ListRolesResponse
-	(*CreateRoleRequest)(nil),                    // 82: forma.v1.CreateRoleRequest
-	(*CreateRoleResponse)(nil),                   // 83: forma.v1.CreateRoleResponse
-	(*UpdateRoleRequest)(nil),                    // 84: forma.v1.UpdateRoleRequest
-	(*UpdateRoleResponse)(nil),                   // 85: forma.v1.UpdateRoleResponse
-	(*DeleteRoleRequest)(nil),                    // 86: forma.v1.DeleteRoleRequest
-	(*DeleteRoleResponse)(nil),                   // 87: forma.v1.DeleteRoleResponse
-	(*PermissionItem)(nil),                       // 88: forma.v1.PermissionItem
-	(*AiCapability)(nil),                         // 89: forma.v1.AiCapability
-	(*GetPermissionCatalogRequest)(nil),          // 90: forma.v1.GetPermissionCatalogRequest
-	(*GetPermissionCatalogResponse)(nil),         // 91: forma.v1.GetPermissionCatalogResponse
-	(*AuditLogEntry)(nil),                        // 92: forma.v1.AuditLogEntry
-	(*ListAuditLogsRequest)(nil),                 // 93: forma.v1.ListAuditLogsRequest
-	(*ListAuditLogsResponse)(nil),                // 94: forma.v1.ListAuditLogsResponse
-	(*ResourceFieldMeta)(nil),                    // 95: forma.v1.ResourceFieldMeta
-	(*PolicyResourceCatalog)(nil),                // 96: forma.v1.PolicyResourceCatalog
-	(*RoleFieldPolicy)(nil),                      // 97: forma.v1.RoleFieldPolicy
-	(*RoleRowPolicy)(nil),                        // 98: forma.v1.RoleRowPolicy
-	(*GetRolePoliciesRequest)(nil),               // 99: forma.v1.GetRolePoliciesRequest
-	(*GetRolePoliciesResponse)(nil),              // 100: forma.v1.GetRolePoliciesResponse
-	(*ReplaceRolePoliciesRequest)(nil),           // 101: forma.v1.ReplaceRolePoliciesRequest
-	(*ReplaceRolePoliciesResponse)(nil),          // 102: forma.v1.ReplaceRolePoliciesResponse
-	(*PreviewEffectivePermissionsRequest)(nil),   // 103: forma.v1.PreviewEffectivePermissionsRequest
-	(*EffectiveRoleSummary)(nil),                 // 104: forma.v1.EffectiveRoleSummary
-	(*EffectivePermissionSource)(nil),            // 105: forma.v1.EffectivePermissionSource
-	(*FieldPolicySource)(nil),                    // 106: forma.v1.FieldPolicySource
-	(*EffectiveFieldAccess)(nil),                 // 107: forma.v1.EffectiveFieldAccess
-	(*EffectiveRowRule)(nil),                     // 108: forma.v1.EffectiveRowRule
-	(*EffectiveRowGroup)(nil),                    // 109: forma.v1.EffectiveRowGroup
-	(*EffectiveRowScope)(nil),                    // 110: forma.v1.EffectiveRowScope
-	(*EffectiveResourceAccess)(nil),              // 111: forma.v1.EffectiveResourceAccess
-	(*EffectiveAiCapability)(nil),                // 112: forma.v1.EffectiveAiCapability
-	(*PreviewEffectivePermissionsResponse)(nil),  // 113: forma.v1.PreviewEffectivePermissionsResponse
-	(*CopilotThread)(nil),                        // 114: forma.v1.CopilotThread
-	(*CopilotTurn)(nil),                          // 115: forma.v1.CopilotTurn
-	(*CopilotContextMessage)(nil),                // 116: forma.v1.CopilotContextMessage
-	(*ListCopilotThreadsRequest)(nil),            // 117: forma.v1.ListCopilotThreadsRequest
-	(*ListCopilotThreadsResponse)(nil),           // 118: forma.v1.ListCopilotThreadsResponse
-	(*GetCopilotThreadRequest)(nil),              // 119: forma.v1.GetCopilotThreadRequest
-	(*GetCopilotThreadResponse)(nil),             // 120: forma.v1.GetCopilotThreadResponse
-	(*CreateCopilotThreadRequest)(nil),           // 121: forma.v1.CreateCopilotThreadRequest
-	(*CreateCopilotThreadResponse)(nil),          // 122: forma.v1.CreateCopilotThreadResponse
-	(*UpdateCopilotThreadRequest)(nil),           // 123: forma.v1.UpdateCopilotThreadRequest
-	(*UpdateCopilotThreadResponse)(nil),          // 124: forma.v1.UpdateCopilotThreadResponse
-	(*DeleteCopilotThreadRequest)(nil),           // 125: forma.v1.DeleteCopilotThreadRequest
-	(*DeleteCopilotThreadResponse)(nil),          // 126: forma.v1.DeleteCopilotThreadResponse
-	(*ClearCopilotThreadsRequest)(nil),           // 127: forma.v1.ClearCopilotThreadsRequest
-	(*ClearCopilotThreadsResponse)(nil),          // 128: forma.v1.ClearCopilotThreadsResponse
-	(*ListCopilotTurnsRequest)(nil),              // 129: forma.v1.ListCopilotTurnsRequest
-	(*ListCopilotTurnsResponse)(nil),             // 130: forma.v1.ListCopilotTurnsResponse
-	(*BeginCopilotTurnRequest)(nil),              // 131: forma.v1.BeginCopilotTurnRequest
-	(*BeginCopilotTurnResponse)(nil),             // 132: forma.v1.BeginCopilotTurnResponse
-	(*CompleteCopilotTurnRequest)(nil),           // 133: forma.v1.CompleteCopilotTurnRequest
-	(*CompleteCopilotTurnResponse)(nil),          // 134: forma.v1.CompleteCopilotTurnResponse
-	(*GetCopilotTurnRequest)(nil),                // 135: forma.v1.GetCopilotTurnRequest
-	(*GetCopilotTurnResponse)(nil),               // 136: forma.v1.GetCopilotTurnResponse
-	(*BindCopilotSessionRequest)(nil),            // 137: forma.v1.BindCopilotSessionRequest
-	(*BindCopilotSessionResponse)(nil),           // 138: forma.v1.BindCopilotSessionResponse
-	(*GetCopilotContextRequest)(nil),             // 139: forma.v1.GetCopilotContextRequest
-	(*GetCopilotContextResponse)(nil),            // 140: forma.v1.GetCopilotContextResponse
-	(*RunCopilotCleanupRequest)(nil),             // 141: forma.v1.RunCopilotCleanupRequest
-	(*RunCopilotCleanupResponse)(nil),            // 142: forma.v1.RunCopilotCleanupResponse
-	(*CopilotRetentionPolicy)(nil),               // 143: forma.v1.CopilotRetentionPolicy
-	(*GetCopilotRetentionPolicyRequest)(nil),     // 144: forma.v1.GetCopilotRetentionPolicyRequest
-	(*GetCopilotRetentionPolicyResponse)(nil),    // 145: forma.v1.GetCopilotRetentionPolicyResponse
-	(*UpdateCopilotRetentionPolicyRequest)(nil),  // 146: forma.v1.UpdateCopilotRetentionPolicyRequest
-	(*UpdateCopilotRetentionPolicyResponse)(nil), // 147: forma.v1.UpdateCopilotRetentionPolicyResponse
-	nil, // 148: forma.v1.ExportColumn.EnumLabelsEntry
+	(ModelTaskType)(0),                           // 0: forma.v1.ModelTaskType
+	(ModelMessageRole)(0),                        // 1: forma.v1.ModelMessageRole
+	(ModelResponseFormat)(0),                     // 2: forma.v1.ModelResponseFormat
+	(ModelFinishReason)(0),                       // 3: forma.v1.ModelFinishReason
+	(ModelUsageStatus)(0),                        // 4: forma.v1.ModelUsageStatus
+	(ModelErrorCode)(0),                          // 5: forma.v1.ModelErrorCode
+	(ModelStreamTerminalStatus)(0),               // 6: forma.v1.ModelStreamTerminalStatus
+	(*IssueDelegationRequest)(nil),               // 7: forma.v1.IssueDelegationRequest
+	(*IssueDelegationResponse)(nil),              // 8: forma.v1.IssueDelegationResponse
+	(*LoginRequest)(nil),                         // 9: forma.v1.LoginRequest
+	(*LoginResponse)(nil),                        // 10: forma.v1.LoginResponse
+	(*VerifyTokenRequest)(nil),                   // 11: forma.v1.VerifyTokenRequest
+	(*VerifyTokenResponse)(nil),                  // 12: forma.v1.VerifyTokenResponse
+	(*CheckPermissionRequest)(nil),               // 13: forma.v1.CheckPermissionRequest
+	(*CheckPermissionResponse)(nil),              // 14: forma.v1.CheckPermissionResponse
+	(*ListResourcesRequest)(nil),                 // 15: forma.v1.ListResourcesRequest
+	(*ResourceSummary)(nil),                      // 16: forma.v1.ResourceSummary
+	(*ListResourcesResponse)(nil),                // 17: forma.v1.ListResourcesResponse
+	(*GetResourceSchemasRequest)(nil),            // 18: forma.v1.GetResourceSchemasRequest
+	(*GetResourceSchemasResponse)(nil),           // 19: forma.v1.GetResourceSchemasResponse
+	(*AiSession)(nil),                            // 20: forma.v1.AiSession
+	(*CreateSessionRequest)(nil),                 // 21: forma.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),                // 22: forma.v1.CreateSessionResponse
+	(*GetSessionRequest)(nil),                    // 23: forma.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),                   // 24: forma.v1.GetSessionResponse
+	(*AppendTurnRequest)(nil),                    // 25: forma.v1.AppendTurnRequest
+	(*AppendTurnResponse)(nil),                   // 26: forma.v1.AppendTurnResponse
+	(*CloseSessionRequest)(nil),                  // 27: forma.v1.CloseSessionRequest
+	(*CloseSessionResponse)(nil),                 // 28: forma.v1.CloseSessionResponse
+	(*ProposalSummary)(nil),                      // 29: forma.v1.ProposalSummary
+	(*RevisionResult)(nil),                       // 30: forma.v1.RevisionResult
+	(*CreateProposalRequest)(nil),                // 31: forma.v1.CreateProposalRequest
+	(*CreateProposalResponse)(nil),               // 32: forma.v1.CreateProposalResponse
+	(*GetProposalRequest)(nil),                   // 33: forma.v1.GetProposalRequest
+	(*GetProposalResponse)(nil),                  // 34: forma.v1.GetProposalResponse
+	(*ApproveAndApplyProposalRequest)(nil),       // 35: forma.v1.ApproveAndApplyProposalRequest
+	(*ApproveAndApplyProposalResponse)(nil),      // 36: forma.v1.ApproveAndApplyProposalResponse
+	(*RejectProposalRequest)(nil),                // 37: forma.v1.RejectProposalRequest
+	(*RejectProposalResponse)(nil),               // 38: forma.v1.RejectProposalResponse
+	(*CreateRollbackProposalRequest)(nil),        // 39: forma.v1.CreateRollbackProposalRequest
+	(*CreateRollbackProposalResponse)(nil),       // 40: forma.v1.CreateRollbackProposalResponse
+	(*ListRecordsRequest)(nil),                   // 41: forma.v1.ListRecordsRequest
+	(*ListRecordsResponse)(nil),                  // 42: forma.v1.ListRecordsResponse
+	(*CreateRecordRequest)(nil),                  // 43: forma.v1.CreateRecordRequest
+	(*CreateRecordResponse)(nil),                 // 44: forma.v1.CreateRecordResponse
+	(*UpdateRecordRequest)(nil),                  // 45: forma.v1.UpdateRecordRequest
+	(*UpdateRecordResponse)(nil),                 // 46: forma.v1.UpdateRecordResponse
+	(*DeleteRecordRequest)(nil),                  // 47: forma.v1.DeleteRecordRequest
+	(*DeleteRecordResponse)(nil),                 // 48: forma.v1.DeleteRecordResponse
+	(*ExecuteReadQueryRequest)(nil),              // 49: forma.v1.ExecuteReadQueryRequest
+	(*QueryColumn)(nil),                          // 50: forma.v1.QueryColumn
+	(*ExecuteReadQueryResponse)(nil),             // 51: forma.v1.ExecuteReadQueryResponse
+	(*StreamExportRequest)(nil),                  // 52: forma.v1.StreamExportRequest
+	(*ExportColumn)(nil),                         // 53: forma.v1.ExportColumn
+	(*ExportHeader)(nil),                         // 54: forma.v1.ExportHeader
+	(*StreamExportResponse)(nil),                 // 55: forma.v1.StreamExportResponse
+	(*ModelConfig)(nil),                          // 56: forma.v1.ModelConfig
+	(*ListModelsRequest)(nil),                    // 57: forma.v1.ListModelsRequest
+	(*ListModelsResponse)(nil),                   // 58: forma.v1.ListModelsResponse
+	(*SaveModelRequest)(nil),                     // 59: forma.v1.SaveModelRequest
+	(*SaveModelResponse)(nil),                    // 60: forma.v1.SaveModelResponse
+	(*DeleteModelRequest)(nil),                   // 61: forma.v1.DeleteModelRequest
+	(*DeleteModelResponse)(nil),                  // 62: forma.v1.DeleteModelResponse
+	(*SetDefaultModelRequest)(nil),               // 63: forma.v1.SetDefaultModelRequest
+	(*SetDefaultModelResponse)(nil),              // 64: forma.v1.SetDefaultModelResponse
+	(*ResolveModelRequest)(nil),                  // 65: forma.v1.ResolveModelRequest
+	(*ResolveModelResponse)(nil),                 // 66: forma.v1.ResolveModelResponse
+	(*ReportModelTestRequest)(nil),               // 67: forma.v1.ReportModelTestRequest
+	(*ReportModelTestResponse)(nil),              // 68: forma.v1.ReportModelTestResponse
+	(*AdminUser)(nil),                            // 69: forma.v1.AdminUser
+	(*ListUsersRequest)(nil),                     // 70: forma.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),                    // 71: forma.v1.ListUsersResponse
+	(*CreateUserRequest)(nil),                    // 72: forma.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),                   // 73: forma.v1.CreateUserResponse
+	(*UpdateUserProfileRequest)(nil),             // 74: forma.v1.UpdateUserProfileRequest
+	(*UpdateUserProfileResponse)(nil),            // 75: forma.v1.UpdateUserProfileResponse
+	(*SetUserStatusRequest)(nil),                 // 76: forma.v1.SetUserStatusRequest
+	(*SetUserStatusResponse)(nil),                // 77: forma.v1.SetUserStatusResponse
+	(*ResetUserPasswordRequest)(nil),             // 78: forma.v1.ResetUserPasswordRequest
+	(*ResetUserPasswordResponse)(nil),            // 79: forma.v1.ResetUserPasswordResponse
+	(*AssignUserRolesRequest)(nil),               // 80: forma.v1.AssignUserRolesRequest
+	(*AssignUserRolesResponse)(nil),              // 81: forma.v1.AssignUserRolesResponse
+	(*ChangePrivilegedRoleRequest)(nil),          // 82: forma.v1.ChangePrivilegedRoleRequest
+	(*ChangePrivilegedRoleResponse)(nil),         // 83: forma.v1.ChangePrivilegedRoleResponse
+	(*VerifyReauthRequest)(nil),                  // 84: forma.v1.VerifyReauthRequest
+	(*VerifyReauthResponse)(nil),                 // 85: forma.v1.VerifyReauthResponse
+	(*AdminRole)(nil),                            // 86: forma.v1.AdminRole
+	(*ListRolesRequest)(nil),                     // 87: forma.v1.ListRolesRequest
+	(*ListRolesResponse)(nil),                    // 88: forma.v1.ListRolesResponse
+	(*CreateRoleRequest)(nil),                    // 89: forma.v1.CreateRoleRequest
+	(*CreateRoleResponse)(nil),                   // 90: forma.v1.CreateRoleResponse
+	(*UpdateRoleRequest)(nil),                    // 91: forma.v1.UpdateRoleRequest
+	(*UpdateRoleResponse)(nil),                   // 92: forma.v1.UpdateRoleResponse
+	(*DeleteRoleRequest)(nil),                    // 93: forma.v1.DeleteRoleRequest
+	(*DeleteRoleResponse)(nil),                   // 94: forma.v1.DeleteRoleResponse
+	(*PermissionItem)(nil),                       // 95: forma.v1.PermissionItem
+	(*AiCapability)(nil),                         // 96: forma.v1.AiCapability
+	(*GetPermissionCatalogRequest)(nil),          // 97: forma.v1.GetPermissionCatalogRequest
+	(*GetPermissionCatalogResponse)(nil),         // 98: forma.v1.GetPermissionCatalogResponse
+	(*AuditLogEntry)(nil),                        // 99: forma.v1.AuditLogEntry
+	(*ListAuditLogsRequest)(nil),                 // 100: forma.v1.ListAuditLogsRequest
+	(*ListAuditLogsResponse)(nil),                // 101: forma.v1.ListAuditLogsResponse
+	(*ResourceFieldMeta)(nil),                    // 102: forma.v1.ResourceFieldMeta
+	(*PolicyResourceCatalog)(nil),                // 103: forma.v1.PolicyResourceCatalog
+	(*RoleFieldPolicy)(nil),                      // 104: forma.v1.RoleFieldPolicy
+	(*RoleRowPolicy)(nil),                        // 105: forma.v1.RoleRowPolicy
+	(*GetRolePoliciesRequest)(nil),               // 106: forma.v1.GetRolePoliciesRequest
+	(*GetRolePoliciesResponse)(nil),              // 107: forma.v1.GetRolePoliciesResponse
+	(*ReplaceRolePoliciesRequest)(nil),           // 108: forma.v1.ReplaceRolePoliciesRequest
+	(*ReplaceRolePoliciesResponse)(nil),          // 109: forma.v1.ReplaceRolePoliciesResponse
+	(*PreviewEffectivePermissionsRequest)(nil),   // 110: forma.v1.PreviewEffectivePermissionsRequest
+	(*EffectiveRoleSummary)(nil),                 // 111: forma.v1.EffectiveRoleSummary
+	(*EffectivePermissionSource)(nil),            // 112: forma.v1.EffectivePermissionSource
+	(*FieldPolicySource)(nil),                    // 113: forma.v1.FieldPolicySource
+	(*EffectiveFieldAccess)(nil),                 // 114: forma.v1.EffectiveFieldAccess
+	(*EffectiveRowRule)(nil),                     // 115: forma.v1.EffectiveRowRule
+	(*EffectiveRowGroup)(nil),                    // 116: forma.v1.EffectiveRowGroup
+	(*EffectiveRowScope)(nil),                    // 117: forma.v1.EffectiveRowScope
+	(*EffectiveResourceAccess)(nil),              // 118: forma.v1.EffectiveResourceAccess
+	(*EffectiveAiCapability)(nil),                // 119: forma.v1.EffectiveAiCapability
+	(*PreviewEffectivePermissionsResponse)(nil),  // 120: forma.v1.PreviewEffectivePermissionsResponse
+	(*CopilotThread)(nil),                        // 121: forma.v1.CopilotThread
+	(*CopilotTurn)(nil),                          // 122: forma.v1.CopilotTurn
+	(*CopilotContextMessage)(nil),                // 123: forma.v1.CopilotContextMessage
+	(*ListCopilotThreadsRequest)(nil),            // 124: forma.v1.ListCopilotThreadsRequest
+	(*ListCopilotThreadsResponse)(nil),           // 125: forma.v1.ListCopilotThreadsResponse
+	(*GetCopilotThreadRequest)(nil),              // 126: forma.v1.GetCopilotThreadRequest
+	(*GetCopilotThreadResponse)(nil),             // 127: forma.v1.GetCopilotThreadResponse
+	(*CreateCopilotThreadRequest)(nil),           // 128: forma.v1.CreateCopilotThreadRequest
+	(*CreateCopilotThreadResponse)(nil),          // 129: forma.v1.CreateCopilotThreadResponse
+	(*UpdateCopilotThreadRequest)(nil),           // 130: forma.v1.UpdateCopilotThreadRequest
+	(*UpdateCopilotThreadResponse)(nil),          // 131: forma.v1.UpdateCopilotThreadResponse
+	(*DeleteCopilotThreadRequest)(nil),           // 132: forma.v1.DeleteCopilotThreadRequest
+	(*DeleteCopilotThreadResponse)(nil),          // 133: forma.v1.DeleteCopilotThreadResponse
+	(*ClearCopilotThreadsRequest)(nil),           // 134: forma.v1.ClearCopilotThreadsRequest
+	(*ClearCopilotThreadsResponse)(nil),          // 135: forma.v1.ClearCopilotThreadsResponse
+	(*ListCopilotTurnsRequest)(nil),              // 136: forma.v1.ListCopilotTurnsRequest
+	(*ListCopilotTurnsResponse)(nil),             // 137: forma.v1.ListCopilotTurnsResponse
+	(*BeginCopilotTurnRequest)(nil),              // 138: forma.v1.BeginCopilotTurnRequest
+	(*BeginCopilotTurnResponse)(nil),             // 139: forma.v1.BeginCopilotTurnResponse
+	(*CompleteCopilotTurnRequest)(nil),           // 140: forma.v1.CompleteCopilotTurnRequest
+	(*CompleteCopilotTurnResponse)(nil),          // 141: forma.v1.CompleteCopilotTurnResponse
+	(*GetCopilotTurnRequest)(nil),                // 142: forma.v1.GetCopilotTurnRequest
+	(*GetCopilotTurnResponse)(nil),               // 143: forma.v1.GetCopilotTurnResponse
+	(*BindCopilotSessionRequest)(nil),            // 144: forma.v1.BindCopilotSessionRequest
+	(*BindCopilotSessionResponse)(nil),           // 145: forma.v1.BindCopilotSessionResponse
+	(*GetCopilotContextRequest)(nil),             // 146: forma.v1.GetCopilotContextRequest
+	(*GetCopilotContextResponse)(nil),            // 147: forma.v1.GetCopilotContextResponse
+	(*RunCopilotCleanupRequest)(nil),             // 148: forma.v1.RunCopilotCleanupRequest
+	(*RunCopilotCleanupResponse)(nil),            // 149: forma.v1.RunCopilotCleanupResponse
+	(*CopilotRetentionPolicy)(nil),               // 150: forma.v1.CopilotRetentionPolicy
+	(*GetCopilotRetentionPolicyRequest)(nil),     // 151: forma.v1.GetCopilotRetentionPolicyRequest
+	(*GetCopilotRetentionPolicyResponse)(nil),    // 152: forma.v1.GetCopilotRetentionPolicyResponse
+	(*UpdateCopilotRetentionPolicyRequest)(nil),  // 153: forma.v1.UpdateCopilotRetentionPolicyRequest
+	(*UpdateCopilotRetentionPolicyResponse)(nil), // 154: forma.v1.UpdateCopilotRetentionPolicyResponse
+	(*ModelMessage)(nil),                         // 155: forma.v1.ModelMessage
+	(*ModelSamplingParams)(nil),                  // 156: forma.v1.ModelSamplingParams
+	(*ModelCorrelation)(nil),                     // 157: forma.v1.ModelCorrelation
+	(*ModelUsage)(nil),                           // 158: forma.v1.ModelUsage
+	(*ModelError)(nil),                           // 159: forma.v1.ModelError
+	(*ModelExecutionMeta)(nil),                   // 160: forma.v1.ModelExecutionMeta
+	(*CompleteRequest)(nil),                      // 161: forma.v1.CompleteRequest
+	(*CompleteResponse)(nil),                     // 162: forma.v1.CompleteResponse
+	(*StreamCompleteRequest)(nil),                // 163: forma.v1.StreamCompleteRequest
+	(*ModelStreamProgress)(nil),                  // 164: forma.v1.ModelStreamProgress
+	(*ModelStreamDelta)(nil),                     // 165: forma.v1.ModelStreamDelta
+	(*ModelStreamTerminal)(nil),                  // 166: forma.v1.ModelStreamTerminal
+	(*StreamCompleteResponse)(nil),               // 167: forma.v1.StreamCompleteResponse
+	(*ProbeModelRequest)(nil),                    // 168: forma.v1.ProbeModelRequest
+	(*ProbeModelResponse)(nil),                   // 169: forma.v1.ProbeModelResponse
+	nil,                                          // 170: forma.v1.ExportColumn.EnumLabelsEntry
 }
 var file_forma_v1_core_proto_depIdxs = []int32{
-	9,   // 0: forma.v1.ListResourcesResponse.resources:type_name -> forma.v1.ResourceSummary
-	13,  // 1: forma.v1.CreateSessionResponse.session:type_name -> forma.v1.AiSession
-	13,  // 2: forma.v1.GetSessionResponse.session:type_name -> forma.v1.AiSession
-	13,  // 3: forma.v1.AppendTurnResponse.session:type_name -> forma.v1.AiSession
-	13,  // 4: forma.v1.CloseSessionResponse.session:type_name -> forma.v1.AiSession
-	22,  // 5: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	22,  // 6: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	23,  // 7: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
-	22,  // 8: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	22,  // 9: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
-	43,  // 10: forma.v1.ExecuteReadQueryResponse.columns:type_name -> forma.v1.QueryColumn
-	148, // 11: forma.v1.ExportColumn.enum_labels:type_name -> forma.v1.ExportColumn.EnumLabelsEntry
-	46,  // 12: forma.v1.ExportHeader.columns:type_name -> forma.v1.ExportColumn
-	47,  // 13: forma.v1.StreamExportResponse.header:type_name -> forma.v1.ExportHeader
-	49,  // 14: forma.v1.ListModelsResponse.models:type_name -> forma.v1.ModelConfig
-	49,  // 15: forma.v1.SaveModelResponse.model:type_name -> forma.v1.ModelConfig
-	49,  // 16: forma.v1.ResolveModelResponse.model:type_name -> forma.v1.ModelConfig
-	62,  // 17: forma.v1.ListUsersResponse.users:type_name -> forma.v1.AdminUser
-	62,  // 18: forma.v1.CreateUserResponse.user:type_name -> forma.v1.AdminUser
-	62,  // 19: forma.v1.UpdateUserProfileResponse.user:type_name -> forma.v1.AdminUser
-	62,  // 20: forma.v1.SetUserStatusResponse.user:type_name -> forma.v1.AdminUser
-	62,  // 21: forma.v1.ResetUserPasswordResponse.user:type_name -> forma.v1.AdminUser
-	62,  // 22: forma.v1.AssignUserRolesResponse.user:type_name -> forma.v1.AdminUser
-	62,  // 23: forma.v1.ChangePrivilegedRoleResponse.user:type_name -> forma.v1.AdminUser
-	79,  // 24: forma.v1.ListRolesResponse.roles:type_name -> forma.v1.AdminRole
-	79,  // 25: forma.v1.CreateRoleResponse.role:type_name -> forma.v1.AdminRole
-	79,  // 26: forma.v1.UpdateRoleResponse.role:type_name -> forma.v1.AdminRole
-	88,  // 27: forma.v1.GetPermissionCatalogResponse.permissions:type_name -> forma.v1.PermissionItem
-	89,  // 28: forma.v1.GetPermissionCatalogResponse.ai_capabilities:type_name -> forma.v1.AiCapability
-	92,  // 29: forma.v1.ListAuditLogsResponse.items:type_name -> forma.v1.AuditLogEntry
-	95,  // 30: forma.v1.PolicyResourceCatalog.fields:type_name -> forma.v1.ResourceFieldMeta
-	79,  // 31: forma.v1.GetRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
-	96,  // 32: forma.v1.GetRolePoliciesResponse.resources:type_name -> forma.v1.PolicyResourceCatalog
-	97,  // 33: forma.v1.GetRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
-	98,  // 34: forma.v1.GetRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
-	97,  // 35: forma.v1.ReplaceRolePoliciesRequest.field_policies:type_name -> forma.v1.RoleFieldPolicy
-	98,  // 36: forma.v1.ReplaceRolePoliciesRequest.row_policies:type_name -> forma.v1.RoleRowPolicy
-	79,  // 37: forma.v1.ReplaceRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
-	97,  // 38: forma.v1.ReplaceRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
-	98,  // 39: forma.v1.ReplaceRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
-	106, // 40: forma.v1.EffectiveFieldAccess.role_sources:type_name -> forma.v1.FieldPolicySource
-	108, // 41: forma.v1.EffectiveRowGroup.rules:type_name -> forma.v1.EffectiveRowRule
-	109, // 42: forma.v1.EffectiveRowScope.granting_groups:type_name -> forma.v1.EffectiveRowGroup
-	109, // 43: forma.v1.EffectiveRowScope.restriction_groups:type_name -> forma.v1.EffectiveRowGroup
-	107, // 44: forma.v1.EffectiveResourceAccess.fields:type_name -> forma.v1.EffectiveFieldAccess
-	110, // 45: forma.v1.EffectiveResourceAccess.row_scope:type_name -> forma.v1.EffectiveRowScope
-	62,  // 46: forma.v1.PreviewEffectivePermissionsResponse.user:type_name -> forma.v1.AdminUser
-	104, // 47: forma.v1.PreviewEffectivePermissionsResponse.roles:type_name -> forma.v1.EffectiveRoleSummary
-	105, // 48: forma.v1.PreviewEffectivePermissionsResponse.permissions:type_name -> forma.v1.EffectivePermissionSource
-	111, // 49: forma.v1.PreviewEffectivePermissionsResponse.resources:type_name -> forma.v1.EffectiveResourceAccess
-	112, // 50: forma.v1.PreviewEffectivePermissionsResponse.ai_capabilities:type_name -> forma.v1.EffectiveAiCapability
-	114, // 51: forma.v1.ListCopilotThreadsResponse.threads:type_name -> forma.v1.CopilotThread
-	114, // 52: forma.v1.GetCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
-	114, // 53: forma.v1.CreateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
-	114, // 54: forma.v1.UpdateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
-	114, // 55: forma.v1.ListCopilotTurnsResponse.thread:type_name -> forma.v1.CopilotThread
-	115, // 56: forma.v1.ListCopilotTurnsResponse.turns:type_name -> forma.v1.CopilotTurn
-	114, // 57: forma.v1.BeginCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
-	115, // 58: forma.v1.BeginCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
-	114, // 59: forma.v1.CompleteCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
-	115, // 60: forma.v1.CompleteCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
-	114, // 61: forma.v1.GetCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
-	115, // 62: forma.v1.GetCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
-	114, // 63: forma.v1.BindCopilotSessionResponse.thread:type_name -> forma.v1.CopilotThread
-	114, // 64: forma.v1.GetCopilotContextResponse.thread:type_name -> forma.v1.CopilotThread
-	116, // 65: forma.v1.GetCopilotContextResponse.messages:type_name -> forma.v1.CopilotContextMessage
-	143, // 66: forma.v1.GetCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
-	143, // 67: forma.v1.UpdateCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
-	2,   // 68: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
-	4,   // 69: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
-	6,   // 70: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
-	0,   // 71: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
-	8,   // 72: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
-	11,  // 73: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
-	14,  // 74: forma.v1.AiSessionService.CreateSession:input_type -> forma.v1.CreateSessionRequest
-	16,  // 75: forma.v1.AiSessionService.GetSession:input_type -> forma.v1.GetSessionRequest
-	18,  // 76: forma.v1.AiSessionService.AppendTurn:input_type -> forma.v1.AppendTurnRequest
-	20,  // 77: forma.v1.AiSessionService.CloseSession:input_type -> forma.v1.CloseSessionRequest
-	24,  // 78: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
-	28,  // 79: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
-	30,  // 80: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
-	26,  // 81: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
-	32,  // 82: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
-	34,  // 83: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
-	36,  // 84: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
-	38,  // 85: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
-	40,  // 86: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
-	42,  // 87: forma.v1.QueryService.ExecuteReadQuery:input_type -> forma.v1.ExecuteReadQueryRequest
-	45,  // 88: forma.v1.ExportService.StreamExport:input_type -> forma.v1.StreamExportRequest
-	50,  // 89: forma.v1.ModelService.ListModels:input_type -> forma.v1.ListModelsRequest
-	52,  // 90: forma.v1.ModelService.SaveModel:input_type -> forma.v1.SaveModelRequest
-	54,  // 91: forma.v1.ModelService.DeleteModel:input_type -> forma.v1.DeleteModelRequest
-	56,  // 92: forma.v1.ModelService.SetDefaultModel:input_type -> forma.v1.SetDefaultModelRequest
-	58,  // 93: forma.v1.ModelService.ResolveModel:input_type -> forma.v1.ResolveModelRequest
-	60,  // 94: forma.v1.ModelService.ReportModelTest:input_type -> forma.v1.ReportModelTestRequest
-	63,  // 95: forma.v1.AdminService.ListUsers:input_type -> forma.v1.ListUsersRequest
-	65,  // 96: forma.v1.AdminService.CreateUser:input_type -> forma.v1.CreateUserRequest
-	67,  // 97: forma.v1.AdminService.UpdateUserProfile:input_type -> forma.v1.UpdateUserProfileRequest
-	69,  // 98: forma.v1.AdminService.SetUserStatus:input_type -> forma.v1.SetUserStatusRequest
-	71,  // 99: forma.v1.AdminService.ResetUserPassword:input_type -> forma.v1.ResetUserPasswordRequest
-	73,  // 100: forma.v1.AdminService.AssignUserRoles:input_type -> forma.v1.AssignUserRolesRequest
-	75,  // 101: forma.v1.AdminService.ChangePrivilegedRole:input_type -> forma.v1.ChangePrivilegedRoleRequest
-	77,  // 102: forma.v1.AdminService.VerifyReauth:input_type -> forma.v1.VerifyReauthRequest
-	80,  // 103: forma.v1.AdminService.ListRoles:input_type -> forma.v1.ListRolesRequest
-	82,  // 104: forma.v1.AdminService.CreateRole:input_type -> forma.v1.CreateRoleRequest
-	84,  // 105: forma.v1.AdminService.UpdateRole:input_type -> forma.v1.UpdateRoleRequest
-	86,  // 106: forma.v1.AdminService.DeleteRole:input_type -> forma.v1.DeleteRoleRequest
-	99,  // 107: forma.v1.AdminService.GetRolePolicies:input_type -> forma.v1.GetRolePoliciesRequest
-	101, // 108: forma.v1.AdminService.ReplaceRolePolicies:input_type -> forma.v1.ReplaceRolePoliciesRequest
-	90,  // 109: forma.v1.AdminService.GetPermissionCatalog:input_type -> forma.v1.GetPermissionCatalogRequest
-	103, // 110: forma.v1.AdminService.PreviewEffectivePermissions:input_type -> forma.v1.PreviewEffectivePermissionsRequest
-	93,  // 111: forma.v1.AdminService.ListAuditLogs:input_type -> forma.v1.ListAuditLogsRequest
-	117, // 112: forma.v1.CopilotThreadService.ListCopilotThreads:input_type -> forma.v1.ListCopilotThreadsRequest
-	119, // 113: forma.v1.CopilotThreadService.GetCopilotThread:input_type -> forma.v1.GetCopilotThreadRequest
-	121, // 114: forma.v1.CopilotThreadService.CreateCopilotThread:input_type -> forma.v1.CreateCopilotThreadRequest
-	123, // 115: forma.v1.CopilotThreadService.UpdateCopilotThread:input_type -> forma.v1.UpdateCopilotThreadRequest
-	125, // 116: forma.v1.CopilotThreadService.DeleteCopilotThread:input_type -> forma.v1.DeleteCopilotThreadRequest
-	127, // 117: forma.v1.CopilotThreadService.ClearCopilotThreads:input_type -> forma.v1.ClearCopilotThreadsRequest
-	129, // 118: forma.v1.CopilotThreadService.ListCopilotTurns:input_type -> forma.v1.ListCopilotTurnsRequest
-	131, // 119: forma.v1.CopilotThreadService.BeginCopilotTurn:input_type -> forma.v1.BeginCopilotTurnRequest
-	133, // 120: forma.v1.CopilotThreadService.CompleteCopilotTurn:input_type -> forma.v1.CompleteCopilotTurnRequest
-	135, // 121: forma.v1.CopilotThreadService.GetCopilotTurn:input_type -> forma.v1.GetCopilotTurnRequest
-	137, // 122: forma.v1.CopilotThreadService.BindCopilotSession:input_type -> forma.v1.BindCopilotSessionRequest
-	139, // 123: forma.v1.CopilotThreadService.GetCopilotContext:input_type -> forma.v1.GetCopilotContextRequest
-	141, // 124: forma.v1.CopilotThreadService.RunCopilotCleanup:input_type -> forma.v1.RunCopilotCleanupRequest
-	144, // 125: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:input_type -> forma.v1.GetCopilotRetentionPolicyRequest
-	146, // 126: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:input_type -> forma.v1.UpdateCopilotRetentionPolicyRequest
-	3,   // 127: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
-	5,   // 128: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
-	7,   // 129: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
-	1,   // 130: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
-	10,  // 131: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
-	12,  // 132: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
-	15,  // 133: forma.v1.AiSessionService.CreateSession:output_type -> forma.v1.CreateSessionResponse
-	17,  // 134: forma.v1.AiSessionService.GetSession:output_type -> forma.v1.GetSessionResponse
-	19,  // 135: forma.v1.AiSessionService.AppendTurn:output_type -> forma.v1.AppendTurnResponse
-	21,  // 136: forma.v1.AiSessionService.CloseSession:output_type -> forma.v1.CloseSessionResponse
-	25,  // 137: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
-	29,  // 138: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
-	31,  // 139: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
-	27,  // 140: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
-	33,  // 141: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
-	35,  // 142: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
-	37,  // 143: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
-	39,  // 144: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
-	41,  // 145: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
-	44,  // 146: forma.v1.QueryService.ExecuteReadQuery:output_type -> forma.v1.ExecuteReadQueryResponse
-	48,  // 147: forma.v1.ExportService.StreamExport:output_type -> forma.v1.StreamExportResponse
-	51,  // 148: forma.v1.ModelService.ListModels:output_type -> forma.v1.ListModelsResponse
-	53,  // 149: forma.v1.ModelService.SaveModel:output_type -> forma.v1.SaveModelResponse
-	55,  // 150: forma.v1.ModelService.DeleteModel:output_type -> forma.v1.DeleteModelResponse
-	57,  // 151: forma.v1.ModelService.SetDefaultModel:output_type -> forma.v1.SetDefaultModelResponse
-	59,  // 152: forma.v1.ModelService.ResolveModel:output_type -> forma.v1.ResolveModelResponse
-	61,  // 153: forma.v1.ModelService.ReportModelTest:output_type -> forma.v1.ReportModelTestResponse
-	64,  // 154: forma.v1.AdminService.ListUsers:output_type -> forma.v1.ListUsersResponse
-	66,  // 155: forma.v1.AdminService.CreateUser:output_type -> forma.v1.CreateUserResponse
-	68,  // 156: forma.v1.AdminService.UpdateUserProfile:output_type -> forma.v1.UpdateUserProfileResponse
-	70,  // 157: forma.v1.AdminService.SetUserStatus:output_type -> forma.v1.SetUserStatusResponse
-	72,  // 158: forma.v1.AdminService.ResetUserPassword:output_type -> forma.v1.ResetUserPasswordResponse
-	74,  // 159: forma.v1.AdminService.AssignUserRoles:output_type -> forma.v1.AssignUserRolesResponse
-	76,  // 160: forma.v1.AdminService.ChangePrivilegedRole:output_type -> forma.v1.ChangePrivilegedRoleResponse
-	78,  // 161: forma.v1.AdminService.VerifyReauth:output_type -> forma.v1.VerifyReauthResponse
-	81,  // 162: forma.v1.AdminService.ListRoles:output_type -> forma.v1.ListRolesResponse
-	83,  // 163: forma.v1.AdminService.CreateRole:output_type -> forma.v1.CreateRoleResponse
-	85,  // 164: forma.v1.AdminService.UpdateRole:output_type -> forma.v1.UpdateRoleResponse
-	87,  // 165: forma.v1.AdminService.DeleteRole:output_type -> forma.v1.DeleteRoleResponse
-	100, // 166: forma.v1.AdminService.GetRolePolicies:output_type -> forma.v1.GetRolePoliciesResponse
-	102, // 167: forma.v1.AdminService.ReplaceRolePolicies:output_type -> forma.v1.ReplaceRolePoliciesResponse
-	91,  // 168: forma.v1.AdminService.GetPermissionCatalog:output_type -> forma.v1.GetPermissionCatalogResponse
-	113, // 169: forma.v1.AdminService.PreviewEffectivePermissions:output_type -> forma.v1.PreviewEffectivePermissionsResponse
-	94,  // 170: forma.v1.AdminService.ListAuditLogs:output_type -> forma.v1.ListAuditLogsResponse
-	118, // 171: forma.v1.CopilotThreadService.ListCopilotThreads:output_type -> forma.v1.ListCopilotThreadsResponse
-	120, // 172: forma.v1.CopilotThreadService.GetCopilotThread:output_type -> forma.v1.GetCopilotThreadResponse
-	122, // 173: forma.v1.CopilotThreadService.CreateCopilotThread:output_type -> forma.v1.CreateCopilotThreadResponse
-	124, // 174: forma.v1.CopilotThreadService.UpdateCopilotThread:output_type -> forma.v1.UpdateCopilotThreadResponse
-	126, // 175: forma.v1.CopilotThreadService.DeleteCopilotThread:output_type -> forma.v1.DeleteCopilotThreadResponse
-	128, // 176: forma.v1.CopilotThreadService.ClearCopilotThreads:output_type -> forma.v1.ClearCopilotThreadsResponse
-	130, // 177: forma.v1.CopilotThreadService.ListCopilotTurns:output_type -> forma.v1.ListCopilotTurnsResponse
-	132, // 178: forma.v1.CopilotThreadService.BeginCopilotTurn:output_type -> forma.v1.BeginCopilotTurnResponse
-	134, // 179: forma.v1.CopilotThreadService.CompleteCopilotTurn:output_type -> forma.v1.CompleteCopilotTurnResponse
-	136, // 180: forma.v1.CopilotThreadService.GetCopilotTurn:output_type -> forma.v1.GetCopilotTurnResponse
-	138, // 181: forma.v1.CopilotThreadService.BindCopilotSession:output_type -> forma.v1.BindCopilotSessionResponse
-	140, // 182: forma.v1.CopilotThreadService.GetCopilotContext:output_type -> forma.v1.GetCopilotContextResponse
-	142, // 183: forma.v1.CopilotThreadService.RunCopilotCleanup:output_type -> forma.v1.RunCopilotCleanupResponse
-	145, // 184: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:output_type -> forma.v1.GetCopilotRetentionPolicyResponse
-	147, // 185: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:output_type -> forma.v1.UpdateCopilotRetentionPolicyResponse
-	127, // [127:186] is the sub-list for method output_type
-	68,  // [68:127] is the sub-list for method input_type
-	68,  // [68:68] is the sub-list for extension type_name
-	68,  // [68:68] is the sub-list for extension extendee
-	0,   // [0:68] is the sub-list for field type_name
+	16,  // 0: forma.v1.ListResourcesResponse.resources:type_name -> forma.v1.ResourceSummary
+	20,  // 1: forma.v1.CreateSessionResponse.session:type_name -> forma.v1.AiSession
+	20,  // 2: forma.v1.GetSessionResponse.session:type_name -> forma.v1.AiSession
+	20,  // 3: forma.v1.AppendTurnResponse.session:type_name -> forma.v1.AiSession
+	20,  // 4: forma.v1.CloseSessionResponse.session:type_name -> forma.v1.AiSession
+	29,  // 5: forma.v1.CreateProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	29,  // 6: forma.v1.GetProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	30,  // 7: forma.v1.ApproveAndApplyProposalResponse.result:type_name -> forma.v1.RevisionResult
+	29,  // 8: forma.v1.RejectProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	29,  // 9: forma.v1.CreateRollbackProposalResponse.proposal:type_name -> forma.v1.ProposalSummary
+	50,  // 10: forma.v1.ExecuteReadQueryResponse.columns:type_name -> forma.v1.QueryColumn
+	170, // 11: forma.v1.ExportColumn.enum_labels:type_name -> forma.v1.ExportColumn.EnumLabelsEntry
+	53,  // 12: forma.v1.ExportHeader.columns:type_name -> forma.v1.ExportColumn
+	54,  // 13: forma.v1.StreamExportResponse.header:type_name -> forma.v1.ExportHeader
+	56,  // 14: forma.v1.ListModelsResponse.models:type_name -> forma.v1.ModelConfig
+	56,  // 15: forma.v1.SaveModelResponse.model:type_name -> forma.v1.ModelConfig
+	56,  // 16: forma.v1.ResolveModelResponse.model:type_name -> forma.v1.ModelConfig
+	69,  // 17: forma.v1.ListUsersResponse.users:type_name -> forma.v1.AdminUser
+	69,  // 18: forma.v1.CreateUserResponse.user:type_name -> forma.v1.AdminUser
+	69,  // 19: forma.v1.UpdateUserProfileResponse.user:type_name -> forma.v1.AdminUser
+	69,  // 20: forma.v1.SetUserStatusResponse.user:type_name -> forma.v1.AdminUser
+	69,  // 21: forma.v1.ResetUserPasswordResponse.user:type_name -> forma.v1.AdminUser
+	69,  // 22: forma.v1.AssignUserRolesResponse.user:type_name -> forma.v1.AdminUser
+	69,  // 23: forma.v1.ChangePrivilegedRoleResponse.user:type_name -> forma.v1.AdminUser
+	86,  // 24: forma.v1.ListRolesResponse.roles:type_name -> forma.v1.AdminRole
+	86,  // 25: forma.v1.CreateRoleResponse.role:type_name -> forma.v1.AdminRole
+	86,  // 26: forma.v1.UpdateRoleResponse.role:type_name -> forma.v1.AdminRole
+	95,  // 27: forma.v1.GetPermissionCatalogResponse.permissions:type_name -> forma.v1.PermissionItem
+	96,  // 28: forma.v1.GetPermissionCatalogResponse.ai_capabilities:type_name -> forma.v1.AiCapability
+	99,  // 29: forma.v1.ListAuditLogsResponse.items:type_name -> forma.v1.AuditLogEntry
+	102, // 30: forma.v1.PolicyResourceCatalog.fields:type_name -> forma.v1.ResourceFieldMeta
+	86,  // 31: forma.v1.GetRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
+	103, // 32: forma.v1.GetRolePoliciesResponse.resources:type_name -> forma.v1.PolicyResourceCatalog
+	104, // 33: forma.v1.GetRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	105, // 34: forma.v1.GetRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
+	104, // 35: forma.v1.ReplaceRolePoliciesRequest.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	105, // 36: forma.v1.ReplaceRolePoliciesRequest.row_policies:type_name -> forma.v1.RoleRowPolicy
+	86,  // 37: forma.v1.ReplaceRolePoliciesResponse.role:type_name -> forma.v1.AdminRole
+	104, // 38: forma.v1.ReplaceRolePoliciesResponse.field_policies:type_name -> forma.v1.RoleFieldPolicy
+	105, // 39: forma.v1.ReplaceRolePoliciesResponse.row_policies:type_name -> forma.v1.RoleRowPolicy
+	113, // 40: forma.v1.EffectiveFieldAccess.role_sources:type_name -> forma.v1.FieldPolicySource
+	115, // 41: forma.v1.EffectiveRowGroup.rules:type_name -> forma.v1.EffectiveRowRule
+	116, // 42: forma.v1.EffectiveRowScope.granting_groups:type_name -> forma.v1.EffectiveRowGroup
+	116, // 43: forma.v1.EffectiveRowScope.restriction_groups:type_name -> forma.v1.EffectiveRowGroup
+	114, // 44: forma.v1.EffectiveResourceAccess.fields:type_name -> forma.v1.EffectiveFieldAccess
+	117, // 45: forma.v1.EffectiveResourceAccess.row_scope:type_name -> forma.v1.EffectiveRowScope
+	69,  // 46: forma.v1.PreviewEffectivePermissionsResponse.user:type_name -> forma.v1.AdminUser
+	111, // 47: forma.v1.PreviewEffectivePermissionsResponse.roles:type_name -> forma.v1.EffectiveRoleSummary
+	112, // 48: forma.v1.PreviewEffectivePermissionsResponse.permissions:type_name -> forma.v1.EffectivePermissionSource
+	118, // 49: forma.v1.PreviewEffectivePermissionsResponse.resources:type_name -> forma.v1.EffectiveResourceAccess
+	119, // 50: forma.v1.PreviewEffectivePermissionsResponse.ai_capabilities:type_name -> forma.v1.EffectiveAiCapability
+	121, // 51: forma.v1.ListCopilotThreadsResponse.threads:type_name -> forma.v1.CopilotThread
+	121, // 52: forma.v1.GetCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	121, // 53: forma.v1.CreateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	121, // 54: forma.v1.UpdateCopilotThreadResponse.thread:type_name -> forma.v1.CopilotThread
+	121, // 55: forma.v1.ListCopilotTurnsResponse.thread:type_name -> forma.v1.CopilotThread
+	122, // 56: forma.v1.ListCopilotTurnsResponse.turns:type_name -> forma.v1.CopilotTurn
+	121, // 57: forma.v1.BeginCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	122, // 58: forma.v1.BeginCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	121, // 59: forma.v1.CompleteCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	122, // 60: forma.v1.CompleteCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	121, // 61: forma.v1.GetCopilotTurnResponse.thread:type_name -> forma.v1.CopilotThread
+	122, // 62: forma.v1.GetCopilotTurnResponse.turn:type_name -> forma.v1.CopilotTurn
+	121, // 63: forma.v1.BindCopilotSessionResponse.thread:type_name -> forma.v1.CopilotThread
+	121, // 64: forma.v1.GetCopilotContextResponse.thread:type_name -> forma.v1.CopilotThread
+	123, // 65: forma.v1.GetCopilotContextResponse.messages:type_name -> forma.v1.CopilotContextMessage
+	150, // 66: forma.v1.GetCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
+	150, // 67: forma.v1.UpdateCopilotRetentionPolicyResponse.policy:type_name -> forma.v1.CopilotRetentionPolicy
+	1,   // 68: forma.v1.ModelMessage.role:type_name -> forma.v1.ModelMessageRole
+	4,   // 69: forma.v1.ModelUsage.status:type_name -> forma.v1.ModelUsageStatus
+	5,   // 70: forma.v1.ModelError.code:type_name -> forma.v1.ModelErrorCode
+	0,   // 71: forma.v1.CompleteRequest.task_type:type_name -> forma.v1.ModelTaskType
+	155, // 72: forma.v1.CompleteRequest.messages:type_name -> forma.v1.ModelMessage
+	2,   // 73: forma.v1.CompleteRequest.response_format:type_name -> forma.v1.ModelResponseFormat
+	156, // 74: forma.v1.CompleteRequest.sampling:type_name -> forma.v1.ModelSamplingParams
+	157, // 75: forma.v1.CompleteRequest.correlation:type_name -> forma.v1.ModelCorrelation
+	3,   // 76: forma.v1.CompleteResponse.finish_reason:type_name -> forma.v1.ModelFinishReason
+	158, // 77: forma.v1.CompleteResponse.usage:type_name -> forma.v1.ModelUsage
+	160, // 78: forma.v1.CompleteResponse.meta:type_name -> forma.v1.ModelExecutionMeta
+	159, // 79: forma.v1.CompleteResponse.error:type_name -> forma.v1.ModelError
+	0,   // 80: forma.v1.StreamCompleteRequest.task_type:type_name -> forma.v1.ModelTaskType
+	155, // 81: forma.v1.StreamCompleteRequest.messages:type_name -> forma.v1.ModelMessage
+	2,   // 82: forma.v1.StreamCompleteRequest.response_format:type_name -> forma.v1.ModelResponseFormat
+	156, // 83: forma.v1.StreamCompleteRequest.sampling:type_name -> forma.v1.ModelSamplingParams
+	157, // 84: forma.v1.StreamCompleteRequest.correlation:type_name -> forma.v1.ModelCorrelation
+	6,   // 85: forma.v1.ModelStreamTerminal.status:type_name -> forma.v1.ModelStreamTerminalStatus
+	3,   // 86: forma.v1.ModelStreamTerminal.finish_reason:type_name -> forma.v1.ModelFinishReason
+	158, // 87: forma.v1.ModelStreamTerminal.usage:type_name -> forma.v1.ModelUsage
+	160, // 88: forma.v1.ModelStreamTerminal.meta:type_name -> forma.v1.ModelExecutionMeta
+	159, // 89: forma.v1.ModelStreamTerminal.error:type_name -> forma.v1.ModelError
+	164, // 90: forma.v1.StreamCompleteResponse.progress:type_name -> forma.v1.ModelStreamProgress
+	165, // 91: forma.v1.StreamCompleteResponse.text_delta:type_name -> forma.v1.ModelStreamDelta
+	166, // 92: forma.v1.StreamCompleteResponse.terminal:type_name -> forma.v1.ModelStreamTerminal
+	157, // 93: forma.v1.ProbeModelRequest.correlation:type_name -> forma.v1.ModelCorrelation
+	160, // 94: forma.v1.ProbeModelResponse.meta:type_name -> forma.v1.ModelExecutionMeta
+	158, // 95: forma.v1.ProbeModelResponse.usage:type_name -> forma.v1.ModelUsage
+	159, // 96: forma.v1.ProbeModelResponse.error:type_name -> forma.v1.ModelError
+	9,   // 97: forma.v1.AuthService.Login:input_type -> forma.v1.LoginRequest
+	11,  // 98: forma.v1.AuthService.VerifyToken:input_type -> forma.v1.VerifyTokenRequest
+	13,  // 99: forma.v1.AuthService.CheckPermission:input_type -> forma.v1.CheckPermissionRequest
+	7,   // 100: forma.v1.AuthService.IssueDelegation:input_type -> forma.v1.IssueDelegationRequest
+	15,  // 101: forma.v1.RegistryService.ListResources:input_type -> forma.v1.ListResourcesRequest
+	18,  // 102: forma.v1.RegistryService.GetResourceSchemas:input_type -> forma.v1.GetResourceSchemasRequest
+	21,  // 103: forma.v1.AiSessionService.CreateSession:input_type -> forma.v1.CreateSessionRequest
+	23,  // 104: forma.v1.AiSessionService.GetSession:input_type -> forma.v1.GetSessionRequest
+	25,  // 105: forma.v1.AiSessionService.AppendTurn:input_type -> forma.v1.AppendTurnRequest
+	27,  // 106: forma.v1.AiSessionService.CloseSession:input_type -> forma.v1.CloseSessionRequest
+	31,  // 107: forma.v1.ProposalService.CreateProposal:input_type -> forma.v1.CreateProposalRequest
+	35,  // 108: forma.v1.ProposalService.ApproveAndApplyProposal:input_type -> forma.v1.ApproveAndApplyProposalRequest
+	37,  // 109: forma.v1.ProposalService.RejectProposal:input_type -> forma.v1.RejectProposalRequest
+	33,  // 110: forma.v1.ProposalService.GetProposal:input_type -> forma.v1.GetProposalRequest
+	39,  // 111: forma.v1.ProposalService.CreateRollbackProposal:input_type -> forma.v1.CreateRollbackProposalRequest
+	41,  // 112: forma.v1.CrudService.ListRecords:input_type -> forma.v1.ListRecordsRequest
+	43,  // 113: forma.v1.CrudService.CreateRecord:input_type -> forma.v1.CreateRecordRequest
+	45,  // 114: forma.v1.CrudService.UpdateRecord:input_type -> forma.v1.UpdateRecordRequest
+	47,  // 115: forma.v1.CrudService.DeleteRecord:input_type -> forma.v1.DeleteRecordRequest
+	49,  // 116: forma.v1.QueryService.ExecuteReadQuery:input_type -> forma.v1.ExecuteReadQueryRequest
+	52,  // 117: forma.v1.ExportService.StreamExport:input_type -> forma.v1.StreamExportRequest
+	57,  // 118: forma.v1.ModelService.ListModels:input_type -> forma.v1.ListModelsRequest
+	59,  // 119: forma.v1.ModelService.SaveModel:input_type -> forma.v1.SaveModelRequest
+	61,  // 120: forma.v1.ModelService.DeleteModel:input_type -> forma.v1.DeleteModelRequest
+	63,  // 121: forma.v1.ModelService.SetDefaultModel:input_type -> forma.v1.SetDefaultModelRequest
+	65,  // 122: forma.v1.ModelService.ResolveModel:input_type -> forma.v1.ResolveModelRequest
+	67,  // 123: forma.v1.ModelService.ReportModelTest:input_type -> forma.v1.ReportModelTestRequest
+	70,  // 124: forma.v1.AdminService.ListUsers:input_type -> forma.v1.ListUsersRequest
+	72,  // 125: forma.v1.AdminService.CreateUser:input_type -> forma.v1.CreateUserRequest
+	74,  // 126: forma.v1.AdminService.UpdateUserProfile:input_type -> forma.v1.UpdateUserProfileRequest
+	76,  // 127: forma.v1.AdminService.SetUserStatus:input_type -> forma.v1.SetUserStatusRequest
+	78,  // 128: forma.v1.AdminService.ResetUserPassword:input_type -> forma.v1.ResetUserPasswordRequest
+	80,  // 129: forma.v1.AdminService.AssignUserRoles:input_type -> forma.v1.AssignUserRolesRequest
+	82,  // 130: forma.v1.AdminService.ChangePrivilegedRole:input_type -> forma.v1.ChangePrivilegedRoleRequest
+	84,  // 131: forma.v1.AdminService.VerifyReauth:input_type -> forma.v1.VerifyReauthRequest
+	87,  // 132: forma.v1.AdminService.ListRoles:input_type -> forma.v1.ListRolesRequest
+	89,  // 133: forma.v1.AdminService.CreateRole:input_type -> forma.v1.CreateRoleRequest
+	91,  // 134: forma.v1.AdminService.UpdateRole:input_type -> forma.v1.UpdateRoleRequest
+	93,  // 135: forma.v1.AdminService.DeleteRole:input_type -> forma.v1.DeleteRoleRequest
+	106, // 136: forma.v1.AdminService.GetRolePolicies:input_type -> forma.v1.GetRolePoliciesRequest
+	108, // 137: forma.v1.AdminService.ReplaceRolePolicies:input_type -> forma.v1.ReplaceRolePoliciesRequest
+	97,  // 138: forma.v1.AdminService.GetPermissionCatalog:input_type -> forma.v1.GetPermissionCatalogRequest
+	110, // 139: forma.v1.AdminService.PreviewEffectivePermissions:input_type -> forma.v1.PreviewEffectivePermissionsRequest
+	100, // 140: forma.v1.AdminService.ListAuditLogs:input_type -> forma.v1.ListAuditLogsRequest
+	124, // 141: forma.v1.CopilotThreadService.ListCopilotThreads:input_type -> forma.v1.ListCopilotThreadsRequest
+	126, // 142: forma.v1.CopilotThreadService.GetCopilotThread:input_type -> forma.v1.GetCopilotThreadRequest
+	128, // 143: forma.v1.CopilotThreadService.CreateCopilotThread:input_type -> forma.v1.CreateCopilotThreadRequest
+	130, // 144: forma.v1.CopilotThreadService.UpdateCopilotThread:input_type -> forma.v1.UpdateCopilotThreadRequest
+	132, // 145: forma.v1.CopilotThreadService.DeleteCopilotThread:input_type -> forma.v1.DeleteCopilotThreadRequest
+	134, // 146: forma.v1.CopilotThreadService.ClearCopilotThreads:input_type -> forma.v1.ClearCopilotThreadsRequest
+	136, // 147: forma.v1.CopilotThreadService.ListCopilotTurns:input_type -> forma.v1.ListCopilotTurnsRequest
+	138, // 148: forma.v1.CopilotThreadService.BeginCopilotTurn:input_type -> forma.v1.BeginCopilotTurnRequest
+	140, // 149: forma.v1.CopilotThreadService.CompleteCopilotTurn:input_type -> forma.v1.CompleteCopilotTurnRequest
+	142, // 150: forma.v1.CopilotThreadService.GetCopilotTurn:input_type -> forma.v1.GetCopilotTurnRequest
+	144, // 151: forma.v1.CopilotThreadService.BindCopilotSession:input_type -> forma.v1.BindCopilotSessionRequest
+	146, // 152: forma.v1.CopilotThreadService.GetCopilotContext:input_type -> forma.v1.GetCopilotContextRequest
+	148, // 153: forma.v1.CopilotThreadService.RunCopilotCleanup:input_type -> forma.v1.RunCopilotCleanupRequest
+	151, // 154: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:input_type -> forma.v1.GetCopilotRetentionPolicyRequest
+	153, // 155: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:input_type -> forma.v1.UpdateCopilotRetentionPolicyRequest
+	161, // 156: forma.v1.ModelGatewayService.Complete:input_type -> forma.v1.CompleteRequest
+	163, // 157: forma.v1.ModelGatewayService.StreamComplete:input_type -> forma.v1.StreamCompleteRequest
+	168, // 158: forma.v1.ModelGatewayService.ProbeModel:input_type -> forma.v1.ProbeModelRequest
+	10,  // 159: forma.v1.AuthService.Login:output_type -> forma.v1.LoginResponse
+	12,  // 160: forma.v1.AuthService.VerifyToken:output_type -> forma.v1.VerifyTokenResponse
+	14,  // 161: forma.v1.AuthService.CheckPermission:output_type -> forma.v1.CheckPermissionResponse
+	8,   // 162: forma.v1.AuthService.IssueDelegation:output_type -> forma.v1.IssueDelegationResponse
+	17,  // 163: forma.v1.RegistryService.ListResources:output_type -> forma.v1.ListResourcesResponse
+	19,  // 164: forma.v1.RegistryService.GetResourceSchemas:output_type -> forma.v1.GetResourceSchemasResponse
+	22,  // 165: forma.v1.AiSessionService.CreateSession:output_type -> forma.v1.CreateSessionResponse
+	24,  // 166: forma.v1.AiSessionService.GetSession:output_type -> forma.v1.GetSessionResponse
+	26,  // 167: forma.v1.AiSessionService.AppendTurn:output_type -> forma.v1.AppendTurnResponse
+	28,  // 168: forma.v1.AiSessionService.CloseSession:output_type -> forma.v1.CloseSessionResponse
+	32,  // 169: forma.v1.ProposalService.CreateProposal:output_type -> forma.v1.CreateProposalResponse
+	36,  // 170: forma.v1.ProposalService.ApproveAndApplyProposal:output_type -> forma.v1.ApproveAndApplyProposalResponse
+	38,  // 171: forma.v1.ProposalService.RejectProposal:output_type -> forma.v1.RejectProposalResponse
+	34,  // 172: forma.v1.ProposalService.GetProposal:output_type -> forma.v1.GetProposalResponse
+	40,  // 173: forma.v1.ProposalService.CreateRollbackProposal:output_type -> forma.v1.CreateRollbackProposalResponse
+	42,  // 174: forma.v1.CrudService.ListRecords:output_type -> forma.v1.ListRecordsResponse
+	44,  // 175: forma.v1.CrudService.CreateRecord:output_type -> forma.v1.CreateRecordResponse
+	46,  // 176: forma.v1.CrudService.UpdateRecord:output_type -> forma.v1.UpdateRecordResponse
+	48,  // 177: forma.v1.CrudService.DeleteRecord:output_type -> forma.v1.DeleteRecordResponse
+	51,  // 178: forma.v1.QueryService.ExecuteReadQuery:output_type -> forma.v1.ExecuteReadQueryResponse
+	55,  // 179: forma.v1.ExportService.StreamExport:output_type -> forma.v1.StreamExportResponse
+	58,  // 180: forma.v1.ModelService.ListModels:output_type -> forma.v1.ListModelsResponse
+	60,  // 181: forma.v1.ModelService.SaveModel:output_type -> forma.v1.SaveModelResponse
+	62,  // 182: forma.v1.ModelService.DeleteModel:output_type -> forma.v1.DeleteModelResponse
+	64,  // 183: forma.v1.ModelService.SetDefaultModel:output_type -> forma.v1.SetDefaultModelResponse
+	66,  // 184: forma.v1.ModelService.ResolveModel:output_type -> forma.v1.ResolveModelResponse
+	68,  // 185: forma.v1.ModelService.ReportModelTest:output_type -> forma.v1.ReportModelTestResponse
+	71,  // 186: forma.v1.AdminService.ListUsers:output_type -> forma.v1.ListUsersResponse
+	73,  // 187: forma.v1.AdminService.CreateUser:output_type -> forma.v1.CreateUserResponse
+	75,  // 188: forma.v1.AdminService.UpdateUserProfile:output_type -> forma.v1.UpdateUserProfileResponse
+	77,  // 189: forma.v1.AdminService.SetUserStatus:output_type -> forma.v1.SetUserStatusResponse
+	79,  // 190: forma.v1.AdminService.ResetUserPassword:output_type -> forma.v1.ResetUserPasswordResponse
+	81,  // 191: forma.v1.AdminService.AssignUserRoles:output_type -> forma.v1.AssignUserRolesResponse
+	83,  // 192: forma.v1.AdminService.ChangePrivilegedRole:output_type -> forma.v1.ChangePrivilegedRoleResponse
+	85,  // 193: forma.v1.AdminService.VerifyReauth:output_type -> forma.v1.VerifyReauthResponse
+	88,  // 194: forma.v1.AdminService.ListRoles:output_type -> forma.v1.ListRolesResponse
+	90,  // 195: forma.v1.AdminService.CreateRole:output_type -> forma.v1.CreateRoleResponse
+	92,  // 196: forma.v1.AdminService.UpdateRole:output_type -> forma.v1.UpdateRoleResponse
+	94,  // 197: forma.v1.AdminService.DeleteRole:output_type -> forma.v1.DeleteRoleResponse
+	107, // 198: forma.v1.AdminService.GetRolePolicies:output_type -> forma.v1.GetRolePoliciesResponse
+	109, // 199: forma.v1.AdminService.ReplaceRolePolicies:output_type -> forma.v1.ReplaceRolePoliciesResponse
+	98,  // 200: forma.v1.AdminService.GetPermissionCatalog:output_type -> forma.v1.GetPermissionCatalogResponse
+	120, // 201: forma.v1.AdminService.PreviewEffectivePermissions:output_type -> forma.v1.PreviewEffectivePermissionsResponse
+	101, // 202: forma.v1.AdminService.ListAuditLogs:output_type -> forma.v1.ListAuditLogsResponse
+	125, // 203: forma.v1.CopilotThreadService.ListCopilotThreads:output_type -> forma.v1.ListCopilotThreadsResponse
+	127, // 204: forma.v1.CopilotThreadService.GetCopilotThread:output_type -> forma.v1.GetCopilotThreadResponse
+	129, // 205: forma.v1.CopilotThreadService.CreateCopilotThread:output_type -> forma.v1.CreateCopilotThreadResponse
+	131, // 206: forma.v1.CopilotThreadService.UpdateCopilotThread:output_type -> forma.v1.UpdateCopilotThreadResponse
+	133, // 207: forma.v1.CopilotThreadService.DeleteCopilotThread:output_type -> forma.v1.DeleteCopilotThreadResponse
+	135, // 208: forma.v1.CopilotThreadService.ClearCopilotThreads:output_type -> forma.v1.ClearCopilotThreadsResponse
+	137, // 209: forma.v1.CopilotThreadService.ListCopilotTurns:output_type -> forma.v1.ListCopilotTurnsResponse
+	139, // 210: forma.v1.CopilotThreadService.BeginCopilotTurn:output_type -> forma.v1.BeginCopilotTurnResponse
+	141, // 211: forma.v1.CopilotThreadService.CompleteCopilotTurn:output_type -> forma.v1.CompleteCopilotTurnResponse
+	143, // 212: forma.v1.CopilotThreadService.GetCopilotTurn:output_type -> forma.v1.GetCopilotTurnResponse
+	145, // 213: forma.v1.CopilotThreadService.BindCopilotSession:output_type -> forma.v1.BindCopilotSessionResponse
+	147, // 214: forma.v1.CopilotThreadService.GetCopilotContext:output_type -> forma.v1.GetCopilotContextResponse
+	149, // 215: forma.v1.CopilotThreadService.RunCopilotCleanup:output_type -> forma.v1.RunCopilotCleanupResponse
+	152, // 216: forma.v1.CopilotThreadService.GetCopilotRetentionPolicy:output_type -> forma.v1.GetCopilotRetentionPolicyResponse
+	154, // 217: forma.v1.CopilotThreadService.UpdateCopilotRetentionPolicy:output_type -> forma.v1.UpdateCopilotRetentionPolicyResponse
+	162, // 218: forma.v1.ModelGatewayService.Complete:output_type -> forma.v1.CompleteResponse
+	167, // 219: forma.v1.ModelGatewayService.StreamComplete:output_type -> forma.v1.StreamCompleteResponse
+	169, // 220: forma.v1.ModelGatewayService.ProbeModel:output_type -> forma.v1.ProbeModelResponse
+	159, // [159:221] is the sub-list for method output_type
+	97,  // [97:159] is the sub-list for method input_type
+	97,  // [97:97] is the sub-list for extension type_name
+	97,  // [97:97] is the sub-list for extension extendee
+	0,   // [0:97] is the sub-list for field type_name
 }
 
 func init() { file_forma_v1_core_proto_init() }
@@ -10916,18 +12604,24 @@ func file_forma_v1_core_proto_init() {
 		(*StreamExportResponse_RowsJson)(nil),
 	}
 	file_forma_v1_core_proto_msgTypes[123].OneofWrappers = []any{}
+	file_forma_v1_core_proto_msgTypes[160].OneofWrappers = []any{
+		(*StreamCompleteResponse_Progress)(nil),
+		(*StreamCompleteResponse_TextDelta)(nil),
+		(*StreamCompleteResponse_Terminal)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_forma_v1_core_proto_rawDesc), len(file_forma_v1_core_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   149,
+			NumEnums:      7,
+			NumMessages:   164,
 			NumExtensions: 0,
-			NumServices:   10,
+			NumServices:   11,
 		},
 		GoTypes:           file_forma_v1_core_proto_goTypes,
 		DependencyIndexes: file_forma_v1_core_proto_depIdxs,
+		EnumInfos:         file_forma_v1_core_proto_enumTypes,
 		MessageInfos:      file_forma_v1_core_proto_msgTypes,
 	}.Build()
 	File_forma_v1_core_proto = out.File

@@ -1100,3 +1100,197 @@ message UpdateCopilotRetentionPolicyRequest {
 message UpdateCopilotRetentionPolicyResponse {
   CopilotRetentionPolicy policy = 1;
 }
+
+// =============================================================================
+// ModelGatewayService (M7-05): Internal Go Model Inference Contract
+// Strictly internal to authenticated AI orchestrator services with valid
+// human-issued delegations. Workspace, user, and caller service identity are
+// derived exclusively from verified gRPC metadata and delegation JWTs—never
+// from request payloads. Model API keys NEVER leave Go Core.
+// =============================================================================
+service ModelGatewayService {
+  // Single non-streaming completion for route, query, generate, or repair tasks.
+  // Always resolves the workspace's enabled default model inside Go Core.
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
+
+  // Server-streaming completion emitting strictly ordered events (seq >= 1)
+  // and terminating with exactly one terminal event (done, cancelled, or error).
+  rpc StreamComplete(StreamCompleteRequest) returns (stream StreamCompleteResponse);
+
+  // Fixed-probe connectivity check for an administrator-selected model config.
+  // Requires an admin-issued model_test delegation; never carries business
+  // prompts, never retries, and never mutates the workspace default model.
+  rpc ProbeModel(ProbeModelRequest) returns (ProbeModelResponse);
+}
+
+enum ModelTaskType {
+  MODEL_TASK_TYPE_UNSPECIFIED = 0;
+  MODEL_TASK_TYPE_ROUTE = 1;
+  MODEL_TASK_TYPE_QUERY = 2;
+  MODEL_TASK_TYPE_GENERATE = 3;
+  MODEL_TASK_TYPE_REPAIR = 4;
+}
+
+enum ModelMessageRole {
+  MODEL_MESSAGE_ROLE_UNSPECIFIED = 0;
+  MODEL_MESSAGE_ROLE_SYSTEM = 1;
+  MODEL_MESSAGE_ROLE_USER = 2;
+  MODEL_MESSAGE_ROLE_ASSISTANT = 3;
+}
+
+enum ModelResponseFormat {
+  MODEL_RESPONSE_FORMAT_UNSPECIFIED = 0;
+  MODEL_RESPONSE_FORMAT_TEXT = 1;
+  MODEL_RESPONSE_FORMAT_JSON_OBJECT = 2;
+}
+
+enum ModelFinishReason {
+  MODEL_FINISH_REASON_UNSPECIFIED = 0;
+  MODEL_FINISH_REASON_STOP = 1;
+  MODEL_FINISH_REASON_LENGTH = 2;
+  MODEL_FINISH_REASON_CONTENT_FILTER = 3;
+  MODEL_FINISH_REASON_CANCELLED = 4;
+  MODEL_FINISH_REASON_ERROR = 5;
+}
+
+enum ModelUsageStatus {
+  MODEL_USAGE_STATUS_UNSPECIFIED = 0;
+  MODEL_USAGE_STATUS_KNOWN = 1;
+  MODEL_USAGE_STATUS_PARTIAL = 2;
+  MODEL_USAGE_STATUS_UNKNOWN = 3;
+}
+
+enum ModelErrorCode {
+  MODEL_ERROR_CODE_UNSPECIFIED = 0;
+  MODEL_ERROR_CODE_NO_DEFAULT_MODEL = 1;
+  MODEL_ERROR_CODE_CONFIG_INVALID = 2;
+  MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN = 3;
+  MODEL_ERROR_CODE_UPSTREAM_AUTH = 4;
+  MODEL_ERROR_CODE_RATE_LIMITED = 5;
+  MODEL_ERROR_CODE_QUEUE_SATURATED = 6;
+  MODEL_ERROR_CODE_CIRCUIT_OPEN = 7;
+  MODEL_ERROR_CODE_TIMEOUT = 8;
+  MODEL_ERROR_CODE_UPSTREAM_UNAVAILABLE = 9;
+  MODEL_ERROR_CODE_PROTOCOL_INVALID = 10;
+  MODEL_ERROR_CODE_CANCELLED = 11;
+  MODEL_ERROR_CODE_BUDGET_EXHAUSTED = 12;
+  MODEL_ERROR_CODE_PERMISSION_DENIED = 13;
+}
+
+enum ModelStreamTerminalStatus {
+  MODEL_STREAM_TERMINAL_STATUS_UNSPECIFIED = 0;
+  MODEL_STREAM_TERMINAL_STATUS_DONE = 1;
+  MODEL_STREAM_TERMINAL_STATUS_CANCELLED = 2;
+  MODEL_STREAM_TERMINAL_STATUS_ERROR = 3;
+}
+
+message ModelMessage {
+  ModelMessageRole role = 1;
+  string content = 2;
+}
+
+message ModelSamplingParams {
+  double temperature = 1;
+}
+
+message ModelCorrelation {
+  string request_id = 1;
+  string turn_key = 2;
+  string session_id = 3;
+  string stage = 4;
+  int32 attempt_budget_remaining = 5; // Total HTTP attempts remaining across repair + network retries.
+  int32 deadline_ms = 6; // Optional remaining turn budget in ms; Core takes the strict minimum.
+}
+
+message ModelUsage {
+  ModelUsageStatus status = 1; // Providers omitting usage MUST report UNKNOWN, never zero consumption.
+  int32 prompt_tokens = 2;
+  int32 completion_tokens = 3;
+  int32 total_tokens = 4;
+}
+
+message ModelError {
+  ModelErrorCode code = 1;
+  string message = 2; // Safe public summary; never includes raw provider payloads, URLs, or secrets.
+  bool retryable = 3;
+  int32 retry_after_ms = 4;
+  int32 upstream_http_status = 5;
+}
+
+message ModelExecutionMeta {
+  string config_id = 1;
+  int32 config_version = 2;
+  string model_id = 3;
+  string protocol = 4; // "chat_completions" or "responses".
+  int32 attempts_used = 5;
+  double queue_wait_ms = 6;
+  double first_chunk_ms = 7;
+  double upstream_ms = 8;
+  double total_ms = 9;
+}
+
+message CompleteRequest {
+  ModelTaskType task_type = 1;
+  repeated ModelMessage messages = 2;
+  ModelResponseFormat response_format = 3;
+  int32 max_output_tokens = 4;
+  ModelSamplingParams sampling = 5;
+  ModelCorrelation correlation = 6;
+}
+
+message CompleteResponse {
+  string text = 1; // Normalized assistant output; never raw provider JSON or hidden reasoning blocks.
+  ModelFinishReason finish_reason = 2;
+  ModelUsage usage = 3;
+  ModelExecutionMeta meta = 4;
+  ModelError error = 5;
+}
+
+message StreamCompleteRequest {
+  ModelTaskType task_type = 1;
+  repeated ModelMessage messages = 2;
+  ModelResponseFormat response_format = 3;
+  int32 max_output_tokens = 4;
+  ModelSamplingParams sampling = 5;
+  ModelCorrelation correlation = 6;
+  bool emit_text_deltas = 7; // Plain-text streaming opt-in; ignored when response_format is JSON_OBJECT.
+}
+
+message ModelStreamProgress {
+  string step = 1; // Real server progress stage (e.g., "queued", "connecting", "generating").
+  string label = 2;
+}
+
+message ModelStreamDelta {
+  string delta = 1; // Verified plain-text fragment only; never emitted for structured JSON outputs.
+}
+
+message ModelStreamTerminal {
+  ModelStreamTerminalStatus status = 1;
+  string text = 2;
+  ModelFinishReason finish_reason = 3;
+  ModelUsage usage = 4;
+  ModelExecutionMeta meta = 5;
+  ModelError error = 6;
+}
+
+message StreamCompleteResponse {
+  int64 seq = 1; // Strictly monotonic 1, 2, ... within one stream.
+  oneof event {
+    ModelStreamProgress progress = 2;
+    ModelStreamDelta text_delta = 3;
+    ModelStreamTerminal terminal = 4;
+  }
+}
+
+message ProbeModelRequest {
+  string model_config_id = 1; // Required UUID of the configuration to probe.
+  ModelCorrelation correlation = 2;
+}
+
+message ProbeModelResponse {
+  bool reachable = 1;
+  ModelExecutionMeta meta = 2;
+  ModelUsage usage = 3;
+  ModelError error = 4;
+}

@@ -2945,3 +2945,189 @@ class CopilotThreadService(object):
             timeout,
             metadata,
             _registered_method=True)
+
+
+class ModelGatewayServiceStub(object):
+    """=============================================================================
+    ModelGatewayService (M7-05): Internal Go Model Inference Contract
+    Strictly internal to authenticated AI orchestrator services with valid
+    human-issued delegations. Workspace, user, and caller service identity are
+    derived exclusively from verified gRPC metadata and delegation JWTs—never
+    from request payloads. Model API keys NEVER leave Go Core.
+    =============================================================================
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.Complete = channel.unary_unary(
+                '/forma.v1.ModelGatewayService/Complete',
+                request_serializer=forma_dot_v1_dot_core__pb2.CompleteRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.CompleteResponse.FromString,
+                _registered_method=True)
+        self.StreamComplete = channel.unary_stream(
+                '/forma.v1.ModelGatewayService/StreamComplete',
+                request_serializer=forma_dot_v1_dot_core__pb2.StreamCompleteRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.StreamCompleteResponse.FromString,
+                _registered_method=True)
+        self.ProbeModel = channel.unary_unary(
+                '/forma.v1.ModelGatewayService/ProbeModel',
+                request_serializer=forma_dot_v1_dot_core__pb2.ProbeModelRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.ProbeModelResponse.FromString,
+                _registered_method=True)
+
+
+class ModelGatewayServiceServicer(object):
+    """=============================================================================
+    ModelGatewayService (M7-05): Internal Go Model Inference Contract
+    Strictly internal to authenticated AI orchestrator services with valid
+    human-issued delegations. Workspace, user, and caller service identity are
+    derived exclusively from verified gRPC metadata and delegation JWTs—never
+    from request payloads. Model API keys NEVER leave Go Core.
+    =============================================================================
+    """
+
+    def Complete(self, request, context):
+        """Single non-streaming completion for route, query, generate, or repair tasks.
+        Always resolves the workspace's enabled default model inside Go Core.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def StreamComplete(self, request, context):
+        """Server-streaming completion emitting strictly ordered events (seq >= 1)
+        and terminating with exactly one terminal event (done, cancelled, or error).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ProbeModel(self, request, context):
+        """Fixed-probe connectivity check for an administrator-selected model config.
+        Requires an admin-issued model_test delegation; never carries business
+        prompts, never retries, and never mutates the workspace default model.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_ModelGatewayServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'Complete': grpc.unary_unary_rpc_method_handler(
+                    servicer.Complete,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.CompleteRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.CompleteResponse.SerializeToString,
+            ),
+            'StreamComplete': grpc.unary_stream_rpc_method_handler(
+                    servicer.StreamComplete,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.StreamCompleteRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.StreamCompleteResponse.SerializeToString,
+            ),
+            'ProbeModel': grpc.unary_unary_rpc_method_handler(
+                    servicer.ProbeModel,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.ProbeModelRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.ProbeModelResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'forma.v1.ModelGatewayService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('forma.v1.ModelGatewayService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class ModelGatewayService(object):
+    """=============================================================================
+    ModelGatewayService (M7-05): Internal Go Model Inference Contract
+    Strictly internal to authenticated AI orchestrator services with valid
+    human-issued delegations. Workspace, user, and caller service identity are
+    derived exclusively from verified gRPC metadata and delegation JWTs—never
+    from request payloads. Model API keys NEVER leave Go Core.
+    =============================================================================
+    """
+
+    @staticmethod
+    def Complete(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelGatewayService/Complete',
+            forma_dot_v1_dot_core__pb2.CompleteRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.CompleteResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StreamComplete(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(
+            request,
+            target,
+            '/forma.v1.ModelGatewayService/StreamComplete',
+            forma_dot_v1_dot_core__pb2.StreamCompleteRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.StreamCompleteResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ProbeModel(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelGatewayService/ProbeModel',
+            forma_dot_v1_dot_core__pb2.ProbeModelRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.ProbeModelResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)

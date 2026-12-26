@@ -38,7 +38,7 @@ type watchStream struct {
 
 func (s watchStream) Context() context.Context { return s.ctx }
 
-func newServer(lifetime context.Context, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer, admin pb.AdminServiceServer, threads pb.CopilotThreadServiceServer) *server {
+func newServer(lifetime context.Context, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer, modelGateway pb.ModelGatewayServiceServer, admin pb.AdminServiceServer, threads pb.CopilotThreadServiceServer) *server {
 	watch := func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		if info.FullMethod != healthpb.Health_Watch_FullMethodName {
 			return auth.Stream(srv, stream, info, handler)
@@ -60,6 +60,9 @@ func newServer(lifetime context.Context, auth *gateway.Server, registry pb.Regis
 	pb.RegisterExportServiceServer(s.rpc, exports)
 	pb.RegisterAiSessionServiceServer(s.rpc, sessions)
 	pb.RegisterModelServiceServer(s.rpc, models)
+	if modelGateway != nil {
+		pb.RegisterModelGatewayServiceServer(s.rpc, modelGateway)
+	}
 	pb.RegisterAdminServiceServer(s.rpc, admin)
 	pb.RegisterCopilotThreadServiceServer(s.rpc, threads)
 	mux := http.NewServeMux()
@@ -123,9 +126,9 @@ func probe(ctx context.Context, checks Checks) map[string]bool {
 	return results
 }
 
-func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer, admin pb.AdminServiceServer, threads pb.CopilotThreadServiceServer) error {
+func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer, modelGateway pb.ModelGatewayServiceServer, admin pb.AdminServiceServer, threads pb.CopilotThreadServiceServer) error {
 	ctx, cancel := context.WithCancel(ctx)
-	s := newServer(ctx, auth, registry, proposals, records, queries, exports, sessions, models, admin, threads)
+	s := newServer(ctx, auth, registry, proposals, records, queries, exports, sessions, models, modelGateway, admin, threads)
 	defer cancel()
 	stopped := make(chan struct{})
 	go func() {

@@ -30,8 +30,9 @@ type Principal struct {
 	FieldPolicies                       []FieldPolicy
 	RowPolicies                         []RowPolicy
 	Export                              *ExportBinding
-	version                             int64
-	expires                             time.Time
+	version               int64
+	expires               time.Time
+	legacyResolveDisabled bool
 }
 type principalKey struct{}
 
@@ -42,6 +43,15 @@ func FromContext(ctx context.Context) (Principal, bool) {
 
 // AuthVersion returns the user's current server-authoritative grant version.
 func (p Principal) AuthVersion() int64 { return p.version }
+
+// Expires returns the verified token expiration timestamp.
+func (p Principal) Expires() time.Time { return p.expires }
+
+// IsAIService reports whether the caller authenticated as an AI orchestrator service.
+func (p Principal) IsAIService() bool { return isAIService(p.Service) }
+
+// LegacyResolveDisabled reports whether plaintext credential resolution is revoked.
+func (p Principal) LegacyResolveDisabled() bool { return p.legacyResolveDisabled }
 
 func validResource(name string) bool {
 	return resourceName.MatchString(name) && !strings.HasPrefix(name, "pg_") && !strings.HasPrefix(name, "sys_")
@@ -58,17 +68,17 @@ func validDelegation(scope string) bool {
 
 // CanGenerate is checked against current grants, including after transactional refreshes.
 func (p Principal) CanGenerate() bool {
-	return p.Service == ai && p.Scope == "generate" && slices.Contains(p.Permissions, "sys:schema:propose")
+	return p.IsAIService() && p.Scope == "generate" && slices.Contains(p.Permissions, "sys:schema:propose")
 }
 
 // CanQuery marks a dedicated read-only ChatBI delegation.
 func (p Principal) CanQuery() bool {
-	return p.Service == ai && p.Scope == "query"
+	return p.IsAIService() && p.Scope == "query"
 }
 
 // CanExport marks a dedicated export delegation bound to one resource, action, revision, and filter digest.
 func (p Principal) CanExport() bool {
-	return p.Service == ai && p.Scope == "export" && p.Export != nil
+	return p.IsAIService() && p.Scope == "export" && p.Export != nil
 }
 
 // AuthorizeExport checks that the request matches the bound export delegation and current grants.
@@ -90,12 +100,60 @@ func (p Principal) MayAccessModel(req any) bool {
 	case *pb.ListModelsRequest, *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest:
 		return p.Service == bff && p.Scope == "human" && canManageModel
 	case *pb.ResolveModelRequest:
-		return p.Service == ai && (((p.Scope == "route" || p.CanGenerate() || p.CanQuery()) && r.Id == "") ||
-			(p.Scope == "model_test" && canManageModel && r.Id != ""))
+		// Go-path ai_gateway callers NEVER receive plaintext credentials.
+		// Once CORE_DISABLE_LEGACY_MODEL_RESOLVE=1 is enabled, legacy "ai" is also revoked.
+		if p.Service != ai || p.legacyResolveDisabled {
+			return false
+		}
+		return ((p.Scope == "route" || p.CanGenerate() || p.CanQuery()) && r.Id == "") ||
+			(p.Scope == "model_test" && canManageModel && r.Id != "")
 	case *pb.ReportModelTestRequest:
-		return p.Service == ai && p.Scope == "model_test" && canManageModel
+		return p.IsAIService() && p.Scope == "model_test" && canManageModel
 	}
 	return false
+}
+
+// AuthorizeModelGateway enforces G06 boundaries for ModelGatewayService.
+// Only authenticated AI services with a matching delegation scope may call
+// inference or fixed-probe RPCs. Ordinary users cannot specify a model, and
+// model_test delegations cannot submit arbitrary prompts.
+func (p Principal) AuthorizeModelGateway(req any) bool {
+	if !p.IsAIService() {
+		return false
+	}
+	canManageModel := slices.Contains(p.Roles, "admin") ||
+		slices.Contains(p.Roles, "super_admin") ||
+		slices.Contains(p.Permissions, "sys:model:manage")
+	switch r := req.(type) {
+	case *pb.CompleteRequest:
+		if r == nil {
+			return false
+		}
+		return p.allowsModelTask(r.TaskType)
+	case *pb.StreamCompleteRequest:
+		if r == nil {
+			return false
+		}
+		return p.allowsModelTask(r.TaskType)
+	case *pb.ProbeModelRequest:
+		return r != nil && p.Scope == "model_test" && canManageModel && r.ModelConfigId != ""
+	}
+	return false
+}
+
+func (p Principal) allowsModelTask(task pb.ModelTaskType) bool {
+	switch task {
+	case pb.ModelTaskType_MODEL_TASK_TYPE_ROUTE:
+		return p.Scope == "route"
+	case pb.ModelTaskType_MODEL_TASK_TYPE_QUERY:
+		return p.CanQuery()
+	case pb.ModelTaskType_MODEL_TASK_TYPE_GENERATE:
+		return p.CanGenerate()
+	case pb.ModelTaskType_MODEL_TASK_TYPE_REPAIR:
+		return p.CanQuery() || p.CanGenerate()
+	default:
+		return false
+	}
 }
 
 // IsReservedRole reports whether code is a protected platform role that cannot be freely edited, deleted, or copied.
@@ -335,9 +393,9 @@ func (p Principal) authorize(req any) bool {
 		}
 		return true
 	case *pb.GetSessionRequest:
-		return (p.Service == ai && (p.Scope == "route" || p.Scope == "query")) || p.CanGenerate()
+		return (p.IsAIService() && (p.Scope == "route" || p.Scope == "query")) || p.CanGenerate()
 	case *pb.CreateSessionRequest, *pb.AppendTurnRequest, *pb.CloseSessionRequest:
-		return p.Service == ai && p.Scope == "route"
+		return p.IsAIService() && p.Scope == "route"
 	case *pb.ApproveAndApplyProposalRequest, *pb.RejectProposalRequest:
 		return p.Service == bff && p.Allows("sys:schema:approve")
 	case *pb.CreateRollbackProposalRequest:
@@ -367,6 +425,9 @@ func (p Principal) authorize(req any) bool {
 		return true
 	}
 	if p.MayAccessAdmin(req) {
+		return true
+	}
+	if p.AuthorizeModelGateway(req) {
 		return true
 	}
 	return p.MayAccessModel(req)

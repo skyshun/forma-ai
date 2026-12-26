@@ -72,6 +72,7 @@ const metaSchema = z.object({
   threadId: z.string().optional(),
 });
 const statusSchema = z.object({ step: z.string(), label: z.string() });
+const textDeltaSchema = z.object({ seq: z.number().int().min(1), delta: z.string() });
 const textSchema = z.object({
   intent: z.enum(['query', 'change', 'clarify', 'refuse']),
   message: z.string(),
@@ -96,6 +97,7 @@ export type CopilotEvent =
   | { event: 'status'; data: z.infer<typeof statusSchema> }
   | { event: 'session'; data: CopilotSession }
   | { event: 'thread'; data: CopilotThread }
+  | { event: 'text_delta'; data: z.infer<typeof textDeltaSchema> }
   | { event: 'text'; data: z.infer<typeof textSchema> }
   | { event: 'answer'; data: CopilotAnswer }
   | { event: 'proposal'; data: ChangeProposalType }
@@ -119,6 +121,10 @@ export function parseCopilotEvent(event: string, raw: unknown): CopilotEvent | n
     case 'thread': {
       const p = CopilotThreadSchema.safeParse(raw);
       return p.success ? { event: 'thread', data: p.data } : null;
+    }
+    case 'text_delta': {
+      const p = textDeltaSchema.safeParse(raw);
+      return p.success ? { event: 'text_delta', data: p.data } : null;
     }
     case 'text': {
       const p = textSchema.safeParse(raw);

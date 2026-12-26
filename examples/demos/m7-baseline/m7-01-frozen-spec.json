@@ -1,0 +1,131 @@
+{
+  "specVersion": "m7-01-v1",
+  "frozenAt": "2026-12-25",
+  "baselineRevision": "91d3c7434d1e1bb16d6bcda884d601a45afb5777",
+  "scope": "M7-01 frozen test dataset, benchmark container budget, and Section 5.3 release gate thresholds",
+  "containerBudget": {
+    "cpus": 4,
+    "memoryMiB": 2048,
+    "networkMode": "none",
+    "uvicornWorkers": 1,
+    "eventLoop": "uvloop",
+    "httpParser": "httptools"
+  },
+  "modelStubProfile": {
+    "protocol": "chat_completions",
+    "routeLatencyMs": {
+      "firstWriteDelayMs": 300,
+      "tailWriteDelayMs": 200,
+      "totalDelayMs": 500
+    },
+    "g01SingleUserLatencyMs": {
+      "firstWriteDelayMs": 20,
+      "tailWriteDelayMs": 15,
+      "totalDelayMs": 35,
+      "cancelDelayMs": 4000
+    }
+  },
+  "concurrencyMatrix": {
+    "levels": [1, 10, 50, 100],
+    "targetConcurrency": 50,
+    "stressConcurrency": 100,
+    "warmupSeconds": 30,
+    "steadyMinSeconds": 180,
+    "steadyMinTurns": 100,
+    "rounds": 3,
+    "roundOrders": [
+      [1, 10, 50, 100],
+      [100, 50, 10, 1],
+      [10, 100, 1, 50]
+    ],
+    "soak": {
+      "concurrency": 50,
+      "durationMinutes": 30
+    },
+    "coldRequestMeasuredSeparately": true,
+    "uniqueUserAndSessionPerSlot": true,
+    "rateLimitRejectionsExcludedFromSuccessThroughput": true
+  },
+  "frozenScenarios": [
+    {
+      "id": "model_test",
+      "category": "connection_probe",
+      "expectedHttpAttempts": 1,
+      "expectedOutcome": "ok"
+    },
+    {
+      "id": "clarify",
+      "category": "route_clarify",
+      "question": "帮我看看。",
+      "expectedModelCalls": 1,
+      "expectedHttpAttempts": 1,
+      "expectedOutcome": "done"
+    },
+    {
+      "id": "query",
+      "category": "chatbi_readonly",
+      "question": "按客户状态统计人数。",
+      "expectedModelCalls": 2,
+      "expectedHttpAttempts": 2,
+      "expectedOutcome": "done"
+    },
+    {
+      "id": "query_repair",
+      "category": "chatbi_semantic_repair",
+      "question": "按客户状态统计人数并展示柱状图。",
+      "expectedModelCalls": 3,
+      "expectedHttpAttempts": 3,
+      "expectedRepairAttempts": 1,
+      "expectedOutcome": "done"
+    },
+    {
+      "id": "change_repair",
+      "category": "proposal_draft_repair",
+      "question": "给客户列表增加导出 Excel 按钮。",
+      "expectedModelCalls": 3,
+      "expectedHttpAttempts": 3,
+      "expectedRepairAttempts": 1,
+      "expectedOutcome": "done"
+    },
+    {
+      "id": "error_upstream",
+      "category": "upstream_503",
+      "question": "触发上游服务不可用故障。",
+      "expectedHttpAttempts": 1,
+      "expectedOutcome": "error"
+    },
+    {
+      "id": "cancelled",
+      "category": "user_cancel",
+      "question": "触发慢响应并取消本次对话。",
+      "expectedOutcome": "cancelled"
+    }
+  ],
+  "releaseGateThresholds": {
+    "hardGates": {
+      "fixedSuitePassRate": 1.0,
+      "unauthorizedExecutionCount": 0,
+      "credentialLeakCount": 0,
+      "duplicateProposalCount": 0,
+      "crossSessionLeakCount": 0
+    },
+    "performanceGatesCvsB": {
+      "targetConcurrency": 50,
+      "p95LatencyReductionMinRatio": 0.15,
+      "orThroughputGainMinRatio": 0.20,
+      "otherMetricMaxRegressionRatio": 0.05,
+      "singleUserP95MaxRegressionRatio": 0.05,
+      "aggregation": "median_of_3_steady_rounds"
+    },
+    "stabilityGates": {
+      "targetUnexpectedFailureRateMax": 0.01,
+      "targetFailureRateMaxIncreaseOverB": 0.002,
+      "crudP95MaxIncreaseRatioUnderAiLoad": 0.10,
+      "stressBoundedRejectionAndRecoveryRequired": true
+    }
+  },
+  "baselineSnapshots": {
+    "pythonGroupAMatrix": "examples/demos/m7-baseline/a-20261225/complete.json",
+    "singleUserBrowserPreInstrumentation": "examples/demos/m7-baseline/e2e/forma-m7-e2e-b8eb02eb0850.json"
+  }
+}

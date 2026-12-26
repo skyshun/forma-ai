@@ -19,9 +19,23 @@ function csrfToken(token: string) {
   return createHmac('sha256', token).update('forma-bff-csrf-v1').digest('base64url');
 }
 
-type Options = { core: Client; serviceKey: string; origin: string; timeoutMs?: number; aiUrl?: string };
+type Options = {
+  core: Client;
+  serviceKey: string;
+  origin: string;
+  timeoutMs?: number;
+  aiUrl?: string;
+  streamText?: boolean;
+};
 
-export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl = 'http://localhost:8000' }: Options) {
+export function createApp({
+  core,
+  serviceKey,
+  origin,
+  timeoutMs = 30_000,
+  aiUrl = 'http://localhost:8000',
+  streamText = (process.env.AI_STREAM_TEXT ?? '0').trim() === '1',
+}: Options) {
   const url = new URL(origin);
   const secure = url.protocol === 'https:';
   if (url.origin !== origin || (!secure && !(url.protocol === 'http:' &&
@@ -124,7 +138,7 @@ export function createApp({ core, serviceKey, origin, timeoutMs = 30_000, aiUrl 
   registerAdmin(app);
   registerModels(app, aiUrl);
   registerExports(app, aiUrl);
-  registerCopilot(app, aiUrl, timeoutMs);
+  registerCopilot(app, aiUrl, timeoutMs, streamText);
   registerProposals(app);
   registerRecords(app);
   app.all('/api/*', () => { throw new ApiError(404, 'NOT_FOUND', '接口不存在'); });

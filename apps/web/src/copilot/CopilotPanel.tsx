@@ -61,6 +61,7 @@ interface TurnView {
   intent?: 'query' | 'change' | 'clarify' | 'refuse';
   resource?: string;
   text?: string;
+  lastDeltaSeq?: number;
   answer?: CopilotAnswer;
   answerQueriedAt?: string;
   querySpec?: CopilotQuerySpec | null;
@@ -147,6 +148,15 @@ function applyEvent(turn: TurnView, ev: CopilotEvent): TurnView {
       return turn;
     case 'thread':
       return { ...turn, threadId: ev.data.threadId };
+    case 'text_delta': {
+      if (ev.data.seq <= (turn.lastDeltaSeq ?? 0)) return turn;
+      return {
+        ...turn,
+        toolStatus: undefined,
+        text: (turn.text ?? '') + ev.data.delta,
+        lastDeltaSeq: ev.data.seq,
+      };
+    }
     case 'text':
       return {
         ...turn,
@@ -378,13 +388,22 @@ export function CopilotPanel({ api, permissions, onApplied }: Props) {
         },
         controller.signal,
       );
-      if (viewEpochRef.current === epoch && !sawDone && !controller.signal.aborted) {
-        updateTurn(target.turnKey, (prev) => ({
-          ...prev,
-          status: 'disconnected',
-          toolStatus: undefined,
-          error: '连接已中断，可点击“查询结果”获取本轮状态，或重连而不重复提交。',
-        }));
+      if (viewEpochRef.current === epoch && !sawDone) {
+        if (controller.signal.aborted) {
+          updateTurn(target.turnKey, (prev) => ({
+            ...prev,
+            status: 'cancelled',
+            toolStatus: undefined,
+            error: '已取消本次生成。',
+          }));
+        } else {
+          updateTurn(target.turnKey, (prev) => ({
+            ...prev,
+            status: 'disconnected',
+            toolStatus: undefined,
+            error: '连接已中断，可点击“查询结果”获取本轮状态，或重连而不重复提交。',
+          }));
+        }
       }
     } catch (err) {
       if (viewEpochRef.current !== epoch) return;
