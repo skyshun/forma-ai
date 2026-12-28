@@ -12,6 +12,7 @@ build/
 .vite/
 *.tsbuildinfo
 services/core-engine/bin/
+*.exe
 coverage/
 
 # Environment & secrets

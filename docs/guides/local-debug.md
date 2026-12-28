@@ -7,7 +7,7 @@
 先启动 Docker Desktop，使用 Linux 容器。在 Windows PowerShell 5.1 或 PowerShell 7 中执行下列命令。需要 Node.js 20.19 以上和 Docker Compose v2。首次构建需要联网下载镜像和依赖。
 
 ```powershell
-Set-Location 'C:\ai-project-specs\forma-ai'
+Set-Location '<path-to-forma-ai>'
 node --version
 docker compose version
 docker info --format '{{.ServerVersion}}'
