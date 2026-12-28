@@ -108,6 +108,22 @@ func AuditModel(ctx context.Context, tx pgx.Tx, id string, version int32, succes
 	return err
 }
 
+// AuditModelPolicy records human-admin model routing policy mutations without secrets or free-text.
+func AuditModelPolicy(ctx context.Context, tx pgx.Tx, mode string, allowCrossProvider bool, version int32) error {
+	e, ok := ctx.Value(auditKey{}).(*event)
+	if !ok {
+		return unauthenticated
+	}
+	MutationTarget(ctx, "ai_model_policy", "")
+	_, err := tx.Exec(ctx, `INSERT INTO forma_sys.sys_audit_logs
+		(workspace_id,actor_id,action,resource,request_id,target_id,metadata)
+		VALUES ($1,$2,$3,$4,$5,NULL,jsonb_build_object('service',$6::text,
+			'result','OK','mode',$7::text,'allowCrossProvider',$8::boolean,'version',$9::integer))`,
+		workspace, e.actor, e.action, e.resource, e.requestID, e.service, mode, allowCrossProvider, version)
+	e.transactional = err == nil
+	return err
+}
+
 // AuditMutation must be the last write in the transaction. Unary records any
 // rollback or commit error separately and skips the duplicate success event.
 func AuditMutation(ctx context.Context, tx pgx.Tx, resource, id, digest string, revision int32) error {

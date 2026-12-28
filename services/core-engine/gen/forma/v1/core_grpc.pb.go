@@ -1322,12 +1322,14 @@ var ExportService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	ModelService_ListModels_FullMethodName      = "/forma.v1.ModelService/ListModels"
-	ModelService_SaveModel_FullMethodName       = "/forma.v1.ModelService/SaveModel"
-	ModelService_DeleteModel_FullMethodName     = "/forma.v1.ModelService/DeleteModel"
-	ModelService_SetDefaultModel_FullMethodName = "/forma.v1.ModelService/SetDefaultModel"
-	ModelService_ResolveModel_FullMethodName    = "/forma.v1.ModelService/ResolveModel"
-	ModelService_ReportModelTest_FullMethodName = "/forma.v1.ModelService/ReportModelTest"
+	ModelService_ListModels_FullMethodName             = "/forma.v1.ModelService/ListModels"
+	ModelService_SaveModel_FullMethodName              = "/forma.v1.ModelService/SaveModel"
+	ModelService_DeleteModel_FullMethodName            = "/forma.v1.ModelService/DeleteModel"
+	ModelService_SetDefaultModel_FullMethodName        = "/forma.v1.ModelService/SetDefaultModel"
+	ModelService_ResolveModel_FullMethodName           = "/forma.v1.ModelService/ResolveModel"
+	ModelService_ReportModelTest_FullMethodName        = "/forma.v1.ModelService/ReportModelTest"
+	ModelService_GetModelRoutingPolicy_FullMethodName  = "/forma.v1.ModelService/GetModelRoutingPolicy"
+	ModelService_SaveModelRoutingPolicy_FullMethodName = "/forma.v1.ModelService/SaveModelRoutingPolicy"
 )
 
 // ModelServiceClient is the client API for ModelService service.
@@ -1343,6 +1345,8 @@ type ModelServiceClient interface {
 	SetDefaultModel(ctx context.Context, in *SetDefaultModelRequest, opts ...grpc.CallOption) (*SetDefaultModelResponse, error)
 	ResolveModel(ctx context.Context, in *ResolveModelRequest, opts ...grpc.CallOption) (*ResolveModelResponse, error)
 	ReportModelTest(ctx context.Context, in *ReportModelTestRequest, opts ...grpc.CallOption) (*ReportModelTestResponse, error)
+	GetModelRoutingPolicy(ctx context.Context, in *GetModelRoutingPolicyRequest, opts ...grpc.CallOption) (*GetModelRoutingPolicyResponse, error)
+	SaveModelRoutingPolicy(ctx context.Context, in *SaveModelRoutingPolicyRequest, opts ...grpc.CallOption) (*SaveModelRoutingPolicyResponse, error)
 }
 
 type modelServiceClient struct {
@@ -1413,6 +1417,26 @@ func (c *modelServiceClient) ReportModelTest(ctx context.Context, in *ReportMode
 	return out, nil
 }
 
+func (c *modelServiceClient) GetModelRoutingPolicy(ctx context.Context, in *GetModelRoutingPolicyRequest, opts ...grpc.CallOption) (*GetModelRoutingPolicyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetModelRoutingPolicyResponse)
+	err := c.cc.Invoke(ctx, ModelService_GetModelRoutingPolicy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *modelServiceClient) SaveModelRoutingPolicy(ctx context.Context, in *SaveModelRoutingPolicyRequest, opts ...grpc.CallOption) (*SaveModelRoutingPolicyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveModelRoutingPolicyResponse)
+	err := c.cc.Invoke(ctx, ModelService_SaveModelRoutingPolicy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ModelServiceServer is the server API for ModelService service.
 // All implementations must embed UnimplementedModelServiceServer
 // for forward compatibility.
@@ -1426,6 +1450,8 @@ type ModelServiceServer interface {
 	SetDefaultModel(context.Context, *SetDefaultModelRequest) (*SetDefaultModelResponse, error)
 	ResolveModel(context.Context, *ResolveModelRequest) (*ResolveModelResponse, error)
 	ReportModelTest(context.Context, *ReportModelTestRequest) (*ReportModelTestResponse, error)
+	GetModelRoutingPolicy(context.Context, *GetModelRoutingPolicyRequest) (*GetModelRoutingPolicyResponse, error)
+	SaveModelRoutingPolicy(context.Context, *SaveModelRoutingPolicyRequest) (*SaveModelRoutingPolicyResponse, error)
 	mustEmbedUnimplementedModelServiceServer()
 }
 
@@ -1453,6 +1479,12 @@ func (UnimplementedModelServiceServer) ResolveModel(context.Context, *ResolveMod
 }
 func (UnimplementedModelServiceServer) ReportModelTest(context.Context, *ReportModelTestRequest) (*ReportModelTestResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReportModelTest not implemented")
+}
+func (UnimplementedModelServiceServer) GetModelRoutingPolicy(context.Context, *GetModelRoutingPolicyRequest) (*GetModelRoutingPolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetModelRoutingPolicy not implemented")
+}
+func (UnimplementedModelServiceServer) SaveModelRoutingPolicy(context.Context, *SaveModelRoutingPolicyRequest) (*SaveModelRoutingPolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveModelRoutingPolicy not implemented")
 }
 func (UnimplementedModelServiceServer) mustEmbedUnimplementedModelServiceServer() {}
 func (UnimplementedModelServiceServer) testEmbeddedByValue()                      {}
@@ -1583,6 +1615,42 @@ func _ModelService_ReportModelTest_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ModelService_GetModelRoutingPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetModelRoutingPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModelServiceServer).GetModelRoutingPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModelService_GetModelRoutingPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModelServiceServer).GetModelRoutingPolicy(ctx, req.(*GetModelRoutingPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ModelService_SaveModelRoutingPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveModelRoutingPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModelServiceServer).SaveModelRoutingPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ModelService_SaveModelRoutingPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModelServiceServer).SaveModelRoutingPolicy(ctx, req.(*SaveModelRoutingPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ModelService_ServiceDesc is the grpc.ServiceDesc for ModelService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1613,6 +1681,14 @@ var ModelService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportModelTest",
 			Handler:    _ModelService_ReportModelTest_Handler,
+		},
+		{
+			MethodName: "GetModelRoutingPolicy",
+			Handler:    _ModelService_GetModelRoutingPolicy_Handler,
+		},
+		{
+			MethodName: "SaveModelRoutingPolicy",
+			Handler:    _ModelService_SaveModelRoutingPolicy_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -378,6 +378,8 @@ service ModelService {
   rpc SetDefaultModel(SetDefaultModelRequest) returns (SetDefaultModelResponse);
   rpc ResolveModel(ResolveModelRequest) returns (ResolveModelResponse);
   rpc ReportModelTest(ReportModelTestRequest) returns (ReportModelTestResponse);
+  rpc GetModelRoutingPolicy(GetModelRoutingPolicyRequest) returns (GetModelRoutingPolicyResponse);
+  rpc SaveModelRoutingPolicy(SaveModelRoutingPolicyRequest) returns (SaveModelRoutingPolicyResponse);
 }
 
 message ModelConfig {
@@ -433,6 +435,40 @@ message ReportModelTestRequest {
   bool success = 3;
 }
 message ReportModelTestResponse {}
+
+enum ModelRoutingMode {
+  MODEL_ROUTING_MODE_UNSPECIFIED = 0;
+  MODEL_ROUTING_MODE_DEFAULT_ONLY = 1;
+  MODEL_ROUTING_MODE_TASK_ROLE = 2;
+  MODEL_ROUTING_MODE_WEIGHTED_POOL = 3;
+}
+
+message ModelPoolEntry {
+  string model_config_id = 1;
+  int32 weight = 2; // 1..100 relative weight within approved pool.
+}
+
+message ModelRoutingPolicy {
+  ModelRoutingMode mode = 1;
+  string route_model_id = 2;
+  string query_model_id = 3;
+  string generate_model_id = 4;
+  string repair_model_id = 5;
+  repeated ModelPoolEntry pool = 6;
+  bool allow_cross_provider = 7; // Must be explicitly enabled by human admin for cross-origin routing.
+  int32 version = 8;
+}
+
+message GetModelRoutingPolicyRequest {}
+message GetModelRoutingPolicyResponse {
+  ModelRoutingPolicy policy = 1;
+}
+message SaveModelRoutingPolicyRequest {
+  ModelRoutingPolicy policy = 1;
+}
+message SaveModelRoutingPolicyResponse {
+  ModelRoutingPolicy policy = 1;
+}
 
 // =============================================================================
 // AdminService (M5): Human-only User, Role, Permission Catalog & Audit Management
@@ -1227,6 +1263,8 @@ message ModelExecutionMeta {
   double first_chunk_ms = 7;
   double upstream_ms = 8;
   double total_ms = 9;
+  string selection_policy = 10; // e.g., "default_only", "task_role", "weighted_pool", "explicit_probe".
+  string selection_reason = 11; // e.g., "default", "task_override:route", "weighted_pool", "probe".
 }
 
 message CompleteRequest {

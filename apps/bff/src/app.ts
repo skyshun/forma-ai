@@ -7,6 +7,7 @@ import { cors } from 'hono/cors';
 import { AuthServiceService as auth, RegistryServiceService as registry } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, errorResponse, invalid, parse, resourceSchema } from './http.js';
 import { registerAdmin } from './admin.js';
+import { type AiCanaryConfig, createAiUpstreamRouter, loadCanaryConfigFromEnv } from './canary.js';
 import { registerCopilot } from './copilot.js';
 import { registerExports } from './exports.js';
 import { registerModels } from './models.js';
@@ -25,6 +26,7 @@ type Options = {
   origin: string;
   timeoutMs?: number;
   aiUrl?: string;
+  aiCanary?: AiCanaryConfig;
   streamText?: boolean;
 };
 
@@ -34,8 +36,10 @@ export function createApp({
   origin,
   timeoutMs = 30_000,
   aiUrl = 'http://localhost:8000',
+  aiCanary = loadCanaryConfigFromEnv(),
   streamText = (process.env.AI_STREAM_TEXT ?? '0').trim() === '1',
 }: Options) {
+  const aiRouter = createAiUpstreamRouter(aiUrl, aiCanary);
   const url = new URL(origin);
   const secure = url.protocol === 'https:';
   if (url.origin !== origin || (!secure && !(url.protocol === 'http:' &&
@@ -136,9 +140,9 @@ export function createApp({
     });
   });
   registerAdmin(app);
-  registerModels(app, aiUrl);
+  registerModels(app, aiRouter);
   registerExports(app, aiUrl);
-  registerCopilot(app, aiUrl, timeoutMs, streamText);
+  registerCopilot(app, aiRouter, timeoutMs, streamText);
   registerProposals(app);
   registerRecords(app);
   app.all('/api/*', () => { throw new ApiError(404, 'NOT_FOUND', '接口不存在'); });

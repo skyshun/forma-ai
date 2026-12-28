@@ -41,8 +41,13 @@ def write_json(name, data):
     (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+GATEWAY_MODE = (os.getenv("AI_MODEL_GATEWAY") or "python").strip().lower()
+
+
 def fingerprint():
     paths = [Path("bench.py"), Path("uv.lock")]
+    if GATEWAY_MODE == "go" and Path("/app/m7-bench-core").exists():
+        paths.append(Path("/app/m7-bench-core"))
     for base, pattern in (("app", "*.py"), ("forma", "*.py"), ("contracts/json-schema", "*.json")):
         paths.extend(sorted(Path(base).rglob(pattern)))
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
@@ -134,8 +139,8 @@ def summarize(values):
             "mean": round(statistics.mean(data), 3), "max": data[-1]}
 
 
-async def measure(client, proc, name, concurrency, duration, minimum):
-    samples, rows = [], []
+async def measure(client, proc, name, concurrency, duration, minimum, go_proc=None):
+    samples, go_samples, rows = [], [], []
     started = utc()
     start = clock()
     cpu_start = time.process_time()
@@ -143,6 +148,8 @@ async def measure(client, proc, name, concurrency, duration, minimum):
     async def sample():
         while True:
             samples.append(process_stats(proc.pid))
+            if go_proc is not None:
+                go_samples.append(process_stats(go_proc.pid))
             await asyncio.sleep(0.5)
 
     async def worker(slot):
@@ -188,21 +195,32 @@ async def measure(client, proc, name, concurrency, duration, minimum):
     elapsed = clock()-start
     monitor.cancel()
     samples.append(process_stats(proc.pid))
+    if go_proc is not None:
+        go_samples.append(process_stats(go_proc.pid))
     driver_cpu = time.process_time()-cpu_start
     with gzip.open(OUT / (name+".csv.gz"), "wt", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
     ok = [r for r in rows if r["status"] == "200"]
+    py_cpu = (samples[-1][1] - samples[0][1]) / elapsed
+    py_rss = max(s[2] for s in samples)
+    go_cpu = ((go_samples[-1][1] - go_samples[0][1]) / elapsed) if go_samples else 0.0
+    go_rss = max(s[2] for s in go_samples) if go_samples else 0.0
     result = dict(name=name, started=started, concurrency=concurrency, seconds=round(elapsed, 4),
                   count=len(rows), ok=len(ok), errors=dict(collections.Counter(
                       r["status"] for r in rows if r["status"] != "200")),
                   rps=round(len(ok)/elapsed, 4), calls=sum(r["calls"] for r in rows),
                   connections=sum(r["new"] or 0 for r in rows),
-                  cpu_cores=round((samples[-1][1]-samples[0][1])/elapsed, 4),
+                  cpu_cores=round(py_cpu + go_cpu, 4),
+                  python_cpu_cores=round(py_cpu, 4),
+                  go_cpu_cores=round(go_cpu, 4),
                   driver_and_stubs_cores=round(driver_cpu/elapsed, 4),
-                  peak_rss_mib=round(max(s[2] for s in samples), 2),
-                  peak_threads=max(s[3] for s in samples), peak_fds=max(s[4] for s in samples))
+                  peak_rss_mib=round(py_rss + go_rss, 2),
+                  python_peak_rss_mib=round(py_rss, 2),
+                  go_peak_rss_mib=round(go_rss, 2),
+                  peak_threads=max(s[3] for s in samples) + (max(s[3] for s in go_samples) if go_samples else 0),
+                  peak_fds=max(s[4] for s in samples) + (max(s[4] for s in go_samples) if go_samples else 0))
     result["timing"] = {k: summarize([r[k] for r in ok if r[k] is not None])
                         for k in rows[0] if k.endswith("_ms") and k != "start_ms"}
     with (OUT/"results.jsonl").open("a") as out:
@@ -219,21 +237,51 @@ async def main():
     assert MODE in ("smoke", "matrix", "soak")
     assert not (OUT/"manifest.json").exists()
     files = fingerprint()
-    write_json("manifest.json", dict(mode=MODE, start=utc(), revision=REV, image=IMAGE,
+    write_json("manifest.json", dict(mode=MODE, gateway=GATEWAY_MODE, start=utc(), revision=REV, image=IMAGE,
         python=sys.version, machine=platform.uname().machine, kernel=platform.release(),
         packages={p.metadata["Name"]: p.version for p in importlib.metadata.distributions()},
         files=files, cpus=4, memory_mib=2048, stub_ms=[300, 200], model_protocol="chat"))
     (OUT/"resources.csv").write_text("name,elapsed_s,cpu_s,rss_mib,threads,fd\n")
-    fixture = CoreFixture()
-    core = grpc.aio.server()
-    rpc.add_AiSessionServiceServicer_to_server(fixture, core)
-    rpc.add_ModelServiceServicer_to_server(fixture, core)
-    rpc.add_RegistryServiceServicer_to_server(fixture, core)
-    core.add_insecure_port("127.0.0.1:18082")
-    await core.start()
+    core = None
+    go_proc = None
+    if GATEWAY_MODE == "go":
+        go_env = dict(os.environ, CORE_AI_GATEWAY_KEY="1"*64)
+        go_proc = subprocess.Popen(
+            ["/app/m7-bench-core", "-addr", "127.0.0.1:18082", "-base-url", BASE, "-quiet=true"],
+            env=go_env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+        for _ in range(100):
+            if go_proc.poll() is not None:
+                err_out = go_proc.stderr.read().decode(errors="replace")
+                raise RuntimeError(f"m7-bench-core exited early: {err_out}")
+            try:
+                r, w = await asyncio.open_connection("127.0.0.1", 18082)
+                w.close()
+                await w.wait_closed()
+                break
+            except OSError:
+                await asyncio.sleep(0.05)
+        else:
+            raise RuntimeError("m7-bench-core not ready")
+    else:
+        fixture = CoreFixture()
+        core = grpc.aio.server()
+        rpc.add_AiSessionServiceServicer_to_server(fixture, core)
+        rpc.add_ModelServiceServicer_to_server(fixture, core)
+        rpc.add_RegistryServiceServicer_to_server(fixture, core)
+        core.add_insecure_port("127.0.0.1:18082")
+        await core.start()
     server = await asyncio.start_server(model, "127.0.0.1", 18081, backlog=512)
-    env = dict(os.environ, CORE_AI_KEY="0"*64, AI_CORE_GRPC_ADDR="127.0.0.1:18082",
-               AI_ROUTER_MODE="openai", AI_MODEL_BASE_URLS=BASE)
+    if GATEWAY_MODE == "go":
+        env = dict(os.environ, AI_MODEL_GATEWAY="go", CORE_AI_GATEWAY_KEY="1"*64, CORE_AI_KEY="",
+                   AI_CORE_GRPC_ADDR="127.0.0.1:18082", AI_ROUTER_MODE="openai",
+                   AI_ROUTE_FASTPATH="0", AI_STREAM_TEXT="0")
+    else:
+        env = dict(os.environ, AI_MODEL_GATEWAY="python", CORE_AI_KEY="0"*64,
+                   AI_CORE_GRPC_ADDR="127.0.0.1:18082", AI_ROUTER_MODE="openai",
+                   AI_MODEL_BASE_URLS=BASE, AI_ROUTE_FASTPATH="0", AI_STREAM_TEXT="0")
     proc = subprocess.Popen(["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "18080",
                              "--loop", "uvloop", "--http", "httptools"], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -258,19 +306,19 @@ async def main():
                 await asyncio.sleep(.1)
             else:
                 raise RuntimeError("Uvicorn not ready")
-            await measure(client, proc, "cold", 1, 0, 1)
+            await measure(client, proc, "cold", 1, 0, 1, go_proc=go_proc)
             if MODE == "smoke":
                 for n in (1, 10, 50, 100):
-                    await measure(client, proc, f"smoke-{n}", n, 3, 1)
+                    await measure(client, proc, f"smoke-{n}", n, 3, 1, go_proc=go_proc)
             elif MODE == "matrix":
                 for rep, order in enumerate(((1,10,50,100), (100,50,10,1), (10,100,1,50)), 1):
                     for n in order:
-                        await measure(client, proc, f"warm-{rep}-{n}", n, 30, 1)
-                        await measure(client, proc, f"steady-{rep}-{n}", n, 180, 100)
+                        await measure(client, proc, f"warm-{rep}-{n}", n, 30, 1, go_proc=go_proc)
+                        await measure(client, proc, f"steady-{rep}-{n}", n, 180, 100, go_proc=go_proc)
             else:
-                await measure(client, proc, "warm-50", 50, 30, 1)
+                await measure(client, proc, "warm-50", 50, 30, 1, go_proc=go_proc)
                 for i in range(10):
-                    await measure(client, proc, f"soak-{i+1}-50", 50, 180, 100)
+                    await measure(client, proc, f"soak-{i+1}-50", 50, 180, 100, go_proc=go_proc)
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -278,7 +326,12 @@ async def main():
         await reader
         server.close()
         await server.wait_closed()
-        await core.stop(None)
+        if go_proc is not None:
+            if go_proc.poll() is None:
+                go_proc.terminate()
+            await asyncio.to_thread(go_proc.wait)
+        if core is not None:
+            await core.stop(None)
     assert files == fingerprint(), "sources changed during run"
     write_json("complete.json", dict(end=utc(), source_verified=True))
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 	"time"
 
 	pb "github.com/forma-ai/forma/services/core-engine/gen/forma/v1"
@@ -33,7 +32,7 @@ func (s *Server) run(ctx context.Context, request any, fn func(tx pgx.Tx, worksp
 	}
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		switch request.(type) {
-		case *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest:
+		case *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest, *pb.SaveModelRoutingPolicyRequest:
 			// Serialize all configuration mutations, including the initially empty workspace.
 			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('forma:models:' || $1::text,0))`, p.WorkspaceID); err != nil {
 				return err
@@ -204,6 +203,8 @@ type ResolvedGatewayConfig struct {
 	Model           *pb.ModelConfig
 	APIKey          []byte
 	ExplicitAllowed bool
+	SelectionPolicy string
+	SelectionReason string
 }
 
 var (
@@ -215,6 +216,8 @@ var (
 	ErrVaultUnavailable = errors.New("model vault unavailable")
 	// ErrModelNotFound indicates the requested model_config_id does not exist in workspace.
 	ErrModelNotFound = errors.New("model config not found")
+	// ErrPolicyCrossProviderForbidden indicates runtime routing refused unapproved cross-provider dispatch.
+	ErrPolicyCrossProviderForbidden = errors.New("cross-provider model routing not approved")
 )
 
 // ResolveForGateway resolves and decrypts a workspace model configuration inside
@@ -222,51 +225,7 @@ var (
 // Unlike legacy ResolveModel, it continues to operate when CORE_DISABLE_LEGACY_MODEL_RESOLVE=1
 // because decrypted credentials never leave the Go Core process.
 func (s *Server) ResolveForGateway(ctx context.Context, p gateway.Principal, configID string) (ResolvedGatewayConfig, error) {
-	if s.vault == nil || s.db == nil {
-		return ResolvedGatewayConfig{}, ErrVaultUnavailable
-	}
-	if configID != "" && !uuid.MatchString(configID) {
-		return ResolvedGatewayConfig{}, invalid
-	}
-	var out ResolvedGatewayConfig
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		query := `SELECT ` + columns + `,key_ciphertext FROM forma_sys.sys_models WHERE workspace_id=$1 AND `
-		var row pgx.Row
-		if configID == "" {
-			row = tx.QueryRow(ctx, query+"is_default AND enabled", p.WorkspaceID)
-		} else {
-			row = tx.QueryRow(ctx, query+"id=$2", p.WorkspaceID, configID)
-		}
-		var encrypted []byte
-		model, err := scan(row, &encrypted)
-		if errors.Is(err, pgx.ErrNoRows) {
-			if configID == "" {
-				return ErrNoDefaultModel
-			}
-			return ErrModelNotFound
-		}
-		if err != nil {
-			return err
-		}
-		if !s.isAllowed(model.BaseUrl) {
-			return ErrEndpointForbidden
-		}
-		key, err := s.vault.Open(nil, nil, encrypted, aad(p.WorkspaceID, model.Id, model.BaseUrl))
-		if err != nil {
-			return ErrVaultUnavailable
-		}
-		base := strings.TrimRight(strings.TrimSpace(model.BaseUrl), "/")
-		out = ResolvedGatewayConfig{
-			Model:           model,
-			APIKey:          key,
-			ExplicitAllowed: s.allowed[base],
-		}
-		return nil
-	})
-	if err != nil {
-		return ResolvedGatewayConfig{}, err
-	}
-	return out, nil
+	return s.ResolveForGatewayForTask(ctx, p, pb.ModelTaskType_MODEL_TASK_TYPE_UNSPECIFIED, configID, nil)
 }
 
 // AuditProbeResult records a Go-gateway ProbeModel outcome in sys_audit_logs

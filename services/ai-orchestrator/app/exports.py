@@ -15,6 +15,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.gateway import Unavailable
 from app.data_worker import ExportStreamError, build_xlsx_from_stream, iter_file_and_cleanup
+from app.sessions import (
+    _grpc_pool_enabled,
+    get_shared_grpc_channel,
+    resolve_service_identity,
+)
 from forma.v1 import core_pb2 as pb
 from forma.v1 import core_pb2_grpc as rpc
 
@@ -58,38 +63,41 @@ def export_xlsx(
 ):
     if not re.fullmatch(r"Bearer [A-Za-z0-9._-]{1,4096}", authorization):
         raise HTTPException(401, "需要有效导出委托")
-    key = os.getenv("CORE_AI_KEY", "")
-    if not re.fullmatch("[0-9a-fA-F]{64}", key):
-        raise Unavailable
+    service_name, key = resolve_service_identity()
     if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", x_request_id):
         x_request_id = uuid4().hex
     metadata = (
-        ("x-forma-service", "ai"),
+        ("x-forma-service", service_name),
         ("x-forma-service-key", key),
         ("authorization", authorization),
         ("x-request-id", x_request_id),
     )
 
+    addr = os.getenv("AI_CORE_GRPC_ADDR", "localhost:50051")
+    req = pb.StreamExportRequest(
+        resource=body.resource,
+        action_id=body.action_id,
+        expected_revision=body.expected_revision,
+        sort_field=body.sort_field,
+        sort_dir=body.sort_dir,
+        filters_json=body.filters_json.encode("utf-8"),
+    )
+
+    def _run_export(channel: grpc.Channel):
+        stub = rpc.ExportServiceStub(channel)
+        stream = stub.StreamExport(req, metadata=metadata, timeout=25)
+        try:
+            return build_xlsx_from_stream(stream)
+        except BaseException:
+            stream.cancel()
+            raise
+
     try:
-        with grpc.insecure_channel(os.getenv("AI_CORE_GRPC_ADDR", "localhost:50051")) as channel:
-            stub = rpc.ExportServiceStub(channel)
-            stream = stub.StreamExport(
-                pb.StreamExportRequest(
-                    resource=body.resource,
-                    action_id=body.action_id,
-                    expected_revision=body.expected_revision,
-                    sort_field=body.sort_field,
-                    sort_dir=body.sort_dir,
-                    filters_json=body.filters_json.encode("utf-8"),
-                ),
-                metadata=metadata,
-                timeout=25,
-            )
-            try:
-                path, header, written = build_xlsx_from_stream(stream)
-            except BaseException:
-                stream.cancel()
-                raise
+        if _grpc_pool_enabled():
+            path, header, written = _run_export(get_shared_grpc_channel(addr))
+        else:
+            with grpc.insecure_channel(addr) as channel:
+                path, header, written = _run_export(channel)
     except grpc.RpcError as exc:
         if (
             exc.code() == grpc.StatusCode.FAILED_PRECONDITION

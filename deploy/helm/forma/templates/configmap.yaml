@@ -17,4 +17,15 @@ data:
   AI_CORE_GRPC_ADDR: "{{ include "forma.fullname" . }}-core-engine:{{ .Values.coreEngine.service.grpcPort }}"
   AI_ROUTER_MODE: {{ .Values.config.aiRouterMode | quote }}
   AI_MODEL_BASE_URLS: {{ .Values.config.aiModelBaseUrls | quote }}
+  AI_MODEL_GATEWAY: {{ .Values.config.aiModelGateway | quote }}
+  AI_ROUTE_FASTPATH: {{ .Values.config.aiRouteFastpath | quote }}
+  AI_STREAM_TEXT: {{ .Values.config.aiStreamText | quote }}
+  CORE_DISABLE_LEGACY_MODEL_RESOLVE: {{ .Values.config.coreDisableLegacyModelResolve | quote }}
+  CORE_MODEL_QUOTA_MODE: {{ .Values.config.coreModelQuotaMode | quote }}
+  CORE_MODEL_QUOTA_REDIS_FAIL_MODE: {{ .Values.config.coreModelQuotaRedisFailMode | quote }}
+  {{- if .Values.aiOrchestratorCanary.enabled }}
+  BFF_AI_CANARY_HTTP_URL: "http://{{ include "forma.fullname" . }}-ai-orchestrator-canary:{{ .Values.aiOrchestratorCanary.service.port }}"
+  {{- end }}
+  BFF_AI_CANARY_USER_IDS: {{ .Values.config.bffAiCanaryUserIds | quote }}
+  BFF_AI_CANARY_PERCENT: {{ .Values.config.bffAiCanaryPercent | quote }}
   AI_EXPORT_TMP_DIR: "/tmp/forma-exports"

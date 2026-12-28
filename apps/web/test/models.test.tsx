@@ -33,8 +33,19 @@ function workspace(role: string, initial: Model[] = []) {
     if (path === '/api/resources') return Response.json({ resources: [] });
     const method = init?.method ?? 'GET';
     if (path === '/api/models' && method === 'GET') return Response.json({ models });
+    if (path === '/api/models/routing-policy' && method === 'GET') {
+      return Response.json({
+        policy: {
+          mode: 'default_only', routeModelId: '', queryModelId: '', generateModelId: '', repairModelId: '',
+          pool: [], allowCrossProvider: false, version: 0,
+        },
+      });
+    }
     const body = JSON.parse(String(init?.body));
     writes.push({ path, method, body, csrf: new Headers(init?.headers).get('X-CSRF-Token') });
+    if (path === '/api/models/routing-policy' && method === 'PUT') {
+      return Response.json({ policy: { ...body, version: Number(body.version ?? 0) + 1 } });
+    }
     if (path.endsWith('/test')) return Response.json({ message: 'secret-on-failure' }, { status: 502 });
     if (path.endsWith('/default')) {
       models = models.map(row => ({ ...row, isDefault: body.id === row.id }));
@@ -115,4 +126,78 @@ test('clear default before deactivation and require confirmation before deletion
   assert.deepEqual(writes[3], {
     path: '/api/models/' + example.id, method: 'DELETE', body: { version: 1 }, csrf: 'token',
   });
+});
+
+test('multi-model routing policy requires explicit opt-in for cross-provider task routing', async () => {
+  const lightModel: Model = {
+    id: '35447140-f59c-46db-b213-369112aaeacf', name: 'Gemini Flash',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', modelId: 'gemini-flash', keyMask: '••••efgh',
+    timeoutSeconds: 15, maxRetries: 0, enabled: true, isDefault: false, version: 1,
+  };
+  const { user, writes } = workspace('admin', [{ ...example, isDefault: true }, lightModel]);
+  await user.click(await screen.findByRole('button', { name: '模型配置' }));
+  await user.click(await screen.findByRole('button', { name: '多模型调度策略' }));
+  await screen.findByText('调度模式');
+  await user.click(screen.getByLabelText('按任务分工（轻量路由 / 复杂生成）'));
+  await user.selectOptions(screen.getByLabelText('路由模型（ROUTE）'), lightModel.id);
+
+  // Cross-provider save is blocked until admin checks explicit consent.
+  const saveBtn = screen.getByRole('button', { name: '保存调度策略' });
+  assert.ok(saveBtn.hasAttribute('disabled'));
+  await user.click(screen.getByRole('checkbox'));
+  assert.ok(!saveBtn.hasAttribute('disabled'));
+  await user.click(saveBtn);
+  await screen.findByText(/策略已保存/);
+  assert.equal(writes[0]?.path, '/api/models/routing-policy');
+  assert.equal(writes[0]?.method, 'PUT');
+  assert.equal(writes[0]?.body.mode, 'task_role');
+  assert.equal(writes[0]?.body.routeModelId, lightModel.id);
+  assert.equal(writes[0]?.body.allowCrossProvider, true);
+});
+
+test('R07 & R08: weighted pool supports 3-8 members, dedupe, weight share preview, and runtime status banner', async () => {
+  const models: Model[] = Array.from({ length: 9 }, (_, i) => ({
+    id: `10000000-0000-4000-8000-00000000000${i + 1}`,
+    name: `Pool Model ${i + 1}`,
+    baseUrl: 'https://api.openai.com/v1',
+    modelId: `gpt-pool-${i + 1}`,
+    keyMask: `••••000${i + 1}`,
+    timeoutSeconds: 30,
+    maxRetries: 1,
+    enabled: true,
+    isDefault: i === 0,
+    version: 1,
+  }));
+  const { user, writes } = workspace('admin', models);
+  await user.click(await screen.findByRole('button', { name: '模型配置' }));
+  await user.click(await screen.findByRole('button', { name: '多模型调度策略' }));
+
+  // R08: unknown runtime status is visibly distinguished when backend omits runtime metadata
+  await screen.findByText('生效状态待确认');
+
+  // R07: switch to weighted_pool and add members up to 8 (9th must be blocked by disabled Add button)
+  await user.click(screen.getByLabelText('获准模型加权分流'));
+  const addBtn = screen.getByRole('button', { name: '添加分流成员' });
+  await user.click(addBtn); // 3rd member
+  assert.ok(screen.getByLabelText('分流模型 3'));
+  for (let i = 3; i < 8; i++) {
+    await user.click(addBtn);
+  }
+  assert.ok(screen.getByLabelText('分流模型 8'));
+  assert.ok(addBtn.hasAttribute('disabled'), 'Pool must cap at 8 members even when 9 models are enabled');
+  assert.ok(screen.getAllByText(/预计占比/).length === 8);
+
+  // Duplicate model selection triggers validation error and disables save
+  await user.selectOptions(screen.getByLabelText('分流模型 2'), models[0]!.id);
+  await screen.findByText(/不能包含重复模型/);
+  assert.ok(screen.getByRole('button', { name: '保存调度策略' }).hasAttribute('disabled'));
+
+  // Fix duplicate and save 8-member pool
+  await user.selectOptions(screen.getByLabelText('分流模型 2'), models[1]!.id);
+  const saveBtn = screen.getByRole('button', { name: '保存调度策略' });
+  assert.ok(!saveBtn.hasAttribute('disabled'));
+  await user.click(saveBtn);
+  await screen.findByText('策略已保存，生效状态待确认。');
+  assert.equal(writes[0]?.body.mode, 'weighted_pool');
+  assert.equal((writes[0]?.body.pool as unknown[])?.length, 8);
 });

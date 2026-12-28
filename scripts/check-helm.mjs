@@ -14,7 +14,11 @@ const pyVenv = resolve(
 );
 const pythonBin = existsSync(pyVenv) ? pyVenv : 'python';
 
-function renderChart() {
+function renderChart(overrides = {}) {
+  const extraSetArgs = [];
+  for (const [k, v] of Object.entries(overrides)) {
+    extraSetArgs.push('--set', `${k}=${v}`);
+  }
   try {
     const lintOut = execFileSync('helm', ['lint', chartDir, '--strict'], {
       cwd: root,
@@ -33,6 +37,7 @@ function renderChart() {
         '--strict',
         '--set',
         'secrets.existingSecret=forma-prod-secrets',
+        ...extraSetArgs,
       ],
       { cwd: root, encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 << 20 },
     );
@@ -50,9 +55,16 @@ function renderChart() {
       '-c',
       `import json, pathlib, sys, yaml
 d = pathlib.Path(sys.argv[1])
+overrides = json.loads(sys.argv[2])
 chart = yaml.safe_load((d / "Chart.yaml").read_text(encoding="utf-8"))
 values = yaml.safe_load((d / "values.yaml").read_text(encoding="utf-8"))
 values["secrets"]["existingSecret"] = "forma-prod-secrets"
+for dotted, val in overrides.items():
+  cur = values
+  parts = dotted.split(".")
+  for p in parts[:-1]:
+    cur = cur[p]
+  cur[parts[-1]] = val
 ctx = {
   "Chart": {
     "Name": chart["name"],
@@ -64,6 +76,7 @@ ctx = {
 }
 print(json.dumps(ctx))`,
       chartDir,
+      JSON.stringify(overrides),
     ],
     { cwd: root, encoding: 'utf8', stdio: 'pipe' },
   );
@@ -78,20 +91,22 @@ print(json.dumps(ctx))`,
   return { mode: 'go-template+pyyaml', rendered };
 }
 
-const { mode, rendered } = renderChart();
-
-// Strictly parse EVERY rendered YAML manifest via PyYAML safe_load_all.
-const parsedJson = execFileSync(
-  pythonBin,
-  [
-    '-c',
-    `import json, sys, yaml
+function parseManifests(rendered) {
+  const parsedJson = execFileSync(
+    pythonBin,
+    [
+      '-c',
+      `import json, sys, yaml
 docs = [d for d in yaml.safe_load_all(sys.stdin.read()) if d is not None]
 print(json.dumps(docs))`,
-  ],
-  { cwd: root, input: rendered, encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 << 20 },
-);
-const docs = JSON.parse(parsedJson);
+    ],
+    { cwd: root, input: rendered, encoding: 'utf8', stdio: 'pipe', maxBuffer: 8 << 20 },
+  );
+  return JSON.parse(parsedJson);
+}
+
+const { mode, rendered } = renderChart();
+const docs = parseManifests(rendered);
 
 const byKind = new Map();
 for (const doc of docs) {
@@ -102,6 +117,19 @@ for (const doc of docs) {
 }
 
 assert.equal(byKind.get('ConfigMap')?.length, 1, 'Expected 1 ConfigMap');
+const cmData = byKind.get('ConfigMap')[0].data ?? {};
+for (const key of [
+  'AI_MODEL_GATEWAY',
+  'AI_ROUTE_FASTPATH',
+  'AI_STREAM_TEXT',
+  'CORE_DISABLE_LEGACY_MODEL_RESOLVE',
+  'CORE_MODEL_QUOTA_MODE',
+  'CORE_MODEL_QUOTA_REDIS_FAIL_MODE',
+  'BFF_AI_CANARY_USER_IDS',
+  'BFF_AI_CANARY_PERCENT',
+]) {
+  assert.ok(key in cmData, `ConfigMap missing M7 key ${key}`);
+}
 assert.equal(byKind.get('Job')?.length, 1, 'Expected 1 pre-upgrade migrate Job');
 assert.equal(byKind.get('Deployment')?.length, 4, 'Expected 4 Deployments (core-engine, bff, ai-orchestrator, web)');
 assert.equal(byKind.get('Service')?.length, 4, 'Expected 4 Services');
@@ -192,4 +220,62 @@ for (const name of [
 const valuesRaw = readFileSync(resolve(chartDir, 'values.yaml'), 'utf8');
 assert.doesNotMatch(valuesRaw, /password:|sk-[a-zA-Z0-9]{10,}|BEGIN PRIVATE KEY/);
 
-console.log(`Helm chart validation PASSED [${mode}] (${docs.length} K8s manifests parsed & verified).`);
+// 7. Verify M7 phased canary rendering (aiOrchestratorCanary.enabled=true):
+//    - Canary Deployment + Service rendered (20 manifests total)
+//    - Canary pod forces AI_MODEL_GATEWAY=go and mounts ONLY CORE_AI_GATEWAY_KEY + REDIS_URL (never CORE_AI_KEY)
+//    - Core mounts CORE_AI_GATEWAY_KEY alongside CORE_AI_KEY for dual-lane compatibility window
+//    - BFF receives BFF_AI_CANARY_HTTP_URL, BFF_AI_CANARY_USER_IDS, BFF_AI_CANARY_PERCENT
+const canaryRender = renderChart({
+  'aiOrchestratorCanary.enabled': true,
+  'config.bffAiCanaryUserIds': 'isolated-canary-user-1',
+  'config.bffAiCanaryPercent': '10',
+});
+const canaryDocs = parseManifests(canaryRender.rendered);
+assert.equal(canaryDocs.length, docs.length + 2, 'Canary mode must add exactly 1 Deployment + 1 Service');
+const canaryDeploys = new Map(canaryDocs.filter((d) => d.kind === 'Deployment').map((d) => [d.metadata.name, d]));
+const canaryAiDep = canaryDeploys.get('forma-ai-orchestrator-canary');
+const canaryCoreDep = canaryDeploys.get('forma-core-engine');
+const canaryBffDep = canaryDeploys.get('forma-bff');
+assert.ok(canaryAiDep && canaryCoreDep && canaryBffDep, 'Missing canary deployments');
+assert.deepEqual(envSecretKeys(canaryAiDep.spec.template.spec).sort(), ['CORE_AI_GATEWAY_KEY', 'REDIS_URL']);
+const canaryGwEnv = canaryAiDep.spec.template.spec.containers[0].env.find((e) => e.name === 'AI_MODEL_GATEWAY');
+assert.equal(canaryGwEnv?.value, 'go', 'Canary pod must force AI_MODEL_GATEWAY=go');
+assert.ok(envSecretKeys(canaryCoreDep.spec.template.spec).includes('CORE_AI_GATEWAY_KEY'), 'Core must mount CORE_AI_GATEWAY_KEY during canary');
+assert.ok(envSecretKeys(canaryCoreDep.spec.template.spec).includes('CORE_AI_KEY'), 'Core must retain CORE_AI_KEY while canary dual-lane is active');
+assert.ok(envNames(canaryBffDep.spec.template.spec).includes('BFF_AI_CANARY_HTTP_URL'), 'BFF must receive BFF_AI_CANARY_HTTP_URL');
+
+// 8. R02: Verify Go rolling transition (useAiGatewayKey=true, coreDisableLegacyModelResolve=0)
+//    retains BOTH keys on Core so draining legacy pods do not fail mid-rollout.
+const rollingRender = renderChart({
+  'config.aiModelGateway': 'go',
+  'secrets.useAiGatewayKey': true,
+  'config.coreDisableLegacyModelResolve': '0',
+  'aiOrchestratorCanary.enabled': false,
+});
+const rollingDeploys = new Map(
+  parseManifests(rollingRender.rendered)
+    .filter((d) => d.kind === 'Deployment')
+    .map((d) => [d.metadata.name, d]),
+);
+const rollingCoreSecrets = envSecretKeys(rollingDeploys.get('forma-core-engine').spec.template.spec);
+assert.ok(rollingCoreSecrets.includes('CORE_AI_KEY'), 'Core must keep CORE_AI_KEY until legacy resolve is disabled');
+assert.ok(rollingCoreSecrets.includes('CORE_AI_GATEWAY_KEY'), 'Core must mount CORE_AI_GATEWAY_KEY during rolling cutover');
+
+// 9. R02: Verify full Go cutover + legacy revocation (useAiGatewayKey=true, canary=false, coreDisableLegacyModelResolve=1)
+//    removes CORE_AI_KEY from BOTH Core and AI Deployments so operators can delete the retired key from K8s Secret.
+const fullCutoverRender = renderChart({
+  'config.aiModelGateway': 'go',
+  'secrets.useAiGatewayKey': true,
+  'config.coreDisableLegacyModelResolve': '1',
+  'aiOrchestratorCanary.enabled': false,
+});
+const fullCutoverDocs = parseManifests(fullCutoverRender.rendered);
+assert.equal(fullCutoverDocs.length, docs.length, 'Full Go cutover without canary must match default manifest count');
+const fullDeploys = new Map(fullCutoverDocs.filter((d) => d.kind === 'Deployment').map((d) => [d.metadata.name, d]));
+const fullCoreSecrets = envSecretKeys(fullDeploys.get('forma-core-engine').spec.template.spec);
+const fullAiSecrets = envSecretKeys(fullDeploys.get('forma-ai-orchestrator').spec.template.spec);
+assert.ok(!fullCoreSecrets.includes('CORE_AI_KEY'), 'R02: Full Go cutover Core must NOT require retired CORE_AI_KEY');
+assert.ok(fullCoreSecrets.includes('CORE_AI_GATEWAY_KEY'), 'R02: Full Go cutover Core must require CORE_AI_GATEWAY_KEY');
+assert.deepEqual(fullAiSecrets.sort(), ['CORE_AI_GATEWAY_KEY', 'REDIS_URL'], 'R02: Full Go cutover AI must mount ONLY CORE_AI_GATEWAY_KEY + REDIS_URL');
+
+console.log(`Helm chart validation PASSED [${mode}] (${docs.length} default + ${canaryDocs.length} canary + ${fullCutoverDocs.length} full-cutover K8s manifests parsed & verified).`);

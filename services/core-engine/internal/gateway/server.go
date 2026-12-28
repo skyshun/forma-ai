@@ -29,9 +29,24 @@ var (
 type Server struct {
 	pb.UnimplementedAuthServiceServer
 	db        *pgxpool.Pool
+	auditDB   *pgxpool.Pool
 	cfg       Config
 	dummyHash []byte
 	logins    chan struct{}
+}
+
+// WithAuditDB configures a dedicated pool for non-transactional successful read-RPC
+// audit inserts so high-concurrency AI reads do not stall CRUD WAL commits.
+func (s *Server) WithAuditDB(db *pgxpool.Pool) *Server {
+	s.auditDB = db
+	return s
+}
+
+func (s *Server) okAuditPool() *pgxpool.Pool {
+	if s.auditDB != nil {
+		return s.auditDB
+	}
+	return s.db
 }
 
 func New(db *pgxpool.Pool, cfg Config) *Server {
@@ -137,7 +152,7 @@ func (s *Server) Stream(srv any, ss grpc.ServerStream, info *grpc.StreamServerIn
 		}
 		return err
 	}
-	if !e.transactional && e.record(ctx, s.db, result) != nil {
+	if !e.transactional && e.record(ctx, s.okAuditPool(), result) != nil {
 		return unavailable
 	}
 	return nil
@@ -213,7 +228,7 @@ func (s *Server) Unary(ctx context.Context, req any, info *grpc.UnaryServerInfo,
 		}
 		e.actor = c.Subject
 	}
-	if !e.transactional && e.record(ctx, s.db, result) != nil {
+	if !e.transactional && e.record(ctx, s.okAuditPool(), result) != nil {
 		return nil, unavailable
 	}
 	return resp, nil

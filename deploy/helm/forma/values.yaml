@@ -10,10 +10,12 @@ imagePullSecrets: []
 secrets:
   # Name of pre-created Kubernetes Secret holding runtime credentials.
   # Required keys:
-  #   JWT_ED25519_SEED, CORE_BFF_KEY, CORE_AI_KEY, CORE_MODEL_KEY,
+  #   JWT_ED25519_SEED, CORE_BFF_KEY, CORE_AI_KEY (or CORE_AI_GATEWAY_KEY when useAiGatewayKey=true), CORE_MODEL_KEY,
   #   CORE_DATABASE_URL, CORE_READONLY_DATABASE_URL, CORE_PREVIEW_DATABASE_URL,
   #   CORE_MIGRATION_DATABASE_URL, REDIS_URL
   existingSecret: "forma-runtime-secrets"
+  # Set true during M7 Go gateway canary/cutover so ai-orchestrator mounts ONLY CORE_AI_GATEWAY_KEY (never CORE_AI_KEY).
+  useAiGatewayKey: false
 
 config:
   jwtIssuer: "forma-core"
@@ -21,6 +23,17 @@ config:
   bffOrigin: "https://admin.example.com"
   aiRouterMode: "openai"
   aiModelBaseUrls: "*"
+  # M7 Go Model Gateway & controlled optimization switches (default safe compatibility mode).
+  aiModelGateway: "python"
+  aiRouteFastpath: "0"
+  aiStreamText: "0"
+  coreDisableLegacyModelResolve: "0"
+  # M7-12 Multi-replica Redis quota coordination (recommended "redis" when coreEngine.replicaCount >= 2).
+  coreModelQuotaMode: "redis"
+  coreModelQuotaRedisFailMode: "local_fallback"
+  # M7 Phased canary rollout selectors (active only when aiOrchestratorCanary.enabled=true).
+  bffAiCanaryUserIds: ""
+  bffAiCanaryPercent: "0"
 
 migration:
   enabled: true
@@ -95,6 +108,23 @@ aiOrchestrator:
   pdb:
     enabled: true
     minAvailable: 1
+
+# Optional isolated Go-gateway canary pool for phased rollout (Stage 1: isolated accounts, Stage 2: user buckets).
+# Mounts ONLY CORE_AI_GATEWAY_KEY (never CORE_AI_KEY) and forces AI_MODEL_GATEWAY="go".
+aiOrchestratorCanary:
+  enabled: false
+  replicaCount: 1
+  service:
+    port: 8000
+  exportTmpSizeLimit: "256Mi"
+  terminationGracePeriodSeconds: 20
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
 
 web:
   replicaCount: 2

@@ -79,6 +79,12 @@ func LoadConfig(get func(string) string) (Config, error) {
 			cfg.services[aiGateway] = v
 		}
 	}
+	if !cfg.hasAIService() {
+		return Config{}, errors.New("at least one of CORE_AI_KEY or CORE_AI_GATEWAY_KEY must be set")
+	}
+	if cfg.legacyResolveDisabled && cfg.services[aiGateway] == "" {
+		return Config{}, errors.New("CORE_AI_GATEWAY_KEY must be set when CORE_DISABLE_LEGACY_MODEL_RESOLVE=1")
+	}
 	return cfg, nil
 }
 

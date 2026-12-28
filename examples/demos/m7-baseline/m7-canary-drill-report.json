@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-12-27T14:05:11.598Z",
+  "stages": {
+    "stage1_isolatedAccountCanary": {
+      "canaryAllowlist": [
+        "432eb628-cf33-49db-a378-49db92313dc2",
+        "d8e51e34-1c3d-41a1-9a1d-e163984e6606"
+      ],
+      "canaryPercent": 0,
+      "canaryProbeAndQueryCalls": 3,
+      "canaryResolveModelCalls": 0,
+      "dualSendDetected": false,
+      "m5AdminChatModelCalls": 0,
+      "controlUserLane": "primary",
+      "companionCrudP95Ms": 11.48,
+      "g10RevocationOldTokenStatus": 401,
+      "g10PostRevokeAiQueryRefused": true
+    },
+    "stage2_stableUserBucket50Pct": {
+      "canaryPercent": 50,
+      "cohortSize": 6,
+      "canaryUsers": 3,
+      "primaryUsers": 3,
+      "stablePinningAcrossRepeatedTurns": true,
+      "laneByUser": {
+        "cohort-0@example.test": "canary",
+        "cohort-1@example.test": "canary",
+        "cohort-2@example.test": "primary",
+        "cohort-3@example.test": "primary",
+        "cohort-4@example.test": "primary",
+        "cohort-5@example.test": "canary"
+      }
+    },
+    "stage3_compatibleRollback0Pct": {
+      "canaryPercent": 0,
+      "isolatedUserReturnedToPrimary": true,
+      "errors": 0
+    },
+    "stage4_fullCutoverAndLegacyRevocation": {
+      "canaryPercent": 100,
+      "coreDisableLegacyModelResolve": 1,
+      "cutoverUsersSucceeded": 2,
+      "cutoverResolveModelCalls": 0,
+      "legacyPythonPoolBlocked": true,
+      "crudHealthyAfterRevocation": true
+    }
+  },
+  "security": {
+    "secretLeakCount": 0,
+    "totalStubCalls": 22
+  }
+}

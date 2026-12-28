@@ -23,6 +23,51 @@ import {
 
 export const protobufPackage = "forma.v1";
 
+export enum ModelRoutingMode {
+  MODEL_ROUTING_MODE_UNSPECIFIED = 0,
+  MODEL_ROUTING_MODE_DEFAULT_ONLY = 1,
+  MODEL_ROUTING_MODE_TASK_ROLE = 2,
+  MODEL_ROUTING_MODE_WEIGHTED_POOL = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function modelRoutingModeFromJSON(object: any): ModelRoutingMode {
+  switch (object) {
+    case 0:
+    case "MODEL_ROUTING_MODE_UNSPECIFIED":
+      return ModelRoutingMode.MODEL_ROUTING_MODE_UNSPECIFIED;
+    case 1:
+    case "MODEL_ROUTING_MODE_DEFAULT_ONLY":
+      return ModelRoutingMode.MODEL_ROUTING_MODE_DEFAULT_ONLY;
+    case 2:
+    case "MODEL_ROUTING_MODE_TASK_ROLE":
+      return ModelRoutingMode.MODEL_ROUTING_MODE_TASK_ROLE;
+    case 3:
+    case "MODEL_ROUTING_MODE_WEIGHTED_POOL":
+      return ModelRoutingMode.MODEL_ROUTING_MODE_WEIGHTED_POOL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return ModelRoutingMode.UNRECOGNIZED;
+  }
+}
+
+export function modelRoutingModeToJSON(object: ModelRoutingMode): string {
+  switch (object) {
+    case ModelRoutingMode.MODEL_ROUTING_MODE_UNSPECIFIED:
+      return "MODEL_ROUTING_MODE_UNSPECIFIED";
+    case ModelRoutingMode.MODEL_ROUTING_MODE_DEFAULT_ONLY:
+      return "MODEL_ROUTING_MODE_DEFAULT_ONLY";
+    case ModelRoutingMode.MODEL_ROUTING_MODE_TASK_ROLE:
+      return "MODEL_ROUTING_MODE_TASK_ROLE";
+    case ModelRoutingMode.MODEL_ROUTING_MODE_WEIGHTED_POOL:
+      return "MODEL_ROUTING_MODE_WEIGHTED_POOL";
+    case ModelRoutingMode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export enum ModelTaskType {
   MODEL_TASK_TYPE_UNSPECIFIED = 0,
   MODEL_TASK_TYPE_ROUTE = 1,
@@ -813,6 +858,39 @@ export interface ReportModelTestRequest {
 export interface ReportModelTestResponse {
 }
 
+export interface ModelPoolEntry {
+  modelConfigId: string;
+  /** 1..100 relative weight within approved pool. */
+  weight: number;
+}
+
+export interface ModelRoutingPolicy {
+  mode: ModelRoutingMode;
+  routeModelId: string;
+  queryModelId: string;
+  generateModelId: string;
+  repairModelId: string;
+  pool: ModelPoolEntry[];
+  /** Must be explicitly enabled by human admin for cross-origin routing. */
+  allowCrossProvider: boolean;
+  version: number;
+}
+
+export interface GetModelRoutingPolicyRequest {
+}
+
+export interface GetModelRoutingPolicyResponse {
+  policy: ModelRoutingPolicy | undefined;
+}
+
+export interface SaveModelRoutingPolicyRequest {
+  policy: ModelRoutingPolicy | undefined;
+}
+
+export interface SaveModelRoutingPolicyResponse {
+  policy: ModelRoutingPolicy | undefined;
+}
+
 export interface AdminUser {
   id: string;
   workspaceId: string;
@@ -1534,6 +1612,10 @@ export interface ModelExecutionMeta {
   firstChunkMs: number;
   upstreamMs: number;
   totalMs: number;
+  /** e.g., "default_only", "task_role", "weighted_pool", "explicit_probe". */
+  selectionPolicy: string;
+  /** e.g., "default", "task_override:route", "weighted_pool", "probe". */
+  selectionReason: string;
 }
 
 export interface CompleteRequest {
@@ -7745,6 +7827,518 @@ export const ReportModelTestResponse: MessageFns<ReportModelTestResponse> = {
   },
   fromPartial<I extends Exact<DeepPartial<ReportModelTestResponse>, I>>(_: I): ReportModelTestResponse {
     const message = createBaseReportModelTestResponse();
+    return message;
+  },
+};
+
+function createBaseModelPoolEntry(): ModelPoolEntry {
+  return { modelConfigId: "", weight: 0 };
+}
+
+export const ModelPoolEntry: MessageFns<ModelPoolEntry> = {
+  encode(message: ModelPoolEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.modelConfigId !== "") {
+      writer.uint32(10).string(message.modelConfigId);
+    }
+    if (message.weight !== 0) {
+      writer.uint32(16).int32(message.weight);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelPoolEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelPoolEntry();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.modelConfigId = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.weight = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelPoolEntry {
+    return {
+      modelConfigId: isSet(object.modelConfigId)
+        ? globalThis.String(object.modelConfigId)
+        : isSet(object.model_config_id)
+        ? globalThis.String(object.model_config_id)
+        : "",
+      weight: isSet(object.weight) ? globalThis.Number(object.weight) : 0,
+    };
+  },
+
+  toJSON(message: ModelPoolEntry): unknown {
+    const obj: any = {};
+    if (message.modelConfigId !== "") {
+      obj.modelConfigId = message.modelConfigId;
+    }
+    if (message.weight !== 0) {
+      obj.weight = Math.round(message.weight);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelPoolEntry>, I>>(base?: I): ModelPoolEntry {
+    return ModelPoolEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelPoolEntry>, I>>(object: I): ModelPoolEntry {
+    const message = createBaseModelPoolEntry();
+    message.modelConfigId = object.modelConfigId ?? "";
+    message.weight = object.weight ?? 0;
+    return message;
+  },
+};
+
+function createBaseModelRoutingPolicy(): ModelRoutingPolicy {
+  return {
+    mode: 0,
+    routeModelId: "",
+    queryModelId: "",
+    generateModelId: "",
+    repairModelId: "",
+    pool: [],
+    allowCrossProvider: false,
+    version: 0,
+  };
+}
+
+export const ModelRoutingPolicy: MessageFns<ModelRoutingPolicy> = {
+  encode(message: ModelRoutingPolicy, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.mode !== 0) {
+      writer.uint32(8).int32(message.mode);
+    }
+    if (message.routeModelId !== "") {
+      writer.uint32(18).string(message.routeModelId);
+    }
+    if (message.queryModelId !== "") {
+      writer.uint32(26).string(message.queryModelId);
+    }
+    if (message.generateModelId !== "") {
+      writer.uint32(34).string(message.generateModelId);
+    }
+    if (message.repairModelId !== "") {
+      writer.uint32(42).string(message.repairModelId);
+    }
+    for (const v of message.pool) {
+      ModelPoolEntry.encode(v!, writer.uint32(50).fork()).join();
+    }
+    if (message.allowCrossProvider !== false) {
+      writer.uint32(56).bool(message.allowCrossProvider);
+    }
+    if (message.version !== 0) {
+      writer.uint32(64).int32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ModelRoutingPolicy {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseModelRoutingPolicy();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.mode = reader.int32() as any;
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.routeModelId = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.queryModelId = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.generateModelId = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.repairModelId = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.pool.push(ModelPoolEntry.decode(reader, reader.uint32()));
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.allowCrossProvider = reader.bool();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.version = reader.int32();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ModelRoutingPolicy {
+    return {
+      mode: isSet(object.mode) ? modelRoutingModeFromJSON(object.mode) : 0,
+      routeModelId: isSet(object.routeModelId)
+        ? globalThis.String(object.routeModelId)
+        : isSet(object.route_model_id)
+        ? globalThis.String(object.route_model_id)
+        : "",
+      queryModelId: isSet(object.queryModelId)
+        ? globalThis.String(object.queryModelId)
+        : isSet(object.query_model_id)
+        ? globalThis.String(object.query_model_id)
+        : "",
+      generateModelId: isSet(object.generateModelId)
+        ? globalThis.String(object.generateModelId)
+        : isSet(object.generate_model_id)
+        ? globalThis.String(object.generate_model_id)
+        : "",
+      repairModelId: isSet(object.repairModelId)
+        ? globalThis.String(object.repairModelId)
+        : isSet(object.repair_model_id)
+        ? globalThis.String(object.repair_model_id)
+        : "",
+      pool: globalThis.Array.isArray(object?.pool)
+        ? object.pool.map((e: any) => ModelPoolEntry.fromJSON(e))
+        : [],
+      allowCrossProvider: isSet(object.allowCrossProvider)
+        ? globalThis.Boolean(object.allowCrossProvider)
+        : isSet(object.allow_cross_provider)
+        ? globalThis.Boolean(object.allow_cross_provider)
+        : false,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: ModelRoutingPolicy): unknown {
+    const obj: any = {};
+    if (message.mode !== 0) {
+      obj.mode = modelRoutingModeToJSON(message.mode);
+    }
+    if (message.routeModelId !== "") {
+      obj.routeModelId = message.routeModelId;
+    }
+    if (message.queryModelId !== "") {
+      obj.queryModelId = message.queryModelId;
+    }
+    if (message.generateModelId !== "") {
+      obj.generateModelId = message.generateModelId;
+    }
+    if (message.repairModelId !== "") {
+      obj.repairModelId = message.repairModelId;
+    }
+    if (message.pool?.length) {
+      obj.pool = message.pool.map((e) => ModelPoolEntry.toJSON(e));
+    }
+    if (message.allowCrossProvider !== false) {
+      obj.allowCrossProvider = message.allowCrossProvider;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ModelRoutingPolicy>, I>>(base?: I): ModelRoutingPolicy {
+    return ModelRoutingPolicy.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ModelRoutingPolicy>, I>>(object: I): ModelRoutingPolicy {
+    const message = createBaseModelRoutingPolicy();
+    message.mode = object.mode ?? 0;
+    message.routeModelId = object.routeModelId ?? "";
+    message.queryModelId = object.queryModelId ?? "";
+    message.generateModelId = object.generateModelId ?? "";
+    message.repairModelId = object.repairModelId ?? "";
+    message.pool = object.pool?.map((e) => ModelPoolEntry.fromPartial(e)) || [];
+    message.allowCrossProvider = object.allowCrossProvider ?? false;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseGetModelRoutingPolicyRequest(): GetModelRoutingPolicyRequest {
+  return {};
+}
+
+export const GetModelRoutingPolicyRequest: MessageFns<GetModelRoutingPolicyRequest> = {
+  encode(_: GetModelRoutingPolicyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetModelRoutingPolicyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetModelRoutingPolicyRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): GetModelRoutingPolicyRequest {
+    return {};
+  },
+
+  toJSON(_: GetModelRoutingPolicyRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetModelRoutingPolicyRequest>, I>>(base?: I): GetModelRoutingPolicyRequest {
+    return GetModelRoutingPolicyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetModelRoutingPolicyRequest>, I>>(_: I): GetModelRoutingPolicyRequest {
+    const message = createBaseGetModelRoutingPolicyRequest();
+    return message;
+  },
+};
+
+function createBaseGetModelRoutingPolicyResponse(): GetModelRoutingPolicyResponse {
+  return { policy: undefined };
+}
+
+export const GetModelRoutingPolicyResponse: MessageFns<GetModelRoutingPolicyResponse> = {
+  encode(message: GetModelRoutingPolicyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.policy !== undefined) {
+      ModelRoutingPolicy.encode(message.policy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetModelRoutingPolicyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGetModelRoutingPolicyResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.policy = ModelRoutingPolicy.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GetModelRoutingPolicyResponse {
+    return { policy: isSet(object.policy) ? ModelRoutingPolicy.fromJSON(object.policy) : undefined };
+  },
+
+  toJSON(message: GetModelRoutingPolicyResponse): unknown {
+    const obj: any = {};
+    if (message.policy !== undefined) {
+      obj.policy = ModelRoutingPolicy.toJSON(message.policy);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetModelRoutingPolicyResponse>, I>>(base?: I): GetModelRoutingPolicyResponse {
+    return GetModelRoutingPolicyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetModelRoutingPolicyResponse>, I>>(
+    object: I,
+  ): GetModelRoutingPolicyResponse {
+    const message = createBaseGetModelRoutingPolicyResponse();
+    message.policy = (object.policy !== undefined && object.policy !== null)
+      ? ModelRoutingPolicy.fromPartial(object.policy)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveModelRoutingPolicyRequest(): SaveModelRoutingPolicyRequest {
+  return { policy: undefined };
+}
+
+export const SaveModelRoutingPolicyRequest: MessageFns<SaveModelRoutingPolicyRequest> = {
+  encode(message: SaveModelRoutingPolicyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.policy !== undefined) {
+      ModelRoutingPolicy.encode(message.policy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveModelRoutingPolicyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSaveModelRoutingPolicyRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.policy = ModelRoutingPolicy.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SaveModelRoutingPolicyRequest {
+    return { policy: isSet(object.policy) ? ModelRoutingPolicy.fromJSON(object.policy) : undefined };
+  },
+
+  toJSON(message: SaveModelRoutingPolicyRequest): unknown {
+    const obj: any = {};
+    if (message.policy !== undefined) {
+      obj.policy = ModelRoutingPolicy.toJSON(message.policy);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveModelRoutingPolicyRequest>, I>>(base?: I): SaveModelRoutingPolicyRequest {
+    return SaveModelRoutingPolicyRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveModelRoutingPolicyRequest>, I>>(
+    object: I,
+  ): SaveModelRoutingPolicyRequest {
+    const message = createBaseSaveModelRoutingPolicyRequest();
+    message.policy = (object.policy !== undefined && object.policy !== null)
+      ? ModelRoutingPolicy.fromPartial(object.policy)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSaveModelRoutingPolicyResponse(): SaveModelRoutingPolicyResponse {
+  return { policy: undefined };
+}
+
+export const SaveModelRoutingPolicyResponse: MessageFns<SaveModelRoutingPolicyResponse> = {
+  encode(message: SaveModelRoutingPolicyResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.policy !== undefined) {
+      ModelRoutingPolicy.encode(message.policy, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveModelRoutingPolicyResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseSaveModelRoutingPolicyResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.policy = ModelRoutingPolicy.decode(reader, reader.uint32());
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): SaveModelRoutingPolicyResponse {
+    return { policy: isSet(object.policy) ? ModelRoutingPolicy.fromJSON(object.policy) : undefined };
+  },
+
+  toJSON(message: SaveModelRoutingPolicyResponse): unknown {
+    const obj: any = {};
+    if (message.policy !== undefined) {
+      obj.policy = ModelRoutingPolicy.toJSON(message.policy);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SaveModelRoutingPolicyResponse>, I>>(base?: I): SaveModelRoutingPolicyResponse {
+    return SaveModelRoutingPolicyResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SaveModelRoutingPolicyResponse>, I>>(
+    object: I,
+  ): SaveModelRoutingPolicyResponse {
+    const message = createBaseSaveModelRoutingPolicyResponse();
+    message.policy = (object.policy !== undefined && object.policy !== null)
+      ? ModelRoutingPolicy.fromPartial(object.policy)
+      : undefined;
     return message;
   },
 };
@@ -18938,6 +19532,8 @@ function createBaseModelExecutionMeta(): ModelExecutionMeta {
     firstChunkMs: 0,
     upstreamMs: 0,
     totalMs: 0,
+    selectionPolicy: "",
+    selectionReason: "",
   };
 }
 
@@ -18969,6 +19565,12 @@ export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
     }
     if (message.totalMs !== 0) {
       writer.uint32(73).double(message.totalMs);
+    }
+    if (message.selectionPolicy !== "") {
+      writer.uint32(82).string(message.selectionPolicy);
+    }
+    if (message.selectionReason !== "") {
+      writer.uint32(90).string(message.selectionReason);
     }
     return writer;
   },
@@ -19052,6 +19654,22 @@ export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
           message.totalMs = reader.double();
           continue;
         }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.selectionPolicy = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.selectionReason = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -19104,6 +19722,16 @@ export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
         : isSet(object.total_ms)
         ? globalThis.Number(object.total_ms)
         : 0,
+      selectionPolicy: isSet(object.selectionPolicy)
+        ? globalThis.String(object.selectionPolicy)
+        : isSet(object.selection_policy)
+        ? globalThis.String(object.selection_policy)
+        : "",
+      selectionReason: isSet(object.selectionReason)
+        ? globalThis.String(object.selectionReason)
+        : isSet(object.selection_reason)
+        ? globalThis.String(object.selection_reason)
+        : "",
     };
   },
 
@@ -19136,6 +19764,12 @@ export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
     if (message.totalMs !== 0) {
       obj.totalMs = message.totalMs;
     }
+    if (message.selectionPolicy !== "") {
+      obj.selectionPolicy = message.selectionPolicy;
+    }
+    if (message.selectionReason !== "") {
+      obj.selectionReason = message.selectionReason;
+    }
     return obj;
   },
 
@@ -19153,6 +19787,8 @@ export const ModelExecutionMeta: MessageFns<ModelExecutionMeta> = {
     message.firstChunkMs = object.firstChunkMs ?? 0;
     message.upstreamMs = object.upstreamMs ?? 0;
     message.totalMs = object.totalMs ?? 0;
+    message.selectionPolicy = object.selectionPolicy ?? "";
+    message.selectionReason = object.selectionReason ?? "";
     return message;
   },
 };
@@ -21016,6 +21652,29 @@ export const ModelServiceService = {
       Buffer.from(ReportModelTestResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ReportModelTestResponse => ReportModelTestResponse.decode(value),
   },
+  getModelRoutingPolicy: {
+    path: "/forma.v1.ModelService/GetModelRoutingPolicy",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: GetModelRoutingPolicyRequest): Buffer =>
+      Buffer.from(GetModelRoutingPolicyRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetModelRoutingPolicyRequest => GetModelRoutingPolicyRequest.decode(value),
+    responseSerialize: (value: GetModelRoutingPolicyResponse): Buffer =>
+      Buffer.from(GetModelRoutingPolicyResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetModelRoutingPolicyResponse => GetModelRoutingPolicyResponse.decode(value),
+  },
+  saveModelRoutingPolicy: {
+    path: "/forma.v1.ModelService/SaveModelRoutingPolicy",
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: (value: SaveModelRoutingPolicyRequest): Buffer =>
+      Buffer.from(SaveModelRoutingPolicyRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SaveModelRoutingPolicyRequest => SaveModelRoutingPolicyRequest.decode(value),
+    responseSerialize: (value: SaveModelRoutingPolicyResponse): Buffer =>
+      Buffer.from(SaveModelRoutingPolicyResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SaveModelRoutingPolicyResponse =>
+      SaveModelRoutingPolicyResponse.decode(value),
+  },
 } as const;
 
 export interface ModelServiceServer extends UntypedServiceImplementation {
@@ -21025,6 +21684,8 @@ export interface ModelServiceServer extends UntypedServiceImplementation {
   setDefaultModel: handleUnaryCall<SetDefaultModelRequest, SetDefaultModelResponse>;
   resolveModel: handleUnaryCall<ResolveModelRequest, ResolveModelResponse>;
   reportModelTest: handleUnaryCall<ReportModelTestRequest, ReportModelTestResponse>;
+  getModelRoutingPolicy: handleUnaryCall<GetModelRoutingPolicyRequest, GetModelRoutingPolicyResponse>;
+  saveModelRoutingPolicy: handleUnaryCall<SaveModelRoutingPolicyRequest, SaveModelRoutingPolicyResponse>;
 }
 
 export interface ModelServiceClient extends Client {
@@ -21117,6 +21778,36 @@ export interface ModelServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ReportModelTestResponse) => void,
+  ): ClientUnaryCall;
+  getModelRoutingPolicy(
+    request: GetModelRoutingPolicyRequest,
+    callback: (error: ServiceError | null, response: GetModelRoutingPolicyResponse) => void,
+  ): ClientUnaryCall;
+  getModelRoutingPolicy(
+    request: GetModelRoutingPolicyRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetModelRoutingPolicyResponse) => void,
+  ): ClientUnaryCall;
+  getModelRoutingPolicy(
+    request: GetModelRoutingPolicyRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetModelRoutingPolicyResponse) => void,
+  ): ClientUnaryCall;
+  saveModelRoutingPolicy(
+    request: SaveModelRoutingPolicyRequest,
+    callback: (error: ServiceError | null, response: SaveModelRoutingPolicyResponse) => void,
+  ): ClientUnaryCall;
+  saveModelRoutingPolicy(
+    request: SaveModelRoutingPolicyRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SaveModelRoutingPolicyResponse) => void,
+  ): ClientUnaryCall;
+  saveModelRoutingPolicy(
+    request: SaveModelRoutingPolicyRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SaveModelRoutingPolicyResponse) => void,
   ): ClientUnaryCall;
 }
 

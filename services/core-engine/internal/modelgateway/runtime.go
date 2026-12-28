@@ -23,6 +23,18 @@ type ConfigResolver interface {
 	AuditProbeResult(ctx context.Context, p gateway.Principal, configID string, version int32, success bool) error
 }
 
+// TaskConfigResolver extends ConfigResolver with M7-11 workspace multi-model routing policy support.
+type TaskConfigResolver interface {
+	ConfigResolver
+	ResolveForGatewayForTask(
+		ctx context.Context,
+		p gateway.Principal,
+		task pb.ModelTaskType,
+		configID string,
+		skipOpen func(string) bool,
+	) (models.ResolvedGatewayConfig, error)
+}
+
 // Runtime executes outbound Chat Completions and Responses requests over shared
 // keep-alive HTTP transports with bounded concurrency, RPM/TPM quotas, circuit
 // breaking, safe network retries, and graceful drain.
@@ -86,6 +98,7 @@ func (r *Runtime) Close() {
 
 type execOptions struct {
 	configID        string
+	taskType        pb.ModelTaskType
 	taskLabel       string
 	messages        []*pb.ModelMessage
 	maxOutputTokens int32
@@ -108,6 +121,7 @@ type execOutcome struct {
 
 func (r *Runtime) Complete(ctx context.Context, p gateway.Principal, req *pb.CompleteRequest) (*pb.CompleteResponse, error) {
 	out := r.execute(ctx, p, execOptions{
+		taskType:        req.TaskType,
 		taskLabel:       TaskTypeLabel(req.TaskType),
 		messages:        req.Messages,
 		maxOutputTokens: req.MaxOutputTokens,
@@ -132,6 +146,7 @@ func (r *Runtime) StreamComplete(ctx context.Context, p gateway.Principal, req *
 	_ = sink.EmitProgress("connecting", "正在连接模型服务…")
 	allowDelta := AllowStreamTextDeltas(req)
 	out := r.execute(ctx, p, execOptions{
+		taskType:        req.TaskType,
 		taskLabel:       TaskTypeLabel(req.TaskType),
 		messages:        req.Messages,
 		maxOutputTokens: req.MaxOutputTokens,
@@ -223,7 +238,19 @@ func (r *Runtime) execute(ctx context.Context, p gateway.Principal, opts execOpt
 		return execOutcome{modelErr: me, grpcErr: status.Error(codes.Unavailable, me.Message)}
 	}
 
-	resolved, err := r.resolver.ResolveForGateway(ctx, p, opts.configID)
+	var (
+		resolved models.ResolvedGatewayConfig
+		err      error
+	)
+	if taskResolver, ok := r.resolver.(TaskConfigResolver); ok {
+		var skipOpen func(string) bool
+		if r.governor != nil {
+			skipOpen = r.governor.IsCircuitOpen
+		}
+		resolved, err = taskResolver.ResolveForGatewayForTask(ctx, p, opts.taskType, opts.configID, skipOpen)
+	} else {
+		resolved, err = r.resolver.ResolveForGateway(ctx, p, opts.configID)
+	}
 	if err != nil {
 		return mapResolveError(err)
 	}
@@ -238,17 +265,25 @@ func (r *Runtime) execute(ctx context.Context, p gateway.Principal, opts execOpt
 	if err != nil {
 		me := PublicError(pb.ModelErrorCode_MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN, 0, 0)
 		return execOutcome{
-			meta:     &pb.ModelExecutionMeta{ConfigId: resolved.Model.Id, ConfigVersion: resolved.Model.Version, ModelId: resolved.Model.ModelId},
+			meta: &pb.ModelExecutionMeta{
+				ConfigId:        resolved.Model.Id,
+				ConfigVersion:   resolved.Model.Version,
+				ModelId:         resolved.Model.ModelId,
+				SelectionPolicy: resolved.SelectionPolicy,
+				SelectionReason: resolved.SelectionReason,
+			},
 			modelErr: me,
 			grpcErr:  status.Error(MapModelErrorToGRPC(me.Code), me.Message),
 		}
 	}
 
 	meta := &pb.ModelExecutionMeta{
-		ConfigId:      resolved.Model.Id,
-		ConfigVersion: resolved.Model.Version,
-		ModelId:       resolved.Model.ModelId,
-		Protocol:      spec.Protocol,
+		ConfigId:        resolved.Model.Id,
+		ConfigVersion:   resolved.Model.Version,
+		ModelId:         resolved.Model.ModelId,
+		Protocol:        spec.Protocol,
+		SelectionPolicy: resolved.SelectionPolicy,
+		SelectionReason: resolved.SelectionReason,
 	}
 
 	reqDeadlineMs := opts.correlation.GetDeadlineMs()
@@ -608,7 +643,7 @@ func mapResolveError(err error) execOutcome {
 	case errors.Is(err, models.ErrModelNotFound):
 		me := PublicError(pb.ModelErrorCode_MODEL_ERROR_CODE_CONFIG_INVALID, 0, 0)
 		return execOutcome{modelErr: me, grpcErr: status.Error(codes.NotFound, "model not found")}
-	case errors.Is(err, models.ErrEndpointForbidden):
+	case errors.Is(err, models.ErrEndpointForbidden), errors.Is(err, models.ErrPolicyCrossProviderForbidden):
 		me := PublicError(pb.ModelErrorCode_MODEL_ERROR_CODE_ENDPOINT_FORBIDDEN, 0, 0)
 		return execOutcome{modelErr: me, grpcErr: status.Error(codes.FailedPrecondition, me.Message)}
 	case errors.Is(err, models.ErrVaultUnavailable):
@@ -640,6 +675,8 @@ func (r *Runtime) traceAttempt(
 		"config_id", meta.ConfigId,
 		"config_version", meta.ConfigVersion,
 		"model_id", meta.ModelId,
+		"selection_policy", meta.SelectionPolicy,
+		"selection_reason", meta.SelectionReason,
 		"protocol", meta.Protocol,
 		"attempt", meta.AttemptsUsed,
 		"compat_fallback", compatFallback,

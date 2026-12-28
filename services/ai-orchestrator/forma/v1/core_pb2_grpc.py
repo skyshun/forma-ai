@@ -1230,6 +1230,16 @@ class ModelServiceStub(object):
                 request_serializer=forma_dot_v1_dot_core__pb2.ReportModelTestRequest.SerializeToString,
                 response_deserializer=forma_dot_v1_dot_core__pb2.ReportModelTestResponse.FromString,
                 _registered_method=True)
+        self.GetModelRoutingPolicy = channel.unary_unary(
+                '/forma.v1.ModelService/GetModelRoutingPolicy',
+                request_serializer=forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyResponse.FromString,
+                _registered_method=True)
+        self.SaveModelRoutingPolicy = channel.unary_unary(
+                '/forma.v1.ModelService/SaveModelRoutingPolicy',
+                request_serializer=forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyRequest.SerializeToString,
+                response_deserializer=forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyResponse.FromString,
+                _registered_method=True)
 
 
 class ModelServiceServicer(object):
@@ -1273,6 +1283,18 @@ class ModelServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetModelRoutingPolicy(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SaveModelRoutingPolicy(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ModelServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -1305,6 +1327,16 @@ def add_ModelServiceServicer_to_server(servicer, server):
                     servicer.ReportModelTest,
                     request_deserializer=forma_dot_v1_dot_core__pb2.ReportModelTestRequest.FromString,
                     response_serializer=forma_dot_v1_dot_core__pb2.ReportModelTestResponse.SerializeToString,
+            ),
+            'GetModelRoutingPolicy': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetModelRoutingPolicy,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyResponse.SerializeToString,
+            ),
+            'SaveModelRoutingPolicy': grpc.unary_unary_rpc_method_handler(
+                    servicer.SaveModelRoutingPolicy,
+                    request_deserializer=forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyRequest.FromString,
+                    response_serializer=forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -1471,6 +1503,60 @@ class ModelService(object):
             '/forma.v1.ModelService/ReportModelTest',
             forma_dot_v1_dot_core__pb2.ReportModelTestRequest.SerializeToString,
             forma_dot_v1_dot_core__pb2.ReportModelTestResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetModelRoutingPolicy(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/GetModelRoutingPolicy',
+            forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.GetModelRoutingPolicyResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SaveModelRoutingPolicy(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/forma.v1.ModelService/SaveModelRoutingPolicy',
+            forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyRequest.SerializeToString,
+            forma_dot_v1_dot_core__pb2.SaveModelRoutingPolicyResponse.FromString,
             options,
             channel_credentials,
             insecure,

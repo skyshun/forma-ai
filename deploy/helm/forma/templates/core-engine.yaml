@@ -70,6 +70,21 @@ spec:
                 configMapKeyRef:
                   name: {{ include "forma.fullname" . }}-config
                   key: AI_MODEL_BASE_URLS
+            - name: CORE_DISABLE_LEGACY_MODEL_RESOLVE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: CORE_DISABLE_LEGACY_MODEL_RESOLVE
+            - name: CORE_MODEL_QUOTA_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: CORE_MODEL_QUOTA_MODE
+            - name: CORE_MODEL_QUOTA_REDIS_FAIL_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: CORE_MODEL_QUOTA_REDIS_FAIL_MODE
             - name: JWT_ED25519_SEED
               valueFrom:
                 secretKeyRef:
@@ -80,11 +95,22 @@ spec:
                 secretKeyRef:
                   name: {{ include "forma.secretName" . }}
                   key: CORE_BFF_KEY
+            {{- $disableLegacy := eq (printf "%v" .Values.config.coreDisableLegacyModelResolve) "1" }}
+            {{- $fullGoCutover := and .Values.secrets.useAiGatewayKey (not .Values.aiOrchestratorCanary.enabled) $disableLegacy }}
+            {{- if not $fullGoCutover }}
             - name: CORE_AI_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ include "forma.secretName" . }}
                   key: CORE_AI_KEY
+            {{- end }}
+            {{- if or .Values.secrets.useAiGatewayKey .Values.aiOrchestratorCanary.enabled }}
+            - name: CORE_AI_GATEWAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "forma.secretName" . }}
+                  key: CORE_AI_GATEWAY_KEY
+            {{- end }}
             - name: CORE_MODEL_KEY
               valueFrom:
                 secretKeyRef:

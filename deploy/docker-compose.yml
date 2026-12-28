@@ -102,11 +102,14 @@ services:
       CORE_MODEL_KEY: ${CORE_MODEL_KEY:-}
       AI_MODEL_BASE_URLS: &model-urls ${AI_MODEL_BASE_URLS:-*}
       CORE_AI_KEY: ${CORE_AI_KEY:-}
+      CORE_AI_GATEWAY_KEY: ${CORE_AI_GATEWAY_KEY:-}
+      CORE_DISABLE_LEGACY_MODEL_RESOLVE: ${CORE_DISABLE_LEGACY_MODEL_RESOLVE:-0}
       CORE_READONLY_DATABASE_URL: postgres://forma_readonly:${POSTGRES_READONLY_PASSWORD:-forma_ro_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
       CORE_DATABASE_URL: postgres://forma_core:${POSTGRES_CORE_PASSWORD:-forma_core_dev_change_me}@postgres:5432/${POSTGRES_DB:-forma}?sslmode=disable
       CORE_PREVIEW_DATABASE_URL: postgres://forma_preview:${PREVIEW_PASSWORD:-preview_dev_change_me}@preview-postgres:5432/forma_preview?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+      AI_STREAM_TEXT: ${AI_STREAM_TEXT:-0}
       FORMA_ADMIN_WRITES_DISABLED: ${FORMA_ADMIN_WRITES_DISABLED:-}
     depends_on:
       migrate:
@@ -127,10 +130,14 @@ services:
       dockerfile: services/ai-orchestrator/Dockerfile
     environment:
       CORE_AI_KEY: ${CORE_AI_KEY:-}
+      CORE_AI_GATEWAY_KEY: ${CORE_AI_GATEWAY_KEY:-}
       AI_CORE_GRPC_ADDR: core-engine:50051
       REDIS_URL: redis://redis:6379/0
       AI_ROUTER_MODE: ${AI_ROUTER_MODE:-openai}
       AI_MODEL_BASE_URLS: *model-urls
+      AI_MODEL_GATEWAY: ${AI_MODEL_GATEWAY:-python}
+      AI_ROUTE_FASTPATH: ${AI_ROUTE_FASTPATH:-0}
+      AI_STREAM_TEXT: ${AI_STREAM_TEXT:-0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -152,6 +159,7 @@ services:
       BFF_CORE_GRPC_ADDR: core-engine:50051
       BFF_AI_HTTP_URL: http://ai-orchestrator:8000
       CORE_BFF_KEY: ${CORE_BFF_KEY:-}
+      AI_STREAM_TEXT: ${AI_STREAM_TEXT:-0}
       FORMA_ADMIN_WRITES_DISABLED: ${FORMA_ADMIN_WRITES_DISABLED:-}
     ports:
       - "127.0.0.1:${BFF_PORT:-3001}:3001"

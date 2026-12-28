@@ -51,17 +51,28 @@ func (s *Server) run(ctx context.Context, name, operation string, fn func(pgx.Tx
 		return denied
 	}
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout='15s'; SET LOCAL lock_timeout='3s';
-   SET LOCAL search_path=pg_catalog; SET LOCAL TIME ZONE 'UTC'; SET LOCAL DateStyle='ISO, YMD'`); err != nil {
-			return err
-		}
 		var revision int32
 		var snap registry.Snapshot
+		// Pipeline session settings and schema FOR SHARE lock in one Postgres round-trip.
+		var setupBatch pgx.Batch
+		setupBatch.Queue(`SELECT set_config('statement_timeout', '15s', true),
+   set_config('lock_timeout', '3s', true),
+   set_config('search_path', 'pg_catalog', true),
+   set_config('TimeZone', 'UTC', true),
+   set_config('DateStyle', 'ISO, YMD', true)`)
 		// Publication locks this row FOR UPDATE before changing the physical table.
-		err := tx.QueryRow(ctx, `SELECT current_revision,data_schema,view_schema,action_schema
-   FROM forma_sys.sys_schemas WHERE workspace_id=$1 AND resource=$2 FOR SHARE`,
-			p.WorkspaceID, name).Scan(&revision, &snap.Data, &snap.View, &snap.Action)
-		if err != nil {
+		setupBatch.Queue(`SELECT current_revision,data_schema,view_schema,action_schema
+   FROM forma_sys.sys_schemas WHERE workspace_id=$1 AND resource=$2 FOR SHARE`, p.WorkspaceID, name)
+		br := tx.SendBatch(ctx, &setupBatch)
+		if _, err := br.Exec(); err != nil {
+			_ = br.Close()
+			return err
+		}
+		if err := br.QueryRow().Scan(&revision, &snap.Data, &snap.View, &snap.Action); err != nil {
+			_ = br.Close()
+			return err
+		}
+		if err := br.Close(); err != nil {
 			return err
 		}
 		if revision < 1 || s.validator.Validate(name, revision, snap) != nil || snap.Data["softDelete"] != true {

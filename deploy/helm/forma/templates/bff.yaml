@@ -57,6 +57,28 @@ spec:
                 configMapKeyRef:
                   name: {{ include "forma.fullname" . }}-config
                   key: BFF_AI_HTTP_URL
+            {{- if .Values.aiOrchestratorCanary.enabled }}
+            - name: BFF_AI_CANARY_HTTP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_AI_CANARY_HTTP_URL
+            {{- end }}
+            - name: BFF_AI_CANARY_USER_IDS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_AI_CANARY_USER_IDS
+            - name: BFF_AI_CANARY_PERCENT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: BFF_AI_CANARY_PERCENT
+            - name: AI_STREAM_TEXT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_STREAM_TEXT
             - name: CORE_BFF_KEY
               valueFrom:
                 secretKeyRef:

@@ -40,6 +40,8 @@
     "test:release": "node scripts/release-acceptance.mjs",
     "test:permissions": "node scripts/m5-permissions.mjs",
     "test:copilot-sessions": "node scripts/m6-copilot-sessions.mjs",
+    "test:model-gateway": "node scripts/m7-08-e2e.mjs",
+    "bench:model-gateway": "powershell -ExecutionPolicy Bypass -File scripts/m7-benchmark.ps1",
     "gen:json-schema": "pnpm --filter @forma-ai/schema gen:json-schema",
     "gen:proto": "node scripts/contracts.mjs --proto",
     "gen:contracts": "node scripts/contracts.mjs",

@@ -52,7 +52,7 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 			return nil, status.Error(codes.AlreadyExists, "idempotency key reused with different input")
 		}
 		gateway.MutationTarget(ctx, resource, existing.ID)
-		return existing.summary(p.Service == "ai"), nil
+		return existing.summary(p.IsAIService()), nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
@@ -74,7 +74,7 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 	ops, _ := input["operations"].([]any)
 	changes, err := plan(s.validator, resource, base, current, ops, historical, time.Now().UTC())
 	if err != nil {
-		if p.Service == "ai" {
+		if p.IsAIService() {
 			return nil, status.Error(codes.InvalidArgument, "invalid schema change")
 		}
 		return nil, status.Error(codes.InvalidArgument, err.Error())
@@ -120,7 +120,7 @@ func (s *Server) submit(ctx context.Context, key string, input map[string]any, r
 	if err = tx.Commit(ctx); err != nil {
 		return nil, err
 	}
-	return r.summary(p.Service == "ai"), nil
+	return r.summary(p.IsAIService()), nil
 }
 
 // One canonical request key per routed turn, including all repair attempts.

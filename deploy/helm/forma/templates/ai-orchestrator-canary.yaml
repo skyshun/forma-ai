@@ -1,0 +1,122 @@
+{{- if .Values.aiOrchestratorCanary.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "forma.fullname" . }}-ai-orchestrator-canary
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "ai-orchestrator-canary") | nindent 4 }}
+spec:
+  replicas: {{ .Values.aiOrchestratorCanary.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "forma.selectorLabels" (dict "root" . "component" "ai-orchestrator-canary") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "forma.componentLabels" (dict "root" . "component" "ai-orchestrator-canary") | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.aiOrchestratorCanary.terminationGracePeriodSeconds }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ai-orchestrator-canary
+          image: "{{ .Values.aiOrchestrator.image.repository }}:{{ .Values.aiOrchestrator.image.tag }}"
+          imagePullPolicy: {{ .Values.aiOrchestrator.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.aiOrchestratorCanary.service.port }}
+              protocol: TCP
+          env:
+            - name: AI_CORE_GRPC_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_CORE_GRPC_ADDR
+            - name: AI_ROUTER_MODE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_ROUTER_MODE
+            - name: AI_MODEL_BASE_URLS
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_MODEL_BASE_URLS
+            - name: AI_MODEL_GATEWAY
+              value: "go"
+            - name: AI_ROUTE_FASTPATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_ROUTE_FASTPATH
+            - name: AI_STREAM_TEXT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_STREAM_TEXT
+            - name: AI_EXPORT_TMP_DIR
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_EXPORT_TMP_DIR
+            # G06 strict isolation: canary pool mounts ONLY CORE_AI_GATEWAY_KEY (never CORE_AI_KEY).
+            - name: CORE_AI_GATEWAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "forma.secretName" . }}
+                  key: CORE_AI_GATEWAY_KEY
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "forma.secretName" . }}
+                  key: REDIS_URL
+          volumeMounts:
+            - name: export-tmp
+              mountPath: /tmp/forma-exports
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.aiOrchestratorCanary.resources | nindent 12 }}
+      volumes:
+        - name: export-tmp
+          emptyDir:
+            sizeLimit: {{ .Values.aiOrchestratorCanary.exportTmpSizeLimit }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "forma.fullname" . }}-ai-orchestrator-canary
+  labels:
+    {{- include "forma.componentLabels" (dict "root" . "component" "ai-orchestrator-canary") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "forma.selectorLabels" (dict "root" . "component" "ai-orchestrator-canary") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.aiOrchestratorCanary.service.port }}
+      targetPort: http
+{{- end }}

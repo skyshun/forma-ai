@@ -4,6 +4,7 @@ import { Badge, Button, ConfirmDialog } from '@forma-ai/ui';
 import { z } from 'zod';
 import { ApiError, type Api, type RequestOptions } from '../api.js';
 import { ModelForm, modelSchema, settings, type Model } from './ModelForm.js';
+import { RoutingPolicyPanel } from './RoutingPolicyPanel.js';
 
 const list = z.object({ models: z.array(modelSchema) });
 const ok = z.object({ ok: z.literal(true) });
@@ -27,6 +28,7 @@ export default function Models({ api }: { api: Api }) {
   const [models, setModels] = useState<Model[]>();
   const [revision, setRevision] = useState(0);
   const [editor, setEditor] = useState<Model | null>();
+  const [showPolicy, setShowPolicy] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -91,6 +93,11 @@ export default function Models({ api }: { api: Api }) {
         <div className="flex gap-2">
           <Button variant="outline" size="icon" aria-label="刷新模型列表" title="刷新模型列表"
             disabled={disabled} onClick={reload}><RefreshCw size={16} aria-hidden /></Button>
+          {models && models.length > 0 && (
+            <Button variant="outline" disabled={disabled} onClick={() => setShowPolicy(v => !v)}>
+              <SlidersHorizontal size={16} aria-hidden />多模型调度策略
+            </Button>
+          )}
           <Button disabled={disabled || !models} onClick={() => edit(null)}>
             <Plus size={16} aria-hidden />新增模型
           </Button>
@@ -98,6 +105,9 @@ export default function Models({ api }: { api: Api }) {
       </header>
       {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
       {editor === undefined && error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {showPolicy && models && models.length > 0 && (
+        <RoutingPolicyPanel api={api} models={models} onClose={() => setShowPolicy(false)} />
+      )}
       {!models && !error && <p role="status" className="text-sm text-slate-500">正在加载模型配置…</p>}
       {models?.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">

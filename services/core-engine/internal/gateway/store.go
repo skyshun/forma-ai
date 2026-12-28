@@ -170,28 +170,43 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 	if isAIService(service) && c.Scope == "export" {
 		p.Export = &ExportBinding{Resource: c.Resource, ActionID: c.ActionID, Revision: c.Revision, Filter: c.Filter}
 	}
-	// One statement observes account status and grants in the same PG snapshot.
-	rows, err := s.db.Query(ctx, `SELECT coalesce(r.id::text,''),coalesce(r.code,''),coalesce(r.permissions,ARRAY[]::text[])
+	// Pipeline user/role grants + field policies + row policies in a single PG round-trip
+	// so every RPC observes live grants with zero caching and half the DB RTTs.
+	var batch pgx.Batch
+	batch.Queue(`SELECT coalesce(r.id::text,''),coalesce(r.code,''),coalesce(r.permissions,ARRAY[]::text[])
  FROM forma_sys.sys_users u
  LEFT JOIN forma_sys.sys_user_roles m ON (u.workspace_id,u.id)=(m.workspace_id,m.user_id)
  LEFT JOIN forma_sys.sys_roles r ON (m.workspace_id,m.role_id)=(r.workspace_id,r.id)
  WHERE u.workspace_id=$1 AND u.id=$2 AND u.status='active' AND u.auth_version=$3 ORDER BY r.code`, workspace, c.Subject, c.Version)
+	batch.Queue(`SELECT fp.role_id::text, fp.resource, fp.field_name, fp.can_read, fp.can_write, fp.mask_strategy
+ FROM forma_sys.sys_field_policies fp
+ JOIN forma_sys.sys_user_roles m ON (m.workspace_id, m.role_id) = (fp.workspace_id, fp.role_id)
+ JOIN forma_sys.sys_users u ON (u.workspace_id, u.id) = (m.workspace_id, m.user_id)
+ WHERE u.workspace_id=$1 AND u.id=$2 AND u.status='active' AND u.auth_version=$3
+ ORDER BY fp.resource, fp.field_name, fp.role_id`, workspace, c.Subject, c.Version)
+	batch.Queue(`SELECT rp.role_id::text, rp.resource, rp.field_name, rp.operator, rp.values_json
+ FROM forma_sys.sys_row_policies rp
+ JOIN forma_sys.sys_user_roles m ON (m.workspace_id, m.role_id) = (rp.workspace_id, rp.role_id)
+ JOIN forma_sys.sys_users u ON (u.workspace_id, u.id) = (m.workspace_id, m.user_id)
+ WHERE u.workspace_id=$1 AND u.id=$2 AND u.status='active' AND u.auth_version=$3
+ ORDER BY rp.resource, rp.role_id, rp.id`, workspace, c.Subject, c.Version)
+
+	br := s.db.SendBatch(ctx, &batch)
+	defer br.Close()
+
+	rows, err := br.Query()
 	if err != nil {
 		return Principal{}, unavailable
 	}
-	defer rows.Close()
 	found := false
-	var roleIDs []string
 	for rows.Next() {
 		var roleID, role string
 		var grants []string
 		if err := rows.Scan(&roleID, &role, &grants); err != nil {
+			rows.Close()
 			return Principal{}, unavailable
 		}
 		found = true
-		if roleID != "" {
-			roleIDs = append(roleIDs, roleID)
-		}
 		if role != "" {
 			p.Roles = append(p.Roles, role)
 			valid := make([]string, 0, len(grants))
@@ -210,18 +225,36 @@ func (s *Server) principal(ctx context.Context, service, raw string) (Principal,
 			}
 		}
 	}
-	if rows.Err() != nil {
+	if err := rows.Err(); err != nil {
+		rows.Close()
 		return Principal{}, unavailable
 	}
+	rows.Close()
 	if !found {
 		return Principal{}, unauthenticated
 	}
-	slices.Sort(p.Permissions)
-	p.Permissions = slices.Compact(p.Permissions)
-	fields, rowPolicies, err := loadPolicies(ctx, s.db, workspace, roleIDs, false)
+
+	frows, err := br.Query()
 	if err != nil {
 		return Principal{}, unavailable
 	}
+	fields, err := scanFieldPolicyRows(frows)
+	if err != nil {
+		return Principal{}, unavailable
+	}
+	rrows, err := br.Query()
+	if err != nil {
+		return Principal{}, unavailable
+	}
+	rowPolicies, err := scanRowPolicyRows(rrows)
+	if err != nil {
+		return Principal{}, unavailable
+	}
+	if err := br.Close(); err != nil {
+		return Principal{}, unavailable
+	}
+	slices.Sort(p.Permissions)
+	p.Permissions = slices.Compact(p.Permissions)
 	p.FieldPolicies = fields
 	p.RowPolicies = rowPolicies
 	return p, nil

@@ -52,16 +52,39 @@ spec:
                 configMapKeyRef:
                   name: {{ include "forma.fullname" . }}-config
                   key: AI_MODEL_BASE_URLS
+            - name: AI_MODEL_GATEWAY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_MODEL_GATEWAY
+            - name: AI_ROUTE_FASTPATH
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_ROUTE_FASTPATH
+            - name: AI_STREAM_TEXT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "forma.fullname" . }}-config
+                  key: AI_STREAM_TEXT
             - name: AI_EXPORT_TMP_DIR
               valueFrom:
                 configMapKeyRef:
                   name: {{ include "forma.fullname" . }}-config
                   key: AI_EXPORT_TMP_DIR
+            {{- if .Values.secrets.useAiGatewayKey }}
+            - name: CORE_AI_GATEWAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "forma.secretName" . }}
+                  key: CORE_AI_GATEWAY_KEY
+            {{- else }}
             - name: CORE_AI_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ include "forma.secretName" . }}
                   key: CORE_AI_KEY
+            {{- end }}
             - name: REDIS_URL
               valueFrom:
                 secretKeyRef:

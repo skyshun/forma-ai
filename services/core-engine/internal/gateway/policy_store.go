@@ -16,6 +16,51 @@ type queryable interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
+type batchSender interface {
+	SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResults
+}
+
+func scanFieldPolicyRows(frows pgx.Rows) ([]FieldPolicy, error) {
+	defer frows.Close()
+	var fields []FieldPolicy
+	for frows.Next() {
+		var fp FieldPolicy
+		var mask string
+		if err := frows.Scan(&fp.RoleID, &fp.Resource, &fp.FieldName, &fp.CanRead, &fp.CanWrite, &mask); err != nil {
+			return nil, err
+		}
+		fp.MaskStrategy = MaskStrategy(mask)
+		if !ValidMaskStrategy(fp.MaskStrategy) {
+			fp.MaskStrategy = MaskFull
+		}
+		fields = append(fields, fp)
+	}
+	if err := frows.Err(); err != nil {
+		return nil, err
+	}
+	return fields, nil
+}
+
+func scanRowPolicyRows(rrows pgx.Rows) ([]RowPolicy, error) {
+	defer rrows.Close()
+	var rows []RowPolicy
+	for rrows.Next() {
+		var rp RowPolicy
+		var rawValues []byte
+		if err := rrows.Scan(&rp.RoleID, &rp.Resource, &rp.FieldName, &rp.Operator, &rawValues); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(rawValues, &rp.Values); err != nil {
+			return nil, err
+		}
+		rows = append(rows, rp)
+	}
+	if err := rrows.Err(); err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
 // loadPolicies loads active field and row policies for the caller's locked roles.
 // When forShare is true (inside a transaction), policy rows are locked FOR SHARE
 // so concurrent policy updates serialize cleanly with active requests.
@@ -27,52 +72,60 @@ func loadPolicies(ctx context.Context, q queryable, workspaceID string, roleIDs 
 	if forShare {
 		lock = " FOR SHARE"
 	}
-	frows, err := q.Query(ctx, `SELECT role_id::text, resource, field_name, can_read, can_write, mask_strategy
+	fieldSQL := `SELECT role_id::text, resource, field_name, can_read, can_write, mask_strategy
 		FROM forma_sys.sys_field_policies
 		WHERE workspace_id=$1 AND role_id = ANY($2::uuid[])
-		ORDER BY resource, field_name, role_id`+lock, workspaceID, roleIDs)
+		ORDER BY resource, field_name, role_id` + lock
+	rowSQL := `SELECT role_id::text, resource, field_name, operator, values_json
+		FROM forma_sys.sys_row_policies
+		WHERE workspace_id=$1 AND role_id = ANY($2::uuid[])
+		ORDER BY resource, role_id, id` + lock
+
+	// Pipeline both policy queries in a single Postgres round-trip when supported (pgxpool.Pool / pgx.Tx).
+	if bs, ok := q.(batchSender); ok {
+		var batch pgx.Batch
+		batch.Queue(fieldSQL, workspaceID, roleIDs)
+		batch.Queue(rowSQL, workspaceID, roleIDs)
+		br := bs.SendBatch(ctx, &batch)
+		defer br.Close()
+
+		frows, err := br.Query()
+		if err != nil {
+			return nil, nil, err
+		}
+		fields, err := scanFieldPolicyRows(frows)
+		if err != nil {
+			return nil, nil, err
+		}
+		rrows, err := br.Query()
+		if err != nil {
+			return nil, nil, err
+		}
+		rows, err := scanRowPolicyRows(rrows)
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := br.Close(); err != nil {
+			return nil, nil, err
+		}
+		return fields, rows, nil
+	}
+
+	frows, err := q.Query(ctx, fieldSQL, workspaceID, roleIDs)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer frows.Close()
-	var fields []FieldPolicy
-	for frows.Next() {
-		var fp FieldPolicy
-		var mask string
-		if err := frows.Scan(&fp.RoleID, &fp.Resource, &fp.FieldName, &fp.CanRead, &fp.CanWrite, &mask); err != nil {
-			return nil, nil, err
-		}
-		fp.MaskStrategy = MaskStrategy(mask)
-		if !ValidMaskStrategy(fp.MaskStrategy) {
-			fp.MaskStrategy = MaskFull
-		}
-		fields = append(fields, fp)
-	}
-	if err := frows.Err(); err != nil {
+	fields, err := scanFieldPolicyRows(frows)
+	if err != nil {
 		return nil, nil, err
 	}
 
-	rrows, err := q.Query(ctx, `SELECT role_id::text, resource, field_name, operator, values_json
-		FROM forma_sys.sys_row_policies
-		WHERE workspace_id=$1 AND role_id = ANY($2::uuid[])
-		ORDER BY resource, role_id, id`+lock, workspaceID, roleIDs)
+	rrows, err := q.Query(ctx, rowSQL, workspaceID, roleIDs)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer rrows.Close()
-	var rows []RowPolicy
-	for rrows.Next() {
-		var rp RowPolicy
-		var rawValues []byte
-		if err := rrows.Scan(&rp.RoleID, &rp.Resource, &rp.FieldName, &rp.Operator, &rawValues); err != nil {
-			return nil, nil, err
-		}
-		if err := json.Unmarshal(rawValues, &rp.Values); err != nil {
-			return nil, nil, err
-		}
-		rows = append(rows, rp)
-	}
-	if err := rrows.Err(); err != nil {
+	rows, err := scanRowPolicyRows(rrows)
+	if err != nil {
 		return nil, nil, err
 	}
 	return fields, rows, nil

@@ -31,18 +31,32 @@ def collect(folder):
         require(name not in data and sample_counts[name] >= 2, name + ": duplicate or missing samples")
         with gzip.open(folder / (name + ".csv.gz"), "rt", newline="") as f:
             raw = list(csv.DictReader(f))
-        ok = [row for row in raw if row["status"] == "200"]
+        ok = [
+            row
+            for row in raw
+            if row["status"] == "200" and row.get("terminal", "done") in ("", "done")
+        ]
         require(len(raw) == r["count"] and len(ok) == r["ok"], name + ": counts")
         require(raw and len({row["slot"] for row in raw}) == r["concurrency"], name + ": slots")
         require(abs(len(ok) / r["seconds"] - r["rps"]) < .01, name + ": throughput")
         require(sum(int(row["calls"]) for row in raw) == r["calls"], name + ": calls")
         require(sum(int(row["new"] or 0) for row in raw) == r["connections"], name + ": connections")
-        require(Counter(row["status"] for row in raw if row["status"] != "200") == r["errors"],
-                name + ": errors")
+        require(
+            Counter(
+                row["status"] if row["status"] != "200" else row.get("terminal", "error")
+                for row in raw
+                if not (row["status"] == "200" and row.get("terminal", "done") in ("", "done"))
+            )
+            == r["errors"],
+            name + ": errors",
+        )
         for row in raw:
             require(row["request"] not in requests, name + ": duplicate request")
             requests.add(row["request"])
+        optional_go_fields = {"until_get_ms", "prepare_ms", "parse_append_ms"}
         for field, stats in r["timing"].items():
+            if not stats and manifest.get("gateway") == "go" and field in optional_go_fields:
+                continue
             vals = sorted(float(row[field]) for row in ok if row[field])
             require(len(vals) == len(ok), name + ": missing " + field)
             for q in [50, 95, 99]:
@@ -55,6 +69,17 @@ def collect(folder):
         data[name] = r
 
     mode = manifest["mode"]
+    if mode == "soak":
+        expected_soak = {"cold", "warm-50"} | {f"soak-{w}-50" for w in range(1, 11)}
+        require(data.keys() == expected_soak, f"incomplete soak windows: got {sorted(data.keys())}")
+        for w in range(1, 11):
+            win = data[f"soak-{w}-50"]
+            require(win["concurrency"] == 50, f"soak-{w}-50: expected concurrency 50, got {win['concurrency']}")
+            require(win["seconds"] >= 180 and win["count"] >= 100, f"soak-{w}-50: short sample")
+            fail_rate = (win["count"] - win["ok"]) / win["count"]
+            require(fail_rate <= 0.01, f"soak-{w}-50: unexpected failure rate {fail_rate:.4f} > 0.01")
+        print(f"Verified soak {folder.name}: 10/10 windows @ 50c (>=180s each), {len(requests)} requests")
+        return manifest, {}
     if mode != "matrix":
         print(f"Verified {mode} {folder.name}: {len(data)} phases, {len(requests)} requests")
         return manifest, {}
@@ -73,6 +98,10 @@ def collect(folder):
         values["peak_rss_mib"] = max(r["peak_rss_mib"] for r in group)
         values.update({k: sum(r[k] for r in group) for k in ("ok", "count", "calls", "connections")})
         for field in group[0]["timing"]:
+            if not group[0]["timing"][field]:
+                for q in ("p50", "p95", "p99", "mean"):
+                    values[field + "_" + q] = None
+                continue
             for q in ("p50", "p95", "p99", "mean"):
                 values[field + "_" + q] = median(r["timing"][field][q] for r in group)
         groups[c] = values
@@ -81,9 +110,11 @@ def collect(folder):
                "{connections}/{calls} |").format(**values))
     print("\n| 并发 | 到首次 Core RPC | 准备至模型收到请求 | 到模型首次写出（累计） | 模型桩耗时 | 模型写完至结束 |")
     print("|---:|---:|---:|---:|---:|---:|")
+    fmt_opt = lambda x: f"{x:.2f}" if x is not None else "N/A"
     for c, v in groups.items():
-        print(("| " + str(c) + " | {until_get_ms_p50:.2f} | {prepare_ms_p50:.2f} | "
-               "{until_first_write_ms_p50:.2f} | {stub_total_ms_p50:.2f} | {after_stub_ms_p50:.2f} |").format(**v))
+        print(f"| {c} | {fmt_opt(v['until_get_ms_p50'])} | {fmt_opt(v['prepare_ms_p50'])} | "
+              f"{fmt_opt(v['until_first_write_ms_p50'])} | {fmt_opt(v['stub_total_ms_p50'])} | "
+              f"{fmt_opt(v['after_stub_ms_p50'])} |")
     print("\n| 轮次 | 并发 | 秒 | 成功数 | P95 ms | 成功轮/s | 失败数 |")
     print("|---:|---:|---:|---:|---:|---:|---:|")
     for name, r in data.items():
@@ -97,6 +128,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", nargs="?", type=Path)
+    parser.add_argument(
+        "--enforce-gates",
+        action="store_true",
+        help="Exit non-zero if stability or regression gates (M7 Section 5.3) are breached.",
+    )
     args = parser.parse_args()
     first, a = collect(args.baseline)
     if args.candidate:
@@ -104,7 +140,10 @@ def main():
         require(a and b, "comparison needs two complete matrices")
         for key in ("cpus", "memory_mib", "stub_ms", "model_protocol"):
             require(first[key] == second[key], f"unmatched {key}")
-        require(first["files"]["bench.py"] == second["files"]["bench.py"], "runner changed")
+        if first["files"]["bench.py"] != second["files"]["bench.py"]:
+            if first.get("gateway", "python") == second.get("gateway", "python"):
+                raise ValueError("runner changed")
+            print("需核对环境变化 bench.py (gateway=", first.get("gateway", "python"), "vs", second.get("gateway", "python"), ")")
         for key in ("python", "image", "packages", "kernel"):
             if first[key] != second[key]:
                 print("需核对环境变化", key)
@@ -112,8 +151,17 @@ def main():
         print("|---:|---:|---:|---:|")
         for c, x in a.items():
             y = b[c]
-            print(f"| {c} | {1-y['total_ms_p95']/x['total_ms_p95']:.2%} | "
-                  f"{y['rps']/x['rps']-1:.2%} | {100*(x['ok']/x['count']-y['ok']/y['count']):+.3f} |")
+            p95_reduction = 1 - y["total_ms_p95"] / x["total_ms_p95"]
+            rps_gain = y["rps"] / x["rps"] - 1
+            base_fail = (x["count"] - x["ok"]) / x["count"]
+            cand_fail = (y["count"] - y["ok"]) / y["count"]
+            fail_delta_pp = 100 * (cand_fail - base_fail)
+            print(f"| {c} | {p95_reduction:.2%} | {rps_gain:.2%} | {fail_delta_pp:+.3f} |")
+            if args.enforce_gates and c in (1, 50):
+                require(p95_reduction >= -0.05, f"c={c}: P95 regressed beyond 5% ({p95_reduction:.2%})")
+                require(rps_gain >= -0.05, f"c={c}: throughput regressed beyond 5% ({rps_gain:.2%})")
+                require(cand_fail <= 0.01, f"c={c}: failure rate {cand_fail:.4f} > 1%")
+                require(fail_delta_pp <= 0.2, f"c={c}: failure rate regressed {fail_delta_pp:+.3f}pp > +0.2pp")
 
 
 if __name__ == "__main__":

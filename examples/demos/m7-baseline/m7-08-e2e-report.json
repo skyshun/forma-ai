@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-27T14:04:56.167Z",
+  "revision": "e5c92ceee7f94123f4b328ddf9b7b05fc1a8b5e1",
+  "config": {
+    "AI_MODEL_GATEWAY": "go",
+    "CORE_AI_GATEWAY_KEY_ISOLATED": true,
+    "CORE_DISABLE_LEGACY_MODEL_RESOLVE": "1",
+    "AI_STREAM_TEXT": "1",
+    "AI_ROUTE_FASTPATH": "0"
+  },
+  "results": {
+    "probeModel": {
+      "ok": true,
+      "httpAttempts": 1
+    },
+    "clarifyStream": {
+      "firstMeaningfulEvent": "text_delta",
+      "firstMeaningfulMs": 144.5,
+      "totalMs": 347.6,
+      "deltas": 2
+    },
+    "idempotentReplayExtraCalls": 0,
+    "queryWithRepair": {
+      "attempts": 2,
+      "rows": 2,
+      "textDeltas": 0
+    },
+    "changeWithApproval": {
+      "proposalId": "8bd552e7-1a03-41cd-8b18-bff2b782c924",
+      "approved": true,
+      "textDeltas": 0,
+      "exportGatewayOnlyBytes": 5128,
+      "exportRowCount": 2
+    },
+    "m5AdminRefuseCalls": 0,
+    "cancelAfterFirstChunk": {
+      "sawFirstDelta": true,
+      "upstreamAborted": true
+    },
+    "crudRecordsRead": 2,
+    "totalStubCalls": 8,
+    "allStubCallsAuthenticatedByGo": true,
+    "legacyResolveModelCalls": 0,
+    "secretLeaksInLogs": 0
+  }
+}

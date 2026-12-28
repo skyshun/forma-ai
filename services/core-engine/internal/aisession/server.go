@@ -58,7 +58,7 @@ func (s *Server) CloseSession(ctx context.Context, req *pb.CloseSessionRequest) 
 func (s *Server) run(ctx context.Context, op operation) (*pb.AiSession, error) {
 	p, ok := gateway.FromContext(ctx)
 	readOnly := !op.create && !op.close && op.turn == nil
-	if !ok || p.Service != "ai" || (p.Scope != "route" && !(readOnly && (p.CanGenerate() || p.CanQuery()))) {
+	if !ok || !p.IsAIService() || (p.Scope != "route" && !(readOnly && (p.CanGenerate() || p.CanQuery()))) {
 		return nil, denied
 	}
 	var uuid pgtype.UUID

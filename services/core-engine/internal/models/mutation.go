@@ -38,6 +38,9 @@ func (s *Server) SaveModel(ctx context.Context, r *pb.SaveModelRequest) (*pb.Sav
 			if current.BaseUrl != base && r.ApiKey == "" {
 				return invalid
 			}
+			if err := s.checkPolicyBeforeModelEdit(ctx, tx, w, id, base, r.Enabled, false); err != nil {
+				return err
+			}
 		}
 		var encrypted []byte
 		var keyMask *string
@@ -83,6 +86,9 @@ func (s *Server) DeleteModel(ctx context.Context, r *pb.DeleteModelRequest) (*pb
 		if current.IsDefault {
 			return active
 		}
+		if err := s.checkPolicyBeforeModelEdit(ctx, tx, w, r.Id, current.BaseUrl, false, true); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `DELETE FROM forma_sys.sys_models WHERE workspace_id=$1 AND id=$2`, w, r.Id); err != nil {
 			return err
 		}
@@ -114,6 +120,9 @@ func (s *Server) SetDefaultModel(ctx context.Context, r *pb.SetDefaultModelReque
 			}
 			if !s.isAllowed(base) {
 				return invalid
+			}
+			if err := s.checkPolicyBeforeDefaultChange(ctx, tx, w, r.Id, base); err != nil {
+				return err
 			}
 		}
 		return gateway.AuditModel(ctx, tx, r.Id, version, true)

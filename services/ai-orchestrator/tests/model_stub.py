@@ -36,8 +36,8 @@ class Stub(BaseHTTPRequestHandler):
                     },
                     ensure_ascii=False,
                 )
-            elif "单表结构设计助手" in system:
-                if "新建时仅返回一个 Data 对象" in system:
+            elif "单表结构" in system and "设计助手" in system:
+                if "新建表时仅返回一个 Data" in system or "新建时仅返回一个 Data" in system:
                     reply = json.dumps(
                         {
                             "schemaVersion": "1.0",
@@ -122,12 +122,50 @@ class Stub(BaseHTTPRequestHandler):
                         ensure_ascii=False,
                     )
             else:
-                intent = (
-                    "change"
-                    if any(w in user_content for w in ("创建", "新建", "导出", "按钮", "增加", "字段"))
-                    else "query"
+                try:
+                    payload = json.loads(user_content)
+                except json.JSONDecodeError:
+                    payload = {}
+                question = str(payload.get("question", user_content)) if isinstance(payload, dict) else user_content
+                can_propose = payload.get("canPropose", True) if isinstance(payload, dict) else True
+                resources = (
+                    (payload.get("system") or {}).get("resources") or []
+                    if isinstance(payload, dict)
+                    else []
                 )
-                reply = json.dumps({"intent": intent})
+                known = [
+                    str(r.get("resource", ""))
+                    for r in resources
+                    if isinstance(r, dict) and r.get("resource")
+                ]
+                target = ""
+                if "客户" in question and "customers" in known:
+                    target = "customers"
+                elif isinstance(payload, dict) and payload.get("lastResource") in known:
+                    target = str(payload["lastResource"])
+                elif known and any(w in question for w in ("统计", "查询", "导出", "按钮", "字段")):
+                    target = known[0]
+
+                is_change = any(w in question for w in ("创建", "新建", "导出", "按钮", "增加", "字段"))
+                if is_change and can_propose is False:
+                    reply = json.dumps(
+                        {
+                            "intent": "refuse",
+                            "resource": target,
+                            "reply": "当前账号无表结构变更权限，请求超出当前权限或支持范围。",
+                        },
+                        ensure_ascii=False,
+                    )
+                elif is_change:
+                    reply = json.dumps(
+                        {"intent": "change", "resource": target, "reply": ""},
+                        ensure_ascii=False,
+                    )
+                else:
+                    reply = json.dumps(
+                        {"intent": "query", "resource": target, "reply": ""},
+                        ensure_ascii=False,
+                    )
             response = {
                 "id": "chat-test",
                 "object": "chat.completion",

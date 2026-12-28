@@ -144,8 +144,11 @@ func run(ctx context.Context, args []string) error {
 		}
 		return gateway.Bootstrap(ctx, deps.DB, email, password, fields...)
 	}
+	if len(args) == 1 && args[0] == "model-gateway" {
+		return runModelGateway(ctx, hp)
+	}
 	if len(args) != 0 {
-		return errors.New("usage: core-engine [migrate|healthcheck|bootstrap-admin|disable-user|enable-user|preflight-m5|upgrade-super-admin]")
+		return errors.New("usage: core-engine [migrate|healthcheck|bootstrap-admin|disable-user|enable-user|preflight-m5|upgrade-super-admin|model-gateway]")
 	}
 	gp, err := port("CORE_GRPC_PORT", "50051")
 	if err != nil {
@@ -160,7 +163,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	auth := gateway.New(deps.DB, cfg)
+	auth := gateway.New(deps.DB, cfg).WithAuditDB(deps.AuditDB)
 	catalog, err := registry.New(deps.DB, deps.Redis)
 	if err != nil {
 		return err
@@ -192,18 +195,79 @@ func run(ctx context.Context, args []string) error {
 	defer stopCleanup()
 	go sessions.RunCleanup(cleanupCtx)
 	go threads.RunBackgroundCleanup(cleanupCtx)
-	modelSvc := models.New(deps.DB, os.Getenv)
+	modelPool := deps.ModelDB
+	if modelPool == nil {
+		modelPool = deps.DB
+	}
+	modelSvc := models.New(modelPool, os.Getenv)
 	modelTransport := modelgateway.NewTransportManager()
-	modelGov := modelgateway.NewGovernor(modelgateway.LoadGovernorConfig(os.Getenv))
+	modelGovCfg := modelgateway.LoadGovernorConfig(os.Getenv)
+	var quotaStore modelgateway.DistributedQuotaStore
+	if modelGovCfg.QuotaMode == modelgateway.QuotaModeRedis && deps.Redis != nil {
+		quotaStore = modelgateway.NewRedisQuotaCoordinator(deps.Redis, modelGovCfg.QuotaKeyPrefix)
+	}
+	modelGov := modelgateway.NewGovernorWithStore(modelGovCfg, quotaStore)
 	modelRuntime := modelgateway.NewRuntimeWithGovernor(modelSvc, modelTransport, modelGov)
 	defer func() {
 		drainCtx, drainCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer drainCancel()
 		_ = modelRuntime.Shutdown(drainCtx)
 	}()
-	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, modelSvc, modelgateway.New(deps.DB, modelRuntime), adminsvc.New(deps.DB), threads); err != nil {
+	if err = platform.Serve(ctx, httpLn, rpcLn, deps.Checks(), auth, catalog, proposals, records, queries, exports, sessions, modelSvc, modelgateway.New(modelPool, modelRuntime), adminsvc.New(deps.DB), threads); err != nil {
 		return err
 	}
 	slog.Info("core stopped cleanly")
+	return nil
+}
+
+func runModelGateway(ctx context.Context, hp string) error {
+	gp, err := port("CORE_GRPC_PORT", "50051")
+	if err != nil {
+		return err
+	}
+	deps, err := platform.OpenModelGateway(ctx, os.Getenv)
+	if err != nil {
+		return err
+	}
+	defer deps.Close()
+	cfg, err := gateway.LoadConfig(os.Getenv)
+	if err != nil {
+		return err
+	}
+	auth := gateway.New(deps.DB, cfg).WithAuditDB(deps.AuditDB)
+	httpLn, err := net.Listen("tcp", ":"+hp)
+	if err != nil {
+		return err
+	}
+	defer httpLn.Close()
+	host := os.Getenv("CORE_GRPC_HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	rpcLn, err := net.Listen("tcp", net.JoinHostPort(host, gp))
+	if err != nil {
+		return err
+	}
+	defer rpcLn.Close()
+	modelSvc := models.New(deps.DB, os.Getenv)
+	modelTransport := modelgateway.NewTransportManager()
+	modelGovCfg := modelgateway.LoadGovernorConfig(os.Getenv)
+	var quotaStore modelgateway.DistributedQuotaStore
+	requireRedis := false
+	if modelGovCfg.QuotaMode == modelgateway.QuotaModeRedis && deps.Redis != nil {
+		quotaStore = modelgateway.NewRedisQuotaCoordinator(deps.Redis, modelGovCfg.QuotaKeyPrefix)
+		requireRedis = modelGovCfg.RedisFailMode == modelgateway.RedisFailModeFailClosed
+	}
+	modelGov := modelgateway.NewGovernorWithStore(modelGovCfg, quotaStore)
+	modelRuntime := modelgateway.NewRuntimeWithGovernor(modelSvc, modelTransport, modelGov)
+	defer func() {
+		drainCtx, drainCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer drainCancel()
+		_ = modelRuntime.Shutdown(drainCtx)
+	}()
+	if err = platform.ServeModelGateway(ctx, httpLn, rpcLn, deps.ModelGatewayChecks(requireRedis), auth, modelgateway.New(deps.DB, modelRuntime)); err != nil {
+		return err
+	}
+	slog.Info("standalone model-gateway stopped cleanly")
 	return nil
 }

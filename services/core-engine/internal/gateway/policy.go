@@ -97,7 +97,8 @@ func (p Principal) MayAccessModel(req any) bool {
 		slices.Contains(p.Roles, "super_admin") ||
 		slices.Contains(p.Permissions, "sys:model:manage")
 	switch r := req.(type) {
-	case *pb.ListModelsRequest, *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest:
+	case *pb.ListModelsRequest, *pb.SaveModelRequest, *pb.DeleteModelRequest, *pb.SetDefaultModelRequest,
+		*pb.GetModelRoutingPolicyRequest, *pb.SaveModelRoutingPolicyRequest:
 		return p.Service == bff && p.Scope == "human" && canManageModel
 	case *pb.ResolveModelRequest:
 		// Go-path ai_gateway callers NEVER receive plaintext credentials.
@@ -314,7 +315,7 @@ func (p Principal) Allows(code string) bool {
 	if !validGrant(code) {
 		return false
 	}
-	if p.Service == ai {
+	if p.IsAIService() {
 		if code == "sys:schema:propose" {
 			return p.CanGenerate() || (p.Scope == "propose" && slices.Contains(p.Permissions, code))
 		}

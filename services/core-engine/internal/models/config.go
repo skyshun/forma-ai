@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -25,6 +26,8 @@ type Server struct {
 	allowed              map[string]bool
 	allowAny             bool
 	disableLegacyResolve bool
+	swrrMu               sync.Mutex
+	swrrWeights          map[string]int32
 }
 
 func isTruthy(raw string) bool {

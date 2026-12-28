@@ -200,3 +200,89 @@ def test_drafts_accepts_valid_builtin_export_patch():
     ]
     proposal = build_proposal(json.dumps(ops), "orders", snapshot)
     assert proposal["operations"] == ops
+
+
+def test_export_xlsx_uses_gateway_identity_in_go_mode_without_legacy_key(monkeypatch, tmp_path):
+    """R01: Export must authenticate as ai_gateway when AI_MODEL_GATEWAY=go and only CORE_AI_GATEWAY_KEY is set."""
+    from fastapi.testclient import TestClient
+
+    from app import exports as exports_mod
+    from app.main import app
+
+    gw_key = "ab" * 32
+    monkeypatch.setenv("AI_MODEL_GATEWAY", "go")
+    monkeypatch.delenv("CORE_AI_KEY", raising=False)
+    monkeypatch.setenv("CORE_AI_GATEWAY_KEY", gw_key)
+    monkeypatch.setenv("AI_EXPORT_TMP_DIR", str(tmp_path))
+
+    captured = {}
+
+    class _FakeStub:
+        def __init__(self, _ch):
+            pass
+
+        def StreamExport(self, req, metadata=None, timeout=None):
+            captured["metadata"] = dict(metadata or ())
+            captured["resource"] = req.resource
+            return iter([_header(total_rows=1), _rows_chunk([{"full_name": "张三", "status": "active"}])])
+
+    monkeypatch.setattr(exports_mod.rpc, "ExportServiceStub", _FakeStub)
+    monkeypatch.setattr(exports_mod, "_grpc_pool_enabled", lambda: False)
+
+    client = TestClient(app)
+    res = client.post(
+        "/internal/ai/exports/xlsx",
+        headers={"authorization": "Bearer tok.valid.export", "x-request-id": "r01-req-0001"},
+        json={"resource": "customers", "action_id": "export_excel", "expected_revision": 2},
+    )
+    assert res.status_code == 200
+    assert captured["metadata"]["x-forma-service"] == "ai_gateway"
+    assert captured["metadata"]["x-forma-service-key"] == gw_key
+    assert res.headers["x-export-row-count"] == "1"
+    wb = openpyxl.load_workbook(io.BytesIO(res.content), data_only=False)
+    assert wb.active.cell(2, 1).value == "张三"
+
+
+def test_export_xlsx_python_mode_rejects_gateway_only_key_and_uses_legacy_key(monkeypatch, tmp_path):
+    """R01 compat: Python mode must require CORE_AI_KEY (fail closed without it) and send x-forma-service=ai."""
+    from fastapi.testclient import TestClient
+
+    from app import exports as exports_mod
+    from app.main import app
+
+    monkeypatch.setenv("AI_MODEL_GATEWAY", "python")
+    monkeypatch.delenv("CORE_AI_KEY", raising=False)
+    monkeypatch.setenv("CORE_AI_GATEWAY_KEY", "cd" * 32)
+    monkeypatch.setenv("AI_EXPORT_TMP_DIR", str(tmp_path))
+
+    client = TestClient(app)
+    res_missing = client.post(
+        "/internal/ai/exports/xlsx",
+        headers={"authorization": "Bearer tok.valid.export", "x-request-id": "r01-req-0002"},
+        json={"resource": "customers", "action_id": "export_excel", "expected_revision": 2},
+    )
+    assert res_missing.status_code == 503
+
+    legacy_key = "ef" * 32
+    monkeypatch.setenv("CORE_AI_KEY", legacy_key)
+    captured = {}
+
+    class _FakeStub:
+        def __init__(self, _ch):
+            pass
+
+        def StreamExport(self, req, metadata=None, timeout=None):
+            captured["metadata"] = dict(metadata or ())
+            return iter([_header(total_rows=0)])
+
+    monkeypatch.setattr(exports_mod.rpc, "ExportServiceStub", _FakeStub)
+    monkeypatch.setattr(exports_mod, "_grpc_pool_enabled", lambda: False)
+
+    res_ok = client.post(
+        "/internal/ai/exports/xlsx",
+        headers={"authorization": "Bearer tok.valid.export", "x-request-id": "r01-req-0003"},
+        json={"resource": "customers", "action_id": "export_excel", "expected_revision": 2},
+    )
+    assert res_ok.status_code == 200
+    assert captured["metadata"]["x-forma-service"] == "ai"
+    assert captured["metadata"]["x-forma-service-key"] == legacy_key

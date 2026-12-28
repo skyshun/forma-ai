@@ -1,7 +1,13 @@
 import type { Hono } from 'hono';
 import { z } from 'zod';
-import { AuthServiceService as auth, ModelServiceService as models } from './gen/forma/v1/core.js';
+import {
+  AuthServiceService as auth,
+  ModelRoutingMode,
+  ModelServiceService as models,
+  type ModelRoutingPolicy,
+} from './gen/forma/v1/core.js';
 import { ApiError, body, call, type Env, parse } from './http.js';
+import { type AiUpstreamRouter, createAiUpstreamRouter } from './canary.js';
 import { emitBffTrace, roundMs } from './telemetry.js';
 
 const id = z.string().uuid();
@@ -19,11 +25,129 @@ const create = z.object({
 const edit = create.extend({ version, apiKey: apiKey.or(z.literal('')).default('') });
 const select = z.object({ id: id.or(z.literal('')) }).strict();
 const remove = z.object({ version }).strict();
+const optionalId = id.or(z.literal('')).default('');
+const routingModeSchema = z.enum(['default_only', 'task_role', 'weighted_pool']);
+const routingPolicyInput = z.object({
+  mode: routingModeSchema,
+  routeModelId: optionalId,
+  queryModelId: optionalId,
+  generateModelId: optionalId,
+  repairModelId: optionalId,
+  pool: z.array(z.object({
+    modelConfigId: id,
+    weight: z.number().int().min(1).max(100),
+  }).strict()).max(8).default([]),
+  allowCrossProvider: z.boolean().default(false),
+  version: z.number().int().min(0).max(2_147_483_647),
+}).strict();
 const empty = z.object({}).strict();
 const connected = z.object({ ok: z.literal(true) });
+const aiHealthGatewaySchema = z.object({
+  model_gateway: z.enum(['python', 'go']).optional(),
+});
 
-export function registerModels(app: Hono<Env>, aiUrl: string) {
+export type GatewayRuntimeStatus = {
+  primaryGateway: 'python' | 'go' | 'unknown';
+  canaryEnabled: boolean;
+  canaryPercent: number;
+  canaryAllowlistCount: number;
+  effectiveScope: 'go_full' | 'go_canary' | 'python_only' | 'unknown';
+};
+
+async function probePrimaryGatewayRuntime(aiRouter: AiUpstreamRouter): Promise<GatewayRuntimeStatus> {
+  const canaryEnabled = aiRouter.hasCanary;
+  const canaryPercent = aiRouter.canaryPercent;
+  const canaryAllowlistCount = aiRouter.canaryAllowlistCount;
+  let primaryGateway: 'python' | 'go' | 'unknown' = 'unknown';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    try {
+      const resp = await fetch(new URL('/healthz', aiRouter.primaryUrl), {
+        method: 'GET',
+        redirect: 'error',
+        signal: controller.signal,
+      });
+      if (resp.ok) {
+        const parsed = aiHealthGatewaySchema.safeParse(await resp.json());
+        if (parsed.success && parsed.data.model_gateway) {
+          primaryGateway = parsed.data.model_gateway;
+        }
+      } else {
+        await resp.body?.cancel();
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    primaryGateway = 'unknown';
+  }
+  const effectiveScope: GatewayRuntimeStatus['effectiveScope'] =
+    primaryGateway === 'go'
+      ? 'go_full'
+      : primaryGateway === 'python'
+        ? (canaryEnabled ? 'go_canary' : 'python_only')
+        : (canaryEnabled ? 'go_canary' : 'unknown');
+  return { primaryGateway, canaryEnabled, canaryPercent, canaryAllowlistCount, effectiveScope };
+}
+
+function modeFromProto(mode: ModelRoutingMode): z.infer<typeof routingModeSchema> {
+  if (mode === ModelRoutingMode.MODEL_ROUTING_MODE_TASK_ROLE) return 'task_role';
+  if (mode === ModelRoutingMode.MODEL_ROUTING_MODE_WEIGHTED_POOL) return 'weighted_pool';
+  return 'default_only';
+}
+
+function modeToProto(mode: z.infer<typeof routingModeSchema>): ModelRoutingMode {
+  if (mode === 'task_role') return ModelRoutingMode.MODEL_ROUTING_MODE_TASK_ROLE;
+  if (mode === 'weighted_pool') return ModelRoutingMode.MODEL_ROUTING_MODE_WEIGHTED_POOL;
+  return ModelRoutingMode.MODEL_ROUTING_MODE_DEFAULT_ONLY;
+}
+
+function serializePolicy(policy?: ModelRoutingPolicy) {
+  return {
+    mode: modeFromProto(policy?.mode ?? ModelRoutingMode.MODEL_ROUTING_MODE_DEFAULT_ONLY),
+    routeModelId: policy?.routeModelId ?? '',
+    queryModelId: policy?.queryModelId ?? '',
+    generateModelId: policy?.generateModelId ?? '',
+    repairModelId: policy?.repairModelId ?? '',
+    pool: (policy?.pool ?? []).map(item => ({
+      modelConfigId: item.modelConfigId,
+      weight: item.weight,
+    })),
+    allowCrossProvider: Boolean(policy?.allowCrossProvider),
+    version: policy?.version ?? 0,
+  };
+}
+
+export function registerModels(app: Hono<Env>, aiUpstream: string | AiUpstreamRouter) {
+  const aiRouter = typeof aiUpstream === 'string' ? createAiUpstreamRouter(aiUpstream) : aiUpstream;
   app.get('/api/models', async (c) => c.json(await call(c, models.listModels, {})));
+
+  app.get('/api/models/routing-policy', async (c) => {
+    const [res, runtime] = await Promise.all([
+      call(c, models.getModelRoutingPolicy, {}),
+      probePrimaryGatewayRuntime(aiRouter),
+    ]);
+    return c.json({ policy: serializePolicy(res.policy), runtime });
+  });
+
+  app.put('/api/models/routing-policy', async (c) => {
+    const input = parse(routingPolicyInput, await body(c));
+    const res = await call(c, models.saveModelRoutingPolicy, {
+      policy: {
+        mode: modeToProto(input.mode),
+        routeModelId: input.routeModelId,
+        queryModelId: input.queryModelId,
+        generateModelId: input.generateModelId,
+        repairModelId: input.repairModelId,
+        pool: input.pool,
+        allowCrossProvider: input.allowCrossProvider,
+        version: input.version,
+      },
+    });
+    const runtime = await probePrimaryGatewayRuntime(aiRouter);
+    return c.json({ policy: serializePolicy(res.policy), runtime });
+  });
 
   app.post('/api/models', async (c) => {
     const input = parse(create, await body(c));
@@ -58,7 +182,18 @@ export function registerModels(app: Hono<Env>, aiUrl: string) {
     let httpStatus: number | null = null;
     let outcome: 'ok' | 'error' | 'cancelled' = 'error';
     let errorCode = 'AI_UNAVAILABLE';
+    let aiLane: 'primary' | 'canary' = 'primary';
     try {
+      let targetAiUrl = aiRouter.primaryUrl;
+      if (aiRouter.hasCanary) {
+        const verified = await call(c, auth.verifyToken, { accessToken: c.get('token') });
+        if (!verified.valid || !verified.userId) {
+          throw new ApiError(401, 'UNAUTHENTICATED', '请先登录');
+        }
+        const resolvedTarget = aiRouter.resolve(verified.userId);
+        targetAiUrl = resolvedTarget.url;
+        aiLane = resolvedTarget.lane;
+      }
       const delStart = performance.now();
       const { accessToken } = await call(c, auth.issueDelegation, {
         scope: 'model_test', resource: '', actionId: '', expectedRevision: 0, filterHash: '',
@@ -67,7 +202,7 @@ export function registerModels(app: Hono<Env>, aiUrl: string) {
       // Only the dedicated delegation may cross the BFF-to-AI boundary.
       const aiStart = performance.now();
       try {
-        const response = await fetch(new URL('/internal/ai/models/' + modelId + '/test', aiUrl), {
+        const response = await fetch(new URL('/internal/ai/models/' + modelId + '/test', targetAiUrl), {
           method: 'POST', redirect: 'error', signal: c.get('signal'),
           headers: { authorization: 'Bearer ' + accessToken, 'x-request-id': requestId },
         });
@@ -106,6 +241,7 @@ export function registerModels(app: Hono<Env>, aiUrl: string) {
       emitBffTrace('bff_model_test', {
         request_id: requestId,
         config_id: modelId,
+        ai_lane: aiLane,
         delegation_ms: delegationMs,
         ai_call_ms: aiCallMs,
         total_ms: roundMs(performance.now() - started),

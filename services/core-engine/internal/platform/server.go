@@ -52,19 +52,39 @@ func newServer(lifetime context.Context, auth *gateway.Server, registry pb.Regis
 	s := &server{health: health.NewServer(), rpc: grpc.NewServer(grpc.StreamInterceptor(watch), grpc.UnaryInterceptor(auth.Unary))}
 	s.publish(nil)
 	healthpb.RegisterHealthServer(s.rpc, s.health)
-	pb.RegisterAuthServiceServer(s.rpc, auth)
-	pb.RegisterRegistryServiceServer(s.rpc, registry)
-	pb.RegisterProposalServiceServer(s.rpc, proposals)
-	pb.RegisterCrudServiceServer(s.rpc, records)
-	pb.RegisterQueryServiceServer(s.rpc, queries)
-	pb.RegisterExportServiceServer(s.rpc, exports)
-	pb.RegisterAiSessionServiceServer(s.rpc, sessions)
-	pb.RegisterModelServiceServer(s.rpc, models)
+	if auth != nil && registry != nil {
+		pb.RegisterAuthServiceServer(s.rpc, auth)
+	}
+	if registry != nil {
+		pb.RegisterRegistryServiceServer(s.rpc, registry)
+	}
+	if proposals != nil {
+		pb.RegisterProposalServiceServer(s.rpc, proposals)
+	}
+	if records != nil {
+		pb.RegisterCrudServiceServer(s.rpc, records)
+	}
+	if queries != nil {
+		pb.RegisterQueryServiceServer(s.rpc, queries)
+	}
+	if exports != nil {
+		pb.RegisterExportServiceServer(s.rpc, exports)
+	}
+	if sessions != nil {
+		pb.RegisterAiSessionServiceServer(s.rpc, sessions)
+	}
+	if models != nil {
+		pb.RegisterModelServiceServer(s.rpc, models)
+	}
 	if modelGateway != nil {
 		pb.RegisterModelGatewayServiceServer(s.rpc, modelGateway)
 	}
-	pb.RegisterAdminServiceServer(s.rpc, admin)
-	pb.RegisterCopilotThreadServiceServer(s.rpc, threads)
+	if admin != nil {
+		pb.RegisterAdminServiceServer(s.rpc, admin)
+	}
+	if threads != nil {
+		pb.RegisterCopilotThreadServiceServer(s.rpc, threads)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -124,6 +144,12 @@ func probe(ctx context.Context, checks Checks) map[string]bool {
 		}
 	}
 	return results
+}
+
+// ServeModelGateway runs a least-privilege standalone gRPC server exposing ONLY
+// ModelGatewayService and health endpoints (zero CRUD/Proposal/Admin/ModelService RPCs).
+func ServeModelGateway(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, modelGateway pb.ModelGatewayServiceServer) error {
+	return Serve(ctx, httpLn, rpcLn, checks, auth, nil, nil, nil, nil, nil, nil, nil, modelGateway, nil, nil)
 }
 
 func Serve(ctx context.Context, httpLn, rpcLn net.Listener, checks Checks, auth *gateway.Server, registry pb.RegistryServiceServer, proposals pb.ProposalServiceServer, records pb.CrudServiceServer, queries pb.QueryServiceServer, exports pb.ExportServiceServer, sessions pb.AiSessionServiceServer, models pb.ModelServiceServer, modelGateway pb.ModelGatewayServiceServer, admin pb.AdminServiceServer, threads pb.CopilotThreadServiceServer) error {

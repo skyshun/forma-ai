@@ -30,3 +30,12 @@ Copilot 面板通过同源 **Web（Nginx）→ BFF（Hono SSE）→ Python 编�
 - 发起变更“给客户列表增加导出 Excel 按钮。”，验证可信审批卡展示且未自动批准，人工点击“批准并应用 → 确认批准”升至 v2，切回“客户管理”可见“导出 Excel”按钮；
 - 验证经 Nginx + BFF 用相同 `Idempotency-Key` 重连回放不触发额外模型调用，且 `GET /turns/:key` 可查回完整结果；
 - 切换只读账号验证可查询、变更被拒且零待审批提案。
+
+## M7 受控路由优化、纯文本流式与限流反馈
+
+- **两个独立优化开关（默认均为 `0`）**：
+  - `AI_ROUTE_FASTPATH=1`（Python）：仅在 M5 超级管理员保护校验通过后，对明确的单一资源只读查询或结构变更本地跳过一次路由模型调用（省 50% 外部调用）；含糊指代、多表、读写混合或模型故障仍走原路由或明确报错，绝不切回 `rules`。
+  - `AI_STREAM_TEXT=1`（Python + BFF）：路由阶段改走 `/internal/ai/sessions/:id/route/stream`，仅在确认纯文本澄清（`clarify`）后渐进推送 `text_delta` 事件（Web 按 `seq` 去重拼接，且不落盘瞬态碎片）；`query` / `change` / `refuse` 结构化 JSON 发出 **0 条 `text_delta`**，继续服务端整段校验。首条 `status` 进度事件不计入 `first_meaningful_sse_ms`。
+- **首段前后停止生成与限流识别**：
+  - 无论首块 `text_delta` 到达前还是到达后点击“停止生成”，[CopilotPanel](../../apps/web/src/copilot/CopilotPanel.tsx) 均立即中止客户端流并调用 `/cancel`，BFF 级联中止 Python 与 Go `StreamComplete` 上游连接，落入唯一 `cancelled` 终态，同 `Idempotency-Key` 重连 0 重复提交。
+  - BFF 向 Python 透传 `x-turn-deadline-ms` 与 `x-turn-key`（由 Go 网关取多维最小截止时间）；上游限流或单用户队列饱和时返回 HTTP `429` 并映射为可识别的 `RATE_LIMITED`（`retryable: true`）错误事件。

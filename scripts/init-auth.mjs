@@ -13,7 +13,7 @@ if (existing && !previewSetting.test(body)) {
   body = body.trimEnd() + '\n' + preview.join('\n') + '\n';
   changed = true;
 }
-for (const name of ['JWT_ED25519_SEED', 'CORE_BFF_KEY', 'CORE_AI_KEY', 'CORE_MODEL_KEY']) {
+for (const name of ['JWT_ED25519_SEED', 'CORE_BFF_KEY', 'CORE_AI_KEY', 'CORE_AI_GATEWAY_KEY', 'CORE_MODEL_KEY']) {
   const pattern = new RegExp('^' + name + '=([^\\r\\n]*)', 'm');
   const match = body.match(pattern);
   if (match?.[1]) continue;

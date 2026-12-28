@@ -1,0 +1,173 @@
+{
+  "generatedAt": "2026-12-26T08:05:16.816Z",
+  "note": "Real disposable Postgres/Preview-Postgres/Redis + native Go Core + standalone `core-engine model-gateway` + Python AI_MODEL_GATEWAY=go + Node BFF + deterministic stub. Live paid eval:* models were NOT invoked.",
+  "experiment1Contention": {
+    "idleCrudBaseline": {
+      "ok": 80,
+      "errors": 0,
+      "samples": 80,
+      "p50Ms": 13.36,
+      "p95Ms": 17.64,
+      "p99Ms": 36.08
+    },
+    "runs": [
+      {
+        "topology": "embedded_core",
+        "aiConcurrency": 24,
+        "durationSec": 1.07,
+        "crud": {
+          "ok": 80,
+          "errors": 0,
+          "samples": 80,
+          "p50Ms": 17.6,
+          "p95Ms": 36.42,
+          "p99Ms": 40.95
+        },
+        "ai": {
+          "succeeded": 76,
+          "rateLimited": 0,
+          "otherErrors": 0,
+          "throughputRps": 71.12,
+          "samples": 76,
+          "p50Ms": 306.64,
+          "p95Ms": 395.46,
+          "p99Ms": 399.5
+        }
+      },
+      {
+        "topology": "standalone_gateway",
+        "aiConcurrency": 24,
+        "durationSec": 1.06,
+        "crud": {
+          "ok": 80,
+          "errors": 0,
+          "samples": 80,
+          "p50Ms": 18.71,
+          "p95Ms": 33.2,
+          "p99Ms": 37.5
+        },
+        "ai": {
+          "succeeded": 77,
+          "rateLimited": 0,
+          "otherErrors": 0,
+          "throughputRps": 72.67,
+          "samples": 77,
+          "p50Ms": 298.78,
+          "p95Ms": 369.96,
+          "p99Ms": 383.24
+        }
+      },
+      {
+        "topology": "embedded_core",
+        "aiConcurrency": 60,
+        "durationSec": 1.53,
+        "crud": {
+          "ok": 80,
+          "errors": 0,
+          "samples": 80,
+          "p50Ms": 35.63,
+          "p95Ms": 61.11,
+          "p99Ms": 69.27
+        },
+        "ai": {
+          "succeeded": 179,
+          "rateLimited": 0,
+          "otherErrors": 0,
+          "throughputRps": 117.01,
+          "samples": 179,
+          "p50Ms": 443.41,
+          "p95Ms": 673.64,
+          "p99Ms": 731.42
+        }
+      },
+      {
+        "topology": "standalone_gateway",
+        "aiConcurrency": 60,
+        "durationSec": 1.47,
+        "crud": {
+          "ok": 80,
+          "errors": 0,
+          "samples": 80,
+          "p50Ms": 34.41,
+          "p95Ms": 56.84,
+          "p99Ms": 60.45
+        },
+        "ai": {
+          "succeeded": 170,
+          "rateLimited": 0,
+          "otherErrors": 0,
+          "throughputRps": 115.67,
+          "samples": 170,
+          "p50Ms": 449.63,
+          "p95Ms": 685.88,
+          "p99Ms": 706.05
+        }
+      }
+    ],
+    "memorySnapshotMiB": {
+      "coreProcess": 41.6,
+      "standaloneGatewayProcess": 32.6
+    }
+  },
+  "experiment2MultiReplicaQuota": {
+    "localMode": {
+      "quotaMode": "local",
+      "replicas": 2,
+      "configuredRpmLimit": 16,
+      "totalAttempts": 28,
+      "admitted": 28,
+      "rateLimited": 0,
+      "otherErrors": 0,
+      "overshoot": 12
+    },
+    "redisMode": {
+      "quotaMode": "redis",
+      "replicas": 2,
+      "configuredRpmLimit": 16,
+      "totalAttempts": 28,
+      "admitted": 16,
+      "rateLimited": 12,
+      "otherErrors": 0,
+      "overshoot": 0
+    }
+  },
+  "experiment3FaultIsolationAndRecovery": {
+    "drillA_gatewayCrashIsolation": {
+      "crudDuringCrash": {
+        "ok": 40,
+        "errors": 0,
+        "samples": 40,
+        "p50Ms": 12.03,
+        "p95Ms": 17.21,
+        "p99Ms": 18.26
+      },
+      "aiFailedCleanlyWhileDown": true,
+      "gatewayRecoveryMs": 468.7
+    },
+    "drillB_redisOutageAndAutoRecovery": {
+      "aiAliveDuringRedisOutage": true,
+      "crudDuringRedisOutage": {
+        "ok": 20,
+        "errors": 0,
+        "samples": 20,
+        "p50Ms": 13.88,
+        "p95Ms": 17.96,
+        "p99Ms": 18.63
+      },
+      "redisFallbackLogsObserved": 1,
+      "redisRestartMs": 514.6,
+      "postRecoveryAdmitted": 3,
+      "postRecoveryRateLimited": 2,
+      "gatewayRestartsRequired": 0
+    },
+    "drillC_gracefulDrain": {
+      "inflightCompletedCleanly": false,
+      "note": "Windows SIGTERM terminates process immediately via TerminateProcess; POSIX SIGTERM graceful drain is also unit-tested in governor_test.go."
+    }
+  },
+  "securityAudit": {
+    "secretLeakCount": 0,
+    "legacyResolveModelCalls": 0,
+    "totalStubCalls": 553
+  }
+}

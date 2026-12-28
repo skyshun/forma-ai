@@ -27,7 +27,8 @@
 | 后端 Worker 与前端自定义视图沙箱插件统一开发手册 | [插件开发指南](./guides/plugin-development.md) |
 | M5 后台用户与权限管理进度表及冻结契约 | [M5 开发进度表](./m5-user-permissions.md) · [M5-01 盘点与冻结契约](./architecture/m5-permissions-spec.md) |
 | M6 AI 助手历史会话、上下文隔离、权限复核与验收 | [M6 开发进度表](./m6-copilot-sessions.md) |
-| M7 Go 大模型网关、Python 对照压测、灰度与回退 | [M7 开发进度表](./m7-model-gateway.md) · [Python A 组基线与复测](../examples/demos/m7-baseline/) |
+| M7 Go 大模型网关、Python 对照压测、灰度与回退 | [M7 开发进度表](./m7-model-gateway.md) · [A/B/C 对照报告](../examples/demos/m7-baseline/m7-09-abc-decision-report.md) · [G12 发布决策书](../examples/demos/m7-baseline/m7-10-g12-release-decision.md) |
+| M7 业务复测发现、发布阻断与改进建议 | [整改清单与复验标准](./m7-remediation.md) |
 | 客户管理三层快照与验收路径 | [静态样例](../examples/schemas/customer/) · [Go 集成验收与接口示例](../examples/demos/customer-core/) · [动态演示剧本](../examples/demos/customer-crm-walkthrough.md) · [M3-6 完整 MVP 验收报告与操作手册](../examples/demos/mvp-acceptance/) |
 | 订单管理与只读权限验收 | [订单三层样例和渲染说明](../examples/schemas/order/) · [双资源浏览器验收](../examples/demos/dual-resource/) |
 

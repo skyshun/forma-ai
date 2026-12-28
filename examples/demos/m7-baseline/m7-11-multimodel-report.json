@@ -1,0 +1,252 @@
+{
+  "generatedAt": "2026-12-27T13:40:25.857Z",
+  "dataset": "examples/demos/ai-routing/cases.json (30 labeled cases, executed end-to-end via BFF -> Python -> Go Model Gateway)",
+  "note": "Isolated deterministic tiered stubs (10x wall-clock compressed vs live reasoning models; illustrative published tier pricing table). Live paid eval:* models were NOT invoked.",
+  "pricingReferenceUsdPer1M": {
+    "flagship-pro": {
+      "inputUsd": 2.5,
+      "outputUsd": 10
+    },
+    "flagship-pro-b": {
+      "inputUsd": 2.5,
+      "outputUsd": 10
+    },
+    "mini-router": {
+      "inputUsd": 0.15,
+      "outputUsd": 0.6
+    }
+  },
+  "stubProfileMs": {
+    "flagship": {
+      "routeMs": 220,
+      "queryMs": 400,
+      "generateMs": 450,
+      "routeInTok": 350,
+      "routeOutTok": 178,
+      "workInTok": 920,
+      "workOutTok": 320
+    },
+    "light": {
+      "routeMs": 45,
+      "queryMs": 95,
+      "generateMs": 110,
+      "routeInTok": 350,
+      "routeOutTok": 16,
+      "workInTok": 920,
+      "workOutTok": 280
+    }
+  },
+  "governance": {
+    "defaultMode": "default_only",
+    "readerBlocked": {
+      "getStatus": 403,
+      "putStatus": 403
+    },
+    "silentCrossProviderRejected": {
+      "taskRoleStatus": 409,
+      "weightedPoolStatus": 409,
+      "providerBCalls": 0
+    },
+    "inUseModelProtected": {
+      "deleteStatus": 409,
+      "disableStatus": 409
+    },
+    "policyAuditEntries": 7,
+    "secretLeakCount": 0,
+    "legacyResolveModelCalls": 0,
+    "taskOverrideRouteTraces": 34,
+    "weightedPoolSteeredTraces": 26
+  },
+  "matrix": [
+    {
+      "strategy": "S0a_flagship_default_fp0",
+      "totalCases": 30,
+      "completionRate": "30/30",
+      "routingAccuracy": "30/30",
+      "semanticAccuracy": "30/30",
+      "routingCorrect": 30,
+      "semanticCorrect": 30,
+      "mismatches": [],
+      "semanticMismatches": [],
+      "allExecutedOk": 30,
+      "e2eKeyTasksOk": "4/4",
+      "totalModelCalls": 36,
+      "routeModelCalls": 23,
+      "workModelCalls": 13,
+      "repairExtraCalls": 0,
+      "callsByModel": {
+        "flagship-pro": 36
+      },
+      "totalInputTokens": 20010,
+      "totalOutputTokens": 8254,
+      "totalCostUsd": 0.132565,
+      "costPer1kTurnsUsd": 4.419,
+      "allTurnsP50Ms": 380.2,
+      "allTurnsP95Ms": 891.8,
+      "modelTurnsP50Ms": 773.3,
+      "modelTurnsP95Ms": 891.8,
+      "totalWallMs": 14610.8,
+      "totalCallsObservedIncludingPrep": 40
+    },
+    {
+      "strategy": "S0b_flagship_default_fp1",
+      "totalCases": 30,
+      "completionRate": "30/30",
+      "routingAccuracy": "30/30",
+      "semanticAccuracy": "30/30",
+      "routingCorrect": 30,
+      "semanticCorrect": 30,
+      "mismatches": [],
+      "semanticMismatches": [],
+      "allExecutedOk": 30,
+      "e2eKeyTasksOk": "4/4",
+      "totalModelCalls": 22,
+      "routeModelCalls": 9,
+      "workModelCalls": 13,
+      "repairExtraCalls": 0,
+      "callsByModel": {
+        "flagship-pro": 22
+      },
+      "totalInputTokens": 15110,
+      "totalOutputTokens": 5762,
+      "totalCostUsd": 0.095395,
+      "costPer1kTurnsUsd": 3.18,
+      "allTurnsP50Ms": 294.8,
+      "allTurnsP95Ms": 798.7,
+      "modelTurnsP50Ms": 494.2,
+      "modelTurnsP95Ms": 798.7,
+      "totalWallMs": 11911.8,
+      "totalCallsObservedIncludingPrep": 24
+    },
+    {
+      "strategy": "S1a_light_route_flagship_gen_fp0",
+      "totalCases": 30,
+      "completionRate": "30/30",
+      "routingAccuracy": "30/30",
+      "semanticAccuracy": "30/30",
+      "routingCorrect": 30,
+      "semanticCorrect": 30,
+      "mismatches": [],
+      "semanticMismatches": [],
+      "allExecutedOk": 30,
+      "e2eKeyTasksOk": "4/4",
+      "totalModelCalls": 36,
+      "routeModelCalls": 23,
+      "workModelCalls": 13,
+      "repairExtraCalls": 0,
+      "callsByModel": {
+        "mini-router": 23,
+        "flagship-pro": 13
+      },
+      "totalInputTokens": 20010,
+      "totalOutputTokens": 4528,
+      "totalCostUsd": 0.072928,
+      "costPer1kTurnsUsd": 2.431,
+      "allTurnsP50Ms": 114.6,
+      "allTurnsP95Ms": 671.7,
+      "modelTurnsP50Ms": 564.7,
+      "modelTurnsP95Ms": 671.7,
+      "totalWallMs": 9225.9,
+      "totalCallsObservedIncludingPrep": 40
+    },
+    {
+      "strategy": "S1b_light_route_flagship_gen_fp1",
+      "totalCases": 30,
+      "completionRate": "30/30",
+      "routingAccuracy": "30/30",
+      "semanticAccuracy": "30/30",
+      "routingCorrect": 30,
+      "semanticCorrect": 30,
+      "mismatches": [],
+      "semanticMismatches": [],
+      "allExecutedOk": 30,
+      "e2eKeyTasksOk": "4/4",
+      "totalModelCalls": 22,
+      "routeModelCalls": 9,
+      "workModelCalls": 13,
+      "repairExtraCalls": 0,
+      "callsByModel": {
+        "flagship-pro": 13,
+        "mini-router": 9
+      },
+      "totalInputTokens": 15110,
+      "totalOutputTokens": 4304,
+      "totalCostUsd": 0.072059,
+      "costPer1kTurnsUsd": 2.402,
+      "allTurnsP50Ms": 125.4,
+      "allTurnsP95Ms": 598.6,
+      "modelTurnsP50Ms": 500.5,
+      "modelTurnsP95Ms": 598.6,
+      "totalWallMs": 8361.8,
+      "totalCallsObservedIncludingPrep": 24
+    },
+    {
+      "strategy": "S2_light_only_antipattern_fp0",
+      "totalCases": 30,
+      "completionRate": "30/30",
+      "routingAccuracy": "30/30",
+      "semanticAccuracy": "30/30",
+      "routingCorrect": 30,
+      "semanticCorrect": 30,
+      "mismatches": [],
+      "semanticMismatches": [],
+      "allExecutedOk": 30,
+      "e2eKeyTasksOk": "4/4",
+      "totalModelCalls": 39,
+      "routeModelCalls": 23,
+      "workModelCalls": 16,
+      "repairExtraCalls": 3,
+      "callsByModel": {
+        "mini-router": 39
+      },
+      "totalInputTokens": 22770,
+      "totalOutputTokens": 4848,
+      "totalCostUsd": 0.006324,
+      "costPer1kTurnsUsd": 0.211,
+      "allTurnsP50Ms": 113.8,
+      "allTurnsP95Ms": 404.9,
+      "modelTurnsP50Ms": 243,
+      "modelTurnsP95Ms": 404.9,
+      "totalWallMs": 5294.8,
+      "totalCallsObservedIncludingPrep": 43
+    }
+  ],
+  "comparisons": {
+    "s1aVsS0a": {
+      "costDeltaPct": -45,
+      "modelP95DeltaPct": -24.7,
+      "totalWallDeltaPct": -36.9
+    },
+    "s1bVsS0b": {
+      "costDeltaPct": -24.5,
+      "modelP95DeltaPct": -25.1,
+      "totalWallDeltaPct": -29.8
+    },
+    "s1bVsS0a": {
+      "costDeltaPct": -45.6,
+      "modelP95DeltaPct": -32.9,
+      "totalWallDeltaPct": -42.8
+    }
+  },
+  "weightedPool": {
+    "burstTurns": 20,
+    "burstOk": 20,
+    "totalUpstreamCalls": 40,
+    "primaryHits": 28,
+    "secondaryHits": 12,
+    "actualSplitPct": {
+      "primary": 70,
+      "secondary": 30
+    },
+    "burstP50Ms": 204.5,
+    "burstP95Ms": 217.4,
+    "unapprovedProviderBCalls": 0,
+    "circuitSteering": {
+      "turnsAfterSecondaryOpen": 6,
+      "turnsSucceeded": 6,
+      "primaryHits": 12,
+      "secondaryHits": 0,
+      "unapprovedProviderBHits": 0
+    }
+  }
+}

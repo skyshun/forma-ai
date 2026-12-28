@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const button = (root, name) => root.getByRole('button', { name, exact: true });
@@ -102,13 +104,49 @@ export async function verifyCopilot({ compose, sql, env, root }) {
     assert.equal(sql("SELECT current_revision FROM forma_sys.sys_schemas WHERE resource='customers'"), '1');
 
     await button(page, '批准并应用').click();
-    await button(page, '确认批准').click();
-    await page.waitForFunction(() => document.body.textContent?.includes('v2'));
+    const [approveRes] = await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/api/proposals/') && res.url().endsWith('/approve') && res.request().method() === 'POST'),
+      button(page, '确认批准').click(),
+    ]);
+    assert.equal(approveRes.status(), 200, `Proposal approval failed: ${approveRes.status()}`);
+    const latestRev = await page.evaluate(async () => {
+      const r = await fetch('/api/resources/customers');
+      if (!r.ok) return -1;
+      const d = await r.json();
+      return d.revision;
+    });
+    assert.equal(latestRev, 2, 'Expected customers resource revision to reach 2 after approval');
     assert.equal(sql("SELECT current_revision FROM forma_sys.sys_schemas WHERE resource='customers'"), '2');
 
-    // 5. Switch to 客户管理 and confirm 导出 Excel button is visible and downloads valid XLSX.
+    // 5. Switch to 客户管理, click 导出 Excel, and validate the downloaded XLSX workbook content.
     await button(page, '客户管理').click();
     await button(page, '导出 Excel').waitFor();
+    const [download, exportResp] = await Promise.all([
+      page.waitForEvent('download'),
+      page.waitForResponse((res) => res.url().includes('/api/resources/customers/actions/') && res.url().endsWith('/export')),
+      button(page, '导出 Excel').click(),
+    ]);
+    assert.equal(exportResp.status(), 200, `Browser export failed with HTTP ${exportResp.status()}`);
+    assert.equal(exportResp.headers()['x-export-row-count'], '2');
+    const xlsxPath = await download.path();
+    assert.ok(xlsxPath, 'Expected browser download path for XLSX');
+    const xlsxBytes = readFileSync(xlsxPath);
+    assert.ok(xlsxBytes.length > 500 && xlsxBytes[0] === 0x50 && xlsxBytes[1] === 0x4b, 'Expected valid XLSX ZIP signature');
+    const pyBin = join(root, 'services/ai-orchestrator/.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
+    const wbSummary = JSON.parse(
+      execFileSync(
+        pyBin,
+        [
+          '-c',
+          'import io, json, sys, openpyxl; wb=openpyxl.load_workbook(io.BytesIO(open(sys.argv[1], "rb").read()), data_only=False); ws=wb.active; print(json.dumps({"title":ws.title,"max_row":ws.max_row,"headers":[ws.cell(1,c).value for c in range(1,ws.max_column+1)],"names":[ws.cell(r,1).value for r in range(2,ws.max_row+1)]}, ensure_ascii=False))',
+          xlsxPath,
+        ],
+        { encoding: 'utf8' },
+      ),
+    );
+    assert.equal(wbSummary.max_row, 3, `Expected 1 header + 2 rows in XLSX, got ${JSON.stringify(wbSummary)}`);
+    assert.ok(wbSummary.headers.includes('客户姓名') && wbSummary.headers.includes('客户状态'), `Unexpected XLSX headers: ${JSON.stringify(wbSummary.headers)}`);
+    assert.deepEqual([...wbSummary.names].sort(), ['丙', '甲']);
 
     // 6. Verify SSE reconnect idempotency & disconnect turn recovery over real Nginx -> BFF.
     const recovery = await page.evaluate(async () => {
@@ -147,7 +185,11 @@ export async function verifyCopilot({ compose, sql, env, root }) {
     assert.equal(countModelRequests(), callsAfterFirst, 'Reconnect with same Idempotency-Key must not re-invoke model');
 
     // 7. Read-only user can query in Copilot, but change request is refused with 0 new proposals.
-    await button(page, '退出').click();
+    await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/api/logout') && res.request().method() === 'POST'),
+      button(page, '退出').click(),
+    ]);
+    await page.getByLabel('邮箱').waitFor();
     await login('reader@example.test');
     await button(page, 'AI 助手').click();
     const readerInput = page.getByLabel('向 AI 助手提问或提出表结构变更');
@@ -155,8 +197,13 @@ export async function verifyCopilot({ compose, sql, env, root }) {
     await button(page, '发送').click();
     await page.getByText('按客户状态统计共返回 2 组结果。').first().waitFor();
     await readerInput.fill('给客户列表增加导出 Excel 按钮。');
-    await button(page, '发送').click();
-    await page.getByText('请求超出当前权限或支持范围。').first().waitFor();
+    const [readerChangeRes] = await Promise.all([
+      page.waitForResponse((res) => res.url().includes('/api/copilot/sessions/') && res.url().endsWith('/messages') && res.request().method() === 'POST'),
+      button(page, '发送').click(),
+    ]);
+    assert.equal(readerChangeRes.status(), 200);
+    await page.getByText(/无表结构变更权限|请求超出当前权限或支持范围|没有.*权限/).first().waitFor();
+    assert.equal(await button(page, '批准并应用').count(), 0, 'Read-only user must not receive an approval card');
     assert.equal(sql("SELECT count(*) FROM forma_sys.sys_change_proposals WHERE status='pending'"), '0');
 
     console.log('Copilot browser E2E passed: SSE bar chart, trusted ProposalReview inline approval, v2 export button, idempotent reconnect, turn recovery, and reader refusal.');

@@ -18,6 +18,7 @@ import {
   type CopilotTurn as ProtoCopilotTurn,
 } from './gen/forma/v1/core.js';
 import { ApiError, body, call, decodeJson, type Env, invalid, parse } from './http.js';
+import { type AiUpstreamRouter, createAiUpstreamRouter } from './canary.js';
 import { emitBffTrace, roundMs } from './telemetry.js';
 
 const sessionIdSchema = z.string().uuid();
@@ -287,6 +288,7 @@ async function callAiJson<T>(
   schema: z.ZodType<T>,
   payload?: unknown,
   method: 'GET' | 'POST' = 'POST',
+  extraHeaders?: { deadlineMs?: number; turnKey?: string },
 ): Promise<T> {
   let response: Response;
   try {
@@ -297,6 +299,10 @@ async function callAiJson<T>(
       headers: {
         authorization: 'Bearer ' + token,
         'x-request-id': requestId,
+        ...(extraHeaders?.deadlineMs && extraHeaders.deadlineMs > 0
+          ? { 'x-turn-deadline-ms': String(Math.max(100, Math.floor(extraHeaders.deadlineMs))) }
+          : {}),
+        ...(extraHeaders?.turnKey ? { 'x-turn-key': extraHeaders.turnKey } : {}),
         ...(payload !== undefined ? { 'content-type': 'application/json' } : {}),
       },
       ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
@@ -307,23 +313,7 @@ async function callAiJson<T>(
   }
   if (!response.ok) {
     await response.body?.cancel();
-    switch (response.status) {
-      case 401:
-        throw new ApiError(401, 'UNAUTHENTICATED', '会话已失效，请重新登录');
-      case 403:
-        throw new ApiError(403, 'PERMISSION_DENIED', '没有执行该请求的权限');
-      case 404:
-        throw new ApiError(404, 'NOT_FOUND', '会话或目标资源不存在');
-      case 409:
-        throw new ApiError(409, 'ABORTED', '会话或资源版本已变化，请刷新后再试');
-      case 422:
-      case 400:
-        throw new ApiError(422, 'INVALID_ARGUMENT', '输入参数不符合要求');
-      case 504:
-        throw new ApiError(504, 'DEADLINE_EXCEEDED', '请求超时，请稍后查询结果', '', true);
-      default:
-        throw new ApiError(503, 'AI_UNAVAILABLE', 'AI 不可用，请检查模型配置或稍后重试', '', true);
-    }
+    throw mapAiHttpStatus(response.status);
   }
   const raw: unknown = await response.json().catch(() => null);
   const parsed = schema.safeParse(raw);
@@ -366,6 +356,8 @@ function mapAiHttpStatus(httpStatus: number): ApiError {
     case 422:
     case 400:
       return new ApiError(422, 'INVALID_ARGUMENT', '输入参数不符合要求');
+    case 429:
+      return new ApiError(429, 'RATE_LIMITED', '当前 AI 请求较多，请稍后再试', '', true);
     case 504:
       return new ApiError(504, 'DEADLINE_EXCEEDED', '请求超时，请稍后查询结果', '', true);
     default:
@@ -381,6 +373,7 @@ async function callAiRouteStream(
   signal: AbortSignal,
   payload: unknown,
   onDelta: (item: { seq: number; delta: string }) => void,
+  extraHeaders?: { deadlineMs?: number; turnKey?: string },
 ): Promise<z.infer<typeof aiRouteSchema>> {
   let response: Response;
   try {
@@ -391,6 +384,10 @@ async function callAiRouteStream(
       headers: {
         authorization: 'Bearer ' + token,
         'x-request-id': requestId,
+        ...(extraHeaders?.deadlineMs && extraHeaders.deadlineMs > 0
+          ? { 'x-turn-deadline-ms': String(Math.max(100, Math.floor(extraHeaders.deadlineMs))) }
+          : {}),
+        ...(extraHeaders?.turnKey ? { 'x-turn-key': extraHeaders.turnKey } : {}),
         'content-type': 'application/json',
         accept: 'text/event-stream',
       },
@@ -477,7 +474,14 @@ async function callAiRouteStream(
   return result;
 }
 
-export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number, streamText = false) {
+export function registerCopilot(
+  app: Hono<Env>,
+  aiUpstream: string | AiUpstreamRouter,
+  timeoutMs: number,
+  streamText = false,
+) {
+  const aiRouter = typeof aiUpstream === 'string' ? createAiUpstreamRouter(aiUpstream) : aiUpstream;
+  const aiUrl = aiRouter.primaryUrl;
   const turns = new Map<string, TurnRecord>();
   const sseTimeout = timeoutMs < 30_000 ? timeoutMs : 105_000;
 
@@ -920,6 +924,9 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
       let persistMs: number | null = null;
       let firstMeaningfulSseMs: number | null = null;
       let firstMeaningfulEvent: 'text_delta' | 'text' | 'answer' | 'proposal' | '' = '';
+      const aiTarget = aiRouter.resolve(userId);
+      const turnAiUrl = aiTarget.url;
+      const aiLane = aiTarget.lane;
       const turnStarted = performance.now();
 
       const emitMeasured = (item: SseEvent) => {
@@ -1041,24 +1048,28 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
           };
           try {
             const routeToken = await issueScope(c, 'route');
+            const routeBudget = { deadlineMs: Math.max(1000, c.get('deadline') - Date.now()), turnKey: rawKey };
             routed = streamText
               ? await callAiRouteStream(
-                  aiUrl,
+                  turnAiUrl,
                   `/internal/ai/sessions/${sessionId}/route/stream`,
                   routeToken,
                   requestId,
                   pipelineSignal,
                   routePayload,
                   (delta) => emitMeasured({ event: 'text_delta', data: delta }),
+                  routeBudget,
                 )
               : await callAiJson(
-                  aiUrl,
+                  turnAiUrl,
                   `/internal/ai/sessions/${sessionId}/route`,
                   routeToken,
                   requestId,
                   pipelineSignal,
                   aiRouteSchema,
                   routePayload,
+                  'POST',
+                  routeBudget,
                 );
             routeMs = emitStage('route', routeStarted, 'ok');
           } catch (routeErr) {
@@ -1104,7 +1115,7 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
             try {
               const queryToken = await issueScope(c, 'query');
               answered = await callAiJson(
-                aiUrl,
+                turnAiUrl,
                 `/internal/ai/sessions/${sessionId}/query`,
                 queryToken,
                 requestId,
@@ -1118,6 +1129,8 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
                   ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
                   ...(contextSummary ? { context_summary: contextSummary } : {}),
                 },
+                'POST',
+                { deadlineMs: Math.max(1000, c.get('deadline') - Date.now()), turnKey: rawKey },
               );
               executeMs = emitStage('query', queryStarted, 'ok');
             } catch (queryErr) {
@@ -1192,7 +1205,7 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
           try {
             const genToken = await issueScope(c, 'generate');
             generated = await callAiJson(
-              aiUrl,
+              turnAiUrl,
               `/internal/ai/sessions/${sessionId}/generate`,
               genToken,
               requestId,
@@ -1206,6 +1219,8 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
                 ...(priorHistory.length > 0 ? { history: priorHistory } : {}),
                 ...(contextSummary ? { context_summary: contextSummary } : {}),
               },
+              'POST',
+              { deadlineMs: Math.max(1000, c.get('deadline') - Date.now()), turnKey: rawKey },
             );
             executeMs = emitStage('generate', genStarted, 'ok');
           } catch (genErr) {
@@ -1315,6 +1330,7 @@ export function registerCopilot(app: Hono<Env>, aiUrl: string, timeoutMs: number
           emitBffTrace('bff_turn', {
             request_id: requestId,
             turn_key: rawKey,
+            ai_lane: aiLane,
             session_id: sessionId,
             thread_id: activeTurn.threadId ?? '',
             intent: turnIntent,

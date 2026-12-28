@@ -2,8 +2,10 @@ package modelgateway
 
 import (
 	"context"
+	"log/slog"
 	"math/rand/v2"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,6 +48,11 @@ type GovernorConfig struct {
 	RetryBase time.Duration
 	RetryMax  time.Duration
 
+	// M7-12 multi-replica quota coordination settings (default "local" / "local_fallback").
+	QuotaMode      string
+	QuotaKeyPrefix string
+	RedisFailMode  string
+
 	Now func() time.Time
 }
 
@@ -74,9 +81,12 @@ func DefaultGovernorConfig() GovernorConfig {
 		CBFailureThreshold: 5,
 		CBCooldown:         15 * time.Second,
 
-		RetryBase: 250 * time.Millisecond,
-		RetryMax:  2 * time.Second,
-		Now:       time.Now,
+		RetryBase:      250 * time.Millisecond,
+		RetryMax:       2 * time.Second,
+		QuotaMode:      QuotaModeLocal,
+		QuotaKeyPrefix: DefaultQuotaKeyPrefix,
+		RedisFailMode:  RedisFailModeLocalFallback,
+		Now:            time.Now,
 	}
 }
 
@@ -125,6 +135,15 @@ func LoadGovernorConfig(get func(string) string) GovernorConfig {
 	readInt("CORE_MODEL_RETRY_MAX_MS", &retryMaxMs, 10)
 	if retryMaxMs > 0 {
 		cfg.RetryMax = time.Duration(retryMaxMs) * time.Millisecond
+	}
+	if mode := strings.ToLower(strings.TrimSpace(get("CORE_MODEL_QUOTA_MODE"))); mode == QuotaModeRedis || mode == QuotaModeLocal {
+		cfg.QuotaMode = mode
+	}
+	if prefix := strings.TrimSpace(get("CORE_MODEL_QUOTA_KEY_PREFIX")); prefix != "" {
+		cfg.QuotaKeyPrefix = prefix
+	}
+	if failMode := strings.ToLower(strings.TrimSpace(get("CORE_MODEL_QUOTA_REDIS_FAIL_MODE"))); failMode == RedisFailModeFailClosed || failMode == RedisFailModeLocalFallback {
+		cfg.RedisFailMode = failMode
 	}
 	return cfg
 }
@@ -230,13 +249,17 @@ type GovernorStats struct {
 	KnownOutputTokens int64
 	KnownTotalTokens  int64
 	UnknownUsageCalls int64
+	RedisChecks       int64
+	RedisFallbacks    int64
+	RedisFailClosed   int64
 }
 
 // Governor enforces bounded concurrency, separate interactive/probe queues,
-// RPM/TPM sliding-window quotas, per-model circuit breaking, usage accounting,
-// and graceful shutdown draining.
+// RPM/TPM sliding-window quotas (local or distributed via Redis), per-model
+// circuit breaking, usage accounting, and graceful shutdown draining.
 type Governor struct {
-	cfg GovernorConfig
+	cfg   GovernorConfig
+	store DistributedQuotaStore
 
 	mu             sync.Mutex
 	draining       bool
@@ -266,16 +289,29 @@ type Governor struct {
 	stats GovernorStats
 }
 
-// NewGovernor creates a Governor with the given config.
+// NewGovernor creates a single-instance Governor with the given config.
 func NewGovernor(cfg GovernorConfig) *Governor {
+	return NewGovernorWithStore(cfg, nil)
+}
+
+// NewGovernorWithStore creates a Governor backed by an optional distributed quota store (e.g. Redis).
+func NewGovernorWithStore(cfg GovernorConfig, store DistributedQuotaStore) *Governor {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
 	if cfg.MaxInflightGlobal <= 0 {
 		cfg = DefaultGovernorConfig()
 	}
+	if cfg.RedisFailMode == "" {
+		cfg.RedisFailMode = RedisFailModeLocalFallback
+	}
+	scope := QuotaScopeSingleInstance
+	if store != nil {
+		scope = QuotaScopeDistributedRedis
+	}
 	return &Governor{
 		cfg:           cfg,
+		store:         store,
 		inflightWS:    map[string]int{},
 		inflightUser:  map[string]int{},
 		inflightModel: map[string]int{},
@@ -289,7 +325,7 @@ func NewGovernor(cfg GovernorConfig) *Governor {
 		tpmUser:       map[string]*slidingWindow{},
 		tpmModel:      map[string]*slidingWindow{},
 		circuits:      map[string]*circuitBreaker{},
-		stats:         GovernorStats{QuotaScope: QuotaScopeSingleInstance},
+		stats:         GovernorStats{QuotaScope: scope},
 	}
 }
 
@@ -518,14 +554,40 @@ func (g *Governor) dispatchWaitersLocked() {
 	g.waiters = remaining
 }
 
-// CheckAndReserveRate enforces single-instance 60s sliding-window RPM and TPM limits.
+// CheckAndReserveRate enforces 60s sliding-window RPM and TPM limits.
+// When configured with a DistributedQuotaStore (Redis), limits are coordinated
+// atomically across all replicas with configurable fallback or fail-closed policy.
 func (g *Governor) CheckAndReserveRate(key AcquireKey, estimatedTokens int32) (pb.ModelErrorCode, int32) {
 	if key.Lane == LaneProbe {
 		return pb.ModelErrorCode_MODEL_ERROR_CODE_UNSPECIFIED, 0
 	}
+	nowSec := g.now().Unix()
+	if g.store != nil {
+		code, retryAfterMs, err := g.store.CheckAndReserve(context.Background(), nowSec, key, g.cfg, estimatedTokens)
+		if err == nil {
+			g.mu.Lock()
+			g.stats.RedisChecks++
+			if code != pb.ModelErrorCode_MODEL_ERROR_CODE_UNSPECIFIED {
+				g.stats.RateRejected++
+			}
+			g.mu.Unlock()
+			return code, retryAfterMs
+		}
+		if g.cfg.RedisFailMode == RedisFailModeFailClosed {
+			g.mu.Lock()
+			g.stats.RedisFailClosed++
+			g.stats.RateRejected++
+			g.mu.Unlock()
+			slog.Warn("m7_trace", "event", "core_model_quota_fail_closed", "service", "core", "reason", "redis_unavailable")
+			return pb.ModelErrorCode_MODEL_ERROR_CODE_RATE_LIMITED, 1000
+		}
+		g.mu.Lock()
+		g.stats.RedisFallbacks++
+		g.mu.Unlock()
+		slog.Warn("m7_trace", "event", "core_model_quota_fallback", "service", "core", "reason", "redis_unavailable")
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	nowSec := g.now().Unix()
 
 	checkRPM := func(m map[string]*slidingWindow, k string, limit int) (bool, int32) {
 		if limit <= 0 || k == "" {
@@ -615,6 +677,13 @@ func (g *Governor) RecordUsage(key AcquireKey, usage *pb.ModelUsage) {
 	if key.Model != "" && g.cfg.TPMModel > 0 {
 		getWindow(g.tpmModel, key.Model).add(nowSec, total)
 	}
+	store := g.store
+	cfg := g.cfg
+	if store != nil {
+		go func() {
+			_ = store.RecordTokens(context.Background(), nowSec, key, cfg, total)
+		}()
+	}
 }
 
 // AllowCircuit checks the per-model circuit breaker and returns a finish hook
@@ -680,6 +749,30 @@ func (g *Governor) AllowCircuit(modelKey string) (finish func(success bool, upst
 			}
 		})
 	}, pb.ModelErrorCode_MODEL_ERROR_CODE_UNSPECIFIED
+}
+
+// IsCircuitOpen reports whether modelKey's circuit breaker is currently actively open
+// (within cooldown) or already running a half-open probe. Used strictly for pre-dispatch
+// target selection within an admin-approved weighted pool (0 bytes sent).
+func (g *Governor) IsCircuitOpen(modelKey string) bool {
+	if g == nil || modelKey == "" || g.cfg.CBFailureThreshold <= 0 {
+		return false
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	cb, ok := g.circuits[modelKey]
+	if !ok {
+		return false
+	}
+	now := g.now()
+	switch cb.state {
+	case circuitOpen:
+		return now.Before(cb.openUntil)
+	case circuitHalfOpen:
+		return cb.halfOpenInFlight
+	default:
+		return false
+	}
 }
 
 // RecordRetry increments the gateway network retry counter.

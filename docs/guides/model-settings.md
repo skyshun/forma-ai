@@ -34,7 +34,8 @@
 | `POST /api/models`、`PATCH /api/models/:id` | 新建或全量编辑，编辑提交当前 version |
 | `POST /api/models/:id/test` | 通过 BFF 申请委托，Python 测试指定配置并回报结果，返回成功标志或脱敏错误 |
 | `POST /api/models/default` | 提交配置 id，空字符串明确清空默认项 |
-| `DELETE /api/models/:id` | 提交当前 version，删除非默认项 |
+| `DELETE /api/models/:id` | 提交当前 version，删除非默认且未被活跃调度策略引用的配置 |
+| `GET /api/models/routing-policy`、`PUT /api/models/routing-policy` | 仅人类管理员可读写工作区多模型调度策略（`default_only` / `task_role` / `weighted_pool`） |
 
 运行 `pnpm run test:models`。脚本使用独立 Docker 项目、无头 Chrome、两条回环地址和合成密钥，复用 [30 条确定性路由用例](../../examples/demos/ai-routing/)，随后检查模型连接、切换、重启、审计、脱敏和非管理员拒绝。临时项目结束后清理，不访问真实模型。
 
@@ -45,3 +46,51 @@
 评测关闭 SDK 自动重试，相邻模型请求至少间隔 13 秒，连续两次不可用时暂停。逐条结果写入仓库 `tmp/routes-*.jsonl`，包含配置 ID、模型 ID、版本、用例 ID、预期、实际、是否调用模型、耗时与上报用量。失败时保留已完成部分。需要补测时将环境变量 `FORMA_RESUME_REPORT` 设为上次报告文件名，保持相同配置及版本再运行，之后清除该变量。脚本复用 HTTP 200 的结果，意图不符仍标记为失败。请单独归档首次失败与最终结果，禁止记录密钥、令牌、原始供应商错误或客户数据。
 
 [2026-12-23 默认模型实测](../../examples/demos/ai-routing/gemini-20261223.md)使用上述流程完成。
+
+## M7 Go 模型网关路径与密钥隔离
+
+- **执行路径开关（`AI_MODEL_GATEWAY`）**：默认保持 `python`（兼容窗口）；启用 `AI_MODEL_GATEWAY=go` 后，Python 将连接测试（`ProbeModel`）、路由、查询、结构化生成与语义修复统一通过内部 gRPC `forma.v1.ModelGatewayService` 交由 Go Core 执行。业务 Prompt、历史裁剪、查询计划与审批规则均不改变。
+- **密钥隔离与旧接口撤销**：
+  - Go 路径中，API Key 仅在 Go Core 短事务内解密并附于本次出站请求的 `Authorization` 头，完成后立即清零内存（`clear`），绝不返回给 Python/BFF/Web 或写入日志与追踪。
+  - 灰度期间为 Go 路径 AI 编排实例配置独立身份 `CORE_AI_GATEWAY_KEY`（服务名 `ai_gateway`），该身份永久禁止调用旧版 `ModelService.ResolveModel`。
+  - 全量切流验证通过后，在 Go Core 设置 `CORE_DISABLE_LEGACY_MODEL_RESOLVE=1` 双层撤销 `ResolveModel`（零解密、直接返回 `PermissionDenied`）。此后若需回退，仅允许回退到上一个可用 Go 网关镜像或暂停 AI，**禁止重新开放明文密钥下发**。
+- **单实例并发与限流默认预算（Go 网关）**：全局并发 `128` / 队列 `256`、工作区 `128` / `256`、单用户 `16` / `32`、单模型 `128` / `256`、独立探测通道 `8` / `16`；单实例 60 秒滑动窗 RPM/TPM 与 5 次连续上游故障熔断（15 秒冷却半开探测）。可通过 `CORE_MODEL_*` 环境变量覆盖；多副本未引入集中计数前按副本数保守规划配额。
+- **复验入口**：运行 `pnpm run test:model-gateway` 可全栈验证 Go 网关密钥隔离、`ProbeModel`、流式取消、ChatBI 语义修复与变更提案审批；详见 [M7-10 发布与回退决策书](../../examples/demos/m7-baseline/m7-10-g12-release-decision.md)。
+- **M7-11 多模型分工调度与受控加权分流（仅 Go 网关生效，默认关闭）**：
+  - 工作区默认策略为 `default_only`（沿用单一默认模型，升级零行为变更）。
+  - 仅拥有 `sys:model:manage` 的**人类管理员**可在「模型配置 → 多模型调度策略」显式启用 `task_role`（如将 `ROUTE` 指向经 `eval:routing` 校验的轻量模型，`QUERY`/`GENERATE`/`REPAIR` 保持强模型）或 `weighted_pool`（2–8 个已启用获准模型按 `1–100` 权重分配负载并隔离单模型熔断器）。
+  - **禁止静默跨供应商发送**：当目标模型与默认模型（或池内成员间）指向不同服务商来源（`scheme://host[:port]`）时，Core 强制拒绝保存，除非管理员显式勾选 `allowCrossProvider=true` 并留存 `ai_model_policy` 审计；活跃策略引用的模型禁止直接停用或删除；单次请求发出后绝不跨供应商自动重发。评估报告见 [M7-11 多模型评估报告](../../examples/demos/m7-baseline/m7-11-multimodel-report.md)（复验命令 `node scripts/m7-11-eval.mjs`）。
+
+## 底层通道切换 vs 后台多模型调度策略（操作流程）
+
+系统将**底层执行通道（进程与密钥边界）**与**业务选模策略（运行时路由规则）**分为两层管理：
+
+| 层级 | 配置载体 | 管什么 | 是否需要重启 |
+| --- | --- | --- | --- |
+| **底层执行通道** | 本地 `.env`（不入 Git）；正式环境见 [生产部署指南 §8.0](./production-deployment.md#80-正式环境如何配置与切换不依赖-git-中的-env)（K8s Secret + Helm Values，或服务器独立 env 文件） | `AI_MODEL_GATEWAY=go`、`CORE_AI_GATEWAY_KEY`、`CORE_DISABLE_LEGACY_MODEL_RESOLVE=1`、`AI_STREAM_TEXT`、`AI_ROUTE_FASTPATH` | **需要**（切通道时执行一次） |
+| **后台多模型调度策略** | Web 后台「模型配置 → 多模型调度策略」 | `default_only`（仅默认）、`task_role`（按路由/查询/生成/修复分工）、`weighted_pool`（2–8 个已启用模型按 1–100 权重分流及预计占比）、跨供应商显式授权 | **不需要**（保存即实时热生效） |
+
+> 后台面板顶部会实时展示脱敏的**「当前生效通道」**（`Go 全量生效` / `双轨灰度` / `Python 兼容路径` / `生效状态待确认`）。若底层仍处于 `AI_MODEL_GATEWAY=python`，后台修改的多模型策略会持久化保存至 Core，但仅在底层切至 Go 网关或命中灰度流量后才会接管实际请求。
+
+### 本地 Docker Compose 切换与手动验收流程
+
+本地 `.env` 被 `.gitignore` 忽略，仅用于本机开发/测试（**不会**也不会提交至 Git）：
+
+1. **初始化网关密钥**：在仓库根目录运行 `pnpm run init:auth`，自动为 `.env` 补生成 `CORE_AI_GATEWAY_KEY`（保留已有密钥与数据库配置，不轮换旧密钥）。
+2. **开启 Go 网关开关**：在本地 `.env` 中配置：
+   ```env
+   AI_MODEL_GATEWAY=go
+   CORE_DISABLE_LEGACY_MODEL_RESOLVE=1
+   AI_STREAM_TEXT=1
+   AI_ROUTE_FASTPATH=0
+   ```
+   （如需一并验证“无旧 `CORE_AI_KEY` 启动与导出”，可先备份原值后将 `.env` 中 `CORE_AI_KEY=` 留空，并直接执行第 3 步 `docker compose` 命令，不要再次运行 `init:auth`。）
+3. **重建并启动服务**：
+   ```powershell
+   docker compose --env-file .env -f deploy/docker-compose.yml --profile full up -d --build --wait
+   ```
+4. **后台页面验收**：
+   - 打开 `http://localhost:3000` →「模型配置 → 多模型调度策略」，确认顶部显示 **「当前生效通道：Go 大模型网关（全量生效）」**；此后在后台调整默认模型、按任务分工或加权分流池均实时热生效，无需再修改 `.env` 或重启容器。
+   - 对默认模型点「测试连接」（`ProbeModel`），在 AI 助手依次验证流式澄清、ChatBI 统计、挂载导出按钮提案审批及点击「导出 Excel」下载合法 `.xlsx`。
+   - 检查 Core 日志确认走 Go 网关且无旧接口调用：`docker logs forma-core-engine-1 --tail 60`（应看到 `core_model_gateway` / `core_model_attempt`，无 `core_model_resolve`，无明文密钥）。
+5. **回退默认兼容路径**：将 `.env` 改回 `AI_MODEL_GATEWAY=python`、`CORE_DISABLE_LEGACY_MODEL_RESOLVE=0`（如曾清空则恢复 `CORE_AI_KEY`），重新执行 `docker compose --env-file .env -f deploy/docker-compose.yml --profile full up -d --wait`。

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.agents.context import abuild_system_context, sanitize_history, scrub_text
 from app.agents.gateway import UNDERSTAND_PROMPT, ModelGateway, Unavailable, configured_classifier
 from app.agents.generation import agenerate, generate
+from app.agents.go_gateway import GoModelGateway, use_go_model_gateway
 from app.agents.pool import async_io_enabled
 from app.agents.router import (
     ADMIN_CONFIRM,
@@ -57,8 +58,25 @@ ERRORS = {
     grpc.StatusCode.FAILED_PRECONDITION: 409,
     grpc.StatusCode.ABORTED: 409,
     grpc.StatusCode.ALREADY_EXISTS: 409,
+    grpc.StatusCode.RESOURCE_EXHAUSTED: 429,
     grpc.StatusCode.DEADLINE_EXCEEDED: 504,
 }
+
+
+def _unavailable_http_status(exc: Unavailable) -> int:
+    if exc.category in ("rate_limited", "queue_saturated"):
+        return 429
+    if exc.category == "timeout":
+        return 504
+    if exc.category == "permission_denied":
+        return 403
+    if exc.category == "unauthenticated":
+        return 401
+    return 503
+
+
+def _is_model_gateway(obj: object) -> bool:
+    return isinstance(obj, (ModelGateway, GoModelGateway))
 
 
 class HistoryItem(BaseModel):
@@ -88,14 +106,35 @@ class QueryTurn(Turn):
 
 
 class Core:
-    def __init__(self, channel: grpc.Channel, metadata: tuple, request_id: str = ""):
+    def __init__(
+        self,
+        channel: grpc.Channel,
+        metadata: tuple,
+        request_id: str = "",
+        turn_deadline_ms: int = 0,
+        turn_key: str = "",
+        core_addr: str = "",
+    ):
         self.sessions = rpc.AiSessionServiceStub(channel)
         self.registry = rpc.RegistryServiceStub(channel)
         self.models = rpc.ModelServiceStub(channel)
+        self._default_model_gateway = rpc.ModelGatewayServiceStub(channel)
+        self._core_addr = core_addr
         self.proposals = rpc.ProposalServiceStub(channel)
         self.queries = rpc.QueryServiceStub(channel)
         self.metadata = metadata
         self.request_id = request_id
+        self.turn_deadline_ms = turn_deadline_ms
+        self.turn_key = turn_key
+
+    @property
+    def model_gateway(self):
+        if not self._core_addr:
+            return self._default_model_gateway
+        gw_addr = _next_model_gateway_addr(self._core_addr)
+        if gw_addr == self._core_addr:
+            return self._default_model_gateway
+        return rpc.ModelGatewayServiceStub(get_shared_grpc_channel(gw_addr))
 
     def call(self, method, request, *, phase: str = "prepare"):
         started = time.perf_counter()
@@ -194,6 +233,24 @@ class Core:
 _GRPC_LOCK = threading.Lock()
 _GRPC_CHANNELS: dict[str, grpc.Channel] = {}
 _ASYNC_GRPC_CHANNELS: dict[tuple[int, str], grpc.aio.Channel] = {}
+_GW_ADDR_COUNTER = 0
+
+
+def _next_model_gateway_addr(core_addr: str) -> str:
+    """Resolve optional standalone ModelGatewayService gRPC target (supports comma-separated replicas)."""
+    global _GW_ADDR_COUNTER
+    raw = os.getenv("AI_MODEL_GATEWAY_GRPC_ADDR", "").strip()
+    if not raw:
+        return core_addr
+    addrs = [item.strip() for item in raw.split(",") if item.strip()]
+    if not addrs:
+        return core_addr
+    if len(addrs) == 1:
+        return addrs[0]
+    with _GRPC_LOCK:
+        idx = _GW_ADDR_COUNTER % len(addrs)
+        _GW_ADDR_COUNTER += 1
+    return addrs[idx]
 
 _ORIG_HTTP_HANDLE = httpx.HTTPTransport.handle_request
 _ORIG_GW_COMPLETE = ModelGateway.complete
@@ -216,18 +273,22 @@ def _grpc_pool_enabled() -> bool:
     return (os.getenv("AI_GRPC_POOL_ENABLED") or "1").strip() not in ("0", "false", "False", "off")
 
 
+_GRPC_CHANNEL_OPTIONS = (
+    ("grpc.keepalive_time_ms", 30_000),
+    ("grpc.keepalive_timeout_ms", 10_000),
+    ("grpc.keepalive_permit_without_calls", 0),
+    # M7-12: cap reconnect backoff so crashed Core/Gateway pods recover in <1s instead of up to 120s.
+    ("grpc.initial_reconnect_backoff_ms", 100),
+    ("grpc.min_reconnect_backoff_ms", 100),
+    ("grpc.max_reconnect_backoff_ms", 1_000),
+)
+
+
 def get_shared_grpc_channel(addr: str) -> grpc.Channel:
     with _GRPC_LOCK:
         channel = _GRPC_CHANNELS.get(addr)
         if channel is None:
-            channel = grpc.insecure_channel(
-                addr,
-                options=(
-                    ("grpc.keepalive_time_ms", 30_000),
-                    ("grpc.keepalive_timeout_ms", 10_000),
-                    ("grpc.keepalive_permit_without_calls", 0),
-                ),
-            )
+            channel = grpc.insecure_channel(addr, options=_GRPC_CHANNEL_OPTIONS)
             _GRPC_CHANNELS[addr] = channel
         return channel
 
@@ -245,14 +306,7 @@ def get_shared_async_grpc_channel(addr: str) -> grpc.aio.Channel:
     key = (loop_id, addr)
     channel = _ASYNC_GRPC_CHANNELS.get(key)
     if channel is None:
-        channel = grpc.aio.insecure_channel(
-            addr,
-            options=(
-                ("grpc.keepalive_time_ms", 30_000),
-                ("grpc.keepalive_timeout_ms", 10_000),
-                ("grpc.keepalive_permit_without_calls", 0),
-            ),
-        )
+        channel = grpc.aio.insecure_channel(addr, options=_GRPC_CHANNEL_OPTIONS)
         _ASYNC_GRPC_CHANNELS[key] = channel
     return channel
 
@@ -266,14 +320,35 @@ async def close_shared_async_grpc_channels() -> None:
 
 
 class AsyncCore:
-    def __init__(self, channel: grpc.aio.Channel, metadata: tuple, request_id: str = ""):
+    def __init__(
+        self,
+        channel: grpc.aio.Channel,
+        metadata: tuple,
+        request_id: str = "",
+        turn_deadline_ms: int = 0,
+        turn_key: str = "",
+        core_addr: str = "",
+    ):
         self.sessions = rpc.AiSessionServiceStub(channel)
         self.registry = rpc.RegistryServiceStub(channel)
         self.models = rpc.ModelServiceStub(channel)
+        self._default_model_gateway = rpc.ModelGatewayServiceStub(channel)
+        self._core_addr = core_addr
         self.proposals = rpc.ProposalServiceStub(channel)
         self.queries = rpc.QueryServiceStub(channel)
         self.metadata = metadata
         self.request_id = request_id
+        self.turn_deadline_ms = turn_deadline_ms
+        self.turn_key = turn_key
+
+    @property
+    def model_gateway(self):
+        if not self._core_addr:
+            return self._default_model_gateway
+        gw_addr = _next_model_gateway_addr(self._core_addr)
+        if gw_addr == self._core_addr:
+            return self._default_model_gateway
+        return rpc.ModelGatewayServiceStub(get_shared_async_grpc_channel(gw_addr))
 
     async def call(self, method, request, *, phase: str = "prepare"):
         started = time.perf_counter()
@@ -373,47 +448,133 @@ class AsyncCore:
                 stage.add_core_commit(time.perf_counter() - started)
 
 
-async def _aconfigured_classifier(core: AsyncCore):
+def _configured_gateway_sync(core: Core, *, task_type: int, stage: str, session_id: str = ""):
     mode = os.getenv("AI_ROUTER_MODE", "openai")
     if mode == "rules":
         return Rules()
     if mode != "openai":
         raise Unavailable
+    if use_go_model_gateway():
+        return GoModelGateway(
+            core,
+            task_type=task_type,
+            stage=stage,
+            session_id=session_id,
+            turn_key=core.turn_key,
+            turn_deadline_ms=core.turn_deadline_ms,
+        )
+    return configured_classifier(core.resolve_model)
+
+
+async def _aconfigured_classifier(
+    core: AsyncCore,
+    *,
+    task_type: int = pb.MODEL_TASK_TYPE_ROUTE,
+    stage: str = "route",
+    session_id: str = "",
+):
+    mode = os.getenv("AI_ROUTER_MODE", "openai")
+    if mode == "rules":
+        return Rules()
+    if mode != "openai":
+        raise Unavailable
+    if use_go_model_gateway():
+        return GoModelGateway(
+            core,
+            task_type=task_type,
+            stage=stage,
+            session_id=session_id,
+            turn_key=core.turn_key,
+            turn_deadline_ms=core.turn_deadline_ms,
+        )
     resolved = await core.resolve_model()
     if not resolved.model.is_default or not resolved.model.enabled:
         raise Unavailable
     return ModelGateway(resolved)
 
 
-def _validate_headers(authorization: str, x_request_id: str) -> tuple[tuple, str, str]:
-    if not re.fullmatch(r"Bearer [A-Za-z0-9._-]{1,4096}", authorization):
-        raise HTTPException(401, "需要有效委托")
+def _parse_deadline_ms(raw: str) -> int:
+    if not raw:
+        return 0
+    try:
+        val = int(raw.strip())
+    except ValueError:
+        return 0
+    if val < 100 or val > 180_000:
+        return 0
+    return val
+
+
+def resolve_service_identity() -> tuple[str, str]:
+    """Select the Core gRPC service identity and secret for the active gateway mode.
+
+    G06 service-identity isolation: when AI_MODEL_GATEWAY=go and CORE_AI_GATEWAY_KEY
+    is set, authenticate as "ai_gateway" (permanently forbidden from legacy ResolveModel)
+    for every Core RPC including Copilot sessions, models, and synchronous XLSX exports.
+    """
+    service_name = "ai"
     key = os.getenv("CORE_AI_KEY", "")
+    if use_go_model_gateway():
+        gw_key = os.getenv("CORE_AI_GATEWAY_KEY", "")
+        if gw_key:
+            service_name = "ai_gateway"
+            key = gw_key
     if not re.fullmatch("[0-9a-fA-F]{64}", key):
         raise Unavailable
+    return service_name, key
+
+
+def _validate_headers(
+    authorization: str,
+    x_request_id: str,
+    x_turn_deadline_ms: str = "",
+    x_turn_key: str = "",
+) -> tuple[tuple, str, str, int, str]:
+    if not re.fullmatch(r"Bearer [A-Za-z0-9._-]{1,4096}", authorization):
+        raise HTTPException(401, "需要有效委托")
+    service_name, key = resolve_service_identity()
     if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", x_request_id):
         x_request_id = uuid4().hex
+    safe_turn_key = x_turn_key if re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", x_turn_key) else ""
     metadata = (
-        ("x-forma-service", "ai"),
+        ("x-forma-service", service_name),
         ("x-forma-service-key", key),
         ("authorization", authorization),
         ("x-request-id", x_request_id),
     )
     addr = os.getenv("AI_CORE_GRPC_ADDR", "localhost:50051")
-    return metadata, x_request_id, addr
+    return metadata, x_request_id, addr, _parse_deadline_ms(x_turn_deadline_ms), safe_turn_key
 
 
 def connect(
     authorization: Annotated[str, Header()] = "",
     x_request_id: Annotated[str, Header()] = "",
+    x_turn_deadline_ms: Annotated[str, Header()] = "",
+    x_turn_key: Annotated[str, Header()] = "",
 ) -> Iterator[Core]:
-    metadata, req_id, addr = _validate_headers(authorization, x_request_id)
+    metadata, req_id, addr, deadline_ms, turn_key = _validate_headers(
+        authorization, x_request_id, x_turn_deadline_ms, x_turn_key
+    )
     try:
         if _grpc_pool_enabled():
-            yield Core(get_shared_grpc_channel(addr), metadata, request_id=req_id)
+            yield Core(
+                get_shared_grpc_channel(addr),
+                metadata,
+                request_id=req_id,
+                turn_deadline_ms=deadline_ms,
+                turn_key=turn_key,
+                core_addr=addr,
+            )
         else:
             with grpc.insecure_channel(addr) as channel:
-                yield Core(channel, metadata, request_id=req_id)
+                yield Core(
+                    channel,
+                    metadata,
+                    request_id=req_id,
+                    turn_deadline_ms=deadline_ms,
+                    turn_key=turn_key,
+                    core_addr=addr,
+                )
     except grpc.RpcError as error:
         raise HTTPException(
             ERRORS.get(error.code(), 503), "Core 请求未完成，请核对权限及当前版本"
@@ -423,10 +584,14 @@ def connect(
 async def aconnect(
     authorization: Annotated[str, Header()] = "",
     x_request_id: Annotated[str, Header()] = "",
-) -> AsyncIterator[tuple[tuple, str, str]]:
-    metadata, req_id, addr = _validate_headers(authorization, x_request_id)
+    x_turn_deadline_ms: Annotated[str, Header()] = "",
+    x_turn_key: Annotated[str, Header()] = "",
+) -> AsyncIterator[tuple[tuple, str, str, int, str]]:
+    metadata, req_id, addr, deadline_ms, turn_key = _validate_headers(
+        authorization, x_request_id, x_turn_deadline_ms, x_turn_key
+    )
     try:
-        yield metadata, req_id, addr
+        yield metadata, req_id, addr, deadline_ms, turn_key
     except grpc.RpcError as error:
         raise HTTPException(
             ERRORS.get(error.code(), 503), "Core 请求未完成，请核对权限及当前版本"
@@ -434,23 +599,61 @@ async def aconnect(
 
 
 Client = Annotated[Core, Depends(connect)]
-ConnInfo = Annotated[tuple[tuple, str, str], Depends(aconnect)]
+ConnInfo = Annotated[tuple[tuple, str, str, int, str], Depends(aconnect)]
 
 
-def _sync_core_ctx(conn: tuple[tuple, str, str], fn):
-    metadata, req_id, addr = conn
+def _sync_core_ctx(conn: tuple[tuple, str, str, int, str], fn):
+    metadata, req_id, addr, deadline_ms, turn_key = conn
     if _grpc_pool_enabled():
-        return fn(Core(get_shared_grpc_channel(addr), metadata, request_id=req_id))
+        return fn(
+            Core(
+                get_shared_grpc_channel(addr),
+                metadata,
+                request_id=req_id,
+                turn_deadline_ms=deadline_ms,
+                turn_key=turn_key,
+                core_addr=addr,
+            )
+        )
     with grpc.insecure_channel(addr) as channel:
-        return fn(Core(channel, metadata, request_id=req_id))
+        return fn(
+            Core(
+                channel,
+                metadata,
+                request_id=req_id,
+                turn_deadline_ms=deadline_ms,
+                turn_key=turn_key,
+                core_addr=addr,
+            )
+        )
 
 
-def _async_core_from(conn: tuple[tuple, str, str]) -> tuple[AsyncCore, grpc.aio.Channel | None]:
-    metadata, req_id, addr = conn
+def _async_core_from(conn: tuple[tuple, str, str, int, str]) -> tuple[AsyncCore, grpc.aio.Channel | None]:
+    metadata, req_id, addr, deadline_ms, turn_key = conn
     if _grpc_pool_enabled():
-        return AsyncCore(get_shared_async_grpc_channel(addr), metadata, request_id=req_id), None
+        return (
+            AsyncCore(
+                get_shared_async_grpc_channel(addr),
+                metadata,
+                request_id=req_id,
+                turn_deadline_ms=deadline_ms,
+                turn_key=turn_key,
+                core_addr=addr,
+            ),
+            None,
+        )
     ch = grpc.aio.insecure_channel(addr)
-    return AsyncCore(ch, metadata, request_id=req_id), ch
+    return (
+        AsyncCore(
+            ch,
+            metadata,
+            request_id=req_id,
+            turn_deadline_ms=deadline_ms,
+            turn_key=turn_key,
+            core_addr=addr,
+        ),
+        ch,
+    )
 
 
 @model_router.post("/{config_id}/test")
@@ -460,6 +663,16 @@ async def test_connection(config_id: UUID, conn: ConnInfo):
     core, owned_ch = _async_core_from(conn)
     try:
         with stage_scope(core.request_id, "model_test") as trace:
+            if use_go_model_gateway():
+                gw = GoModelGateway(
+                    core,
+                    task_type=pb.MODEL_TASK_TYPE_UNSPECIFIED,
+                    stage="model_test",
+                    turn_key=core.turn_key,
+                    turn_deadline_ms=core.turn_deadline_ms,
+                )
+                await gw.aprobe_model(str(config_id))
+                return {"ok": True}
             resolved = await core.resolve_model(str(config_id))
             trace.bind_model(resolved.model.id, resolved.model.version, resolved.model.model_id)
             report = pb.ReportModelTestRequest(id=str(config_id), version=resolved.model.version)
@@ -478,6 +691,16 @@ async def test_connection(config_id: UUID, conn: ConnInfo):
 
 def _test_connection_sync(config_id: UUID, core: Core):
     with stage_scope(core.request_id, "model_test") as trace:
+        if use_go_model_gateway():
+            gw = GoModelGateway(
+                core,
+                task_type=pb.MODEL_TASK_TYPE_UNSPECIFIED,
+                stage="model_test",
+                turn_key=core.turn_key,
+                turn_deadline_ms=core.turn_deadline_ms,
+            )
+            gw.probe_model(str(config_id))
+            return {"ok": True}
         resolved = core.resolve_model(str(config_id))
         trace.bind_model(resolved.model.id, resolved.model.version, resolved.model.model_id)
         report = pb.ReportModelTestRequest(id=str(config_id), version=resolved.model.version)
@@ -585,7 +808,12 @@ async def classify_stream(session_id: UUID, turn: Turn, request: Request, conn: 
             await owned_ch.close()
         raise HTTPException(409, "会话已关闭或已更新")
     try:
-        classifier = await _aconfigured_classifier(core)
+        classifier = await _aconfigured_classifier(
+            core,
+            task_type=pb.MODEL_TASK_TYPE_ROUTE,
+            stage="route",
+            session_id=str(session_id),
+        )
     except Exception:
         if owned_ch is not None:
             await owned_ch.close()
@@ -597,7 +825,7 @@ async def classify_stream(session_id: UUID, turn: Turn, request: Request, conn: 
         try:
             with stage_scope(core.request_id, "route", session_id=str(session_id)) as trace:
                 trace.stream_text = True
-                if isinstance(classifier, ModelGateway):
+                if _is_model_gateway(classifier) and classifier.config_id:
                     trace.bind_model(classifier.config_id, classifier.version, classifier.model)
                 text = turn.question.strip().casefold()
                 result: Result | None = None
@@ -605,7 +833,7 @@ async def classify_stream(session_id: UUID, turn: Turn, request: Request, conn: 
                     result = Result("refuse", guide=ADMIN_GUIDE_MESSAGE)
                 elif DENIED.search(text) or ("导出" in text and not EXPORT_CHANGE.search(text)):
                     result = Result("refuse")
-                elif isinstance(classifier, ModelGateway):
+                elif _is_model_gateway(classifier):
                     if route_fastpath_enabled():
                         resources = await core.list_resources()
                         planned = _local_fastpath_plan(text, resources, can_propose=session.can_propose)
@@ -737,15 +965,15 @@ async def classify_stream(session_id: UUID, turn: Turn, request: Request, conn: 
                         "message": result.message,
                     },
                 )
-        except Unavailable:
-            yield _sse("error", {"status": 503, "detail": "AI 不可用"})
+        except Unavailable as exc:
+            yield _sse("error", {"status": _unavailable_http_status(exc), "detail": "AI 不可用"})
         except grpc.RpcError as error:
             yield _sse(
                 "error",
                 {"status": ERRORS.get(error.code(), 503), "detail": "Core 请求未完成，请核对权限及当前版本"},
             )
         finally:
-            if isinstance(classifier, ModelGateway):
+            if _is_model_gateway(classifier):
                 classifier.close()
             if owned_ch is not None:
                 await owned_ch.close()
@@ -769,8 +997,13 @@ async def classify(session_id: UUID, turn: Turn, conn: ConnInfo):
                 raise HTTPException(403, "需要路由委托")
             if session.status != "open" or session.last_seq != turn.expected_seq:
                 raise HTTPException(409, "会话已关闭或已更新")
-            classifier = await _aconfigured_classifier(core)
-            if isinstance(classifier, ModelGateway):
+            classifier = await _aconfigured_classifier(
+                core,
+                task_type=pb.MODEL_TASK_TYPE_ROUTE,
+                stage="route",
+                session_id=str(session_id),
+            )
+            if _is_model_gateway(classifier) and classifier.config_id:
                 trace.bind_model(classifier.config_id, classifier.version, classifier.model)
             history = [item.model_dump() for item in turn.history]
             try:
@@ -785,7 +1018,7 @@ async def classify(session_id: UUID, turn: Turn, conn: ConnInfo):
                     intelligent=True,
                 )
             finally:
-                if isinstance(classifier, ModelGateway):
+                if _is_model_gateway(classifier):
                     classifier.close()
             updated = (
                 await core.call(
@@ -823,8 +1056,13 @@ def _classify_sync(session_id: UUID, turn: Turn, core: Core):
             raise HTTPException(403, "需要路由委托")
         if session.status != "open" or session.last_seq != turn.expected_seq:
             raise HTTPException(409, "会话已关闭或已更新")
-        classifier = configured_classifier(core.resolve_model)
-        if isinstance(classifier, ModelGateway):
+        classifier = _configured_gateway_sync(
+            core,
+            task_type=pb.MODEL_TASK_TYPE_ROUTE,
+            stage="route",
+            session_id=str(session_id),
+        )
+        if _is_model_gateway(classifier) and classifier.config_id:
             trace.bind_model(classifier.config_id, classifier.version, classifier.model)
         history = [item.model_dump() for item in turn.history]
         try:
@@ -839,7 +1077,7 @@ def _classify_sync(session_id: UUID, turn: Turn, core: Core):
                 intelligent=True,
             )
         finally:
-            if isinstance(classifier, ModelGateway):
+            if _is_model_gateway(classifier):
                 classifier.close()
         updated = core.call(
             core.sessions.AppendTurn,
@@ -874,7 +1112,9 @@ async def generate_change(session_id: UUID, turn: Change, conn: ConnInfo):
     core, owned_ch = _async_core_from(conn)
     try:
         with stage_scope(core.request_id, "generate", session_id=str(session_id)) as trace:
-            deadline = time.monotonic() + 75
+            deadline = time.monotonic() + (
+                min(75.0, core.turn_deadline_ms / 1000.0) if core.turn_deadline_ms > 0 else 75.0
+            )
             session = await core.get(session_id)
             if not session.can_generate:
                 raise HTTPException(403, "需要生成委托")
@@ -891,10 +1131,16 @@ async def generate_change(session_id: UUID, turn: Change, conn: ConnInfo):
             snapshot = await core.schemas(turn.resource) if turn.base_revision else None
             if snapshot and snapshot.revision != turn.base_revision:
                 raise HTTPException(409, "资源已更新，请重新路由")
-            classifier = await _aconfigured_classifier(core)
-            if not isinstance(classifier, ModelGateway):
+            classifier = await _aconfigured_classifier(
+                core,
+                task_type=pb.MODEL_TASK_TYPE_GENERATE,
+                stage="generate",
+                session_id=str(session_id),
+            )
+            if not _is_model_gateway(classifier):
                 raise Unavailable
-            trace.bind_model(classifier.config_id, classifier.version, classifier.model)
+            if classifier.config_id:
+                trace.bind_model(classifier.config_id, classifier.version, classifier.model)
             history = [item.model_dump() for item in turn.history]
             try:
                 out = await agenerate(
@@ -922,7 +1168,9 @@ async def generate_change(session_id: UUID, turn: Change, conn: ConnInfo):
 
 def _generate_change_sync(session_id: UUID, turn: Change, core: Core):
     with stage_scope(core.request_id, "generate", session_id=str(session_id)) as trace:
-        deadline = time.monotonic() + 75
+        deadline = time.monotonic() + (
+            min(75.0, core.turn_deadline_ms / 1000.0) if core.turn_deadline_ms > 0 else 75.0
+        )
         session = core.get(session_id)
         if not session.can_generate:
             raise HTTPException(403, "需要生成委托")
@@ -939,10 +1187,16 @@ def _generate_change_sync(session_id: UUID, turn: Change, core: Core):
         snapshot = core.schemas(turn.resource) if turn.base_revision else None
         if snapshot and snapshot.revision != turn.base_revision:
             raise HTTPException(409, "资源已更新，请重新路由")
-        classifier = configured_classifier(core.resolve_model)
-        if not isinstance(classifier, ModelGateway):
+        classifier = _configured_gateway_sync(
+            core,
+            task_type=pb.MODEL_TASK_TYPE_GENERATE,
+            stage="generate",
+            session_id=str(session_id),
+        )
+        if not _is_model_gateway(classifier):
             raise Unavailable
-        trace.bind_model(classifier.config_id, classifier.version, classifier.model)
+        if classifier.config_id:
+            trace.bind_model(classifier.config_id, classifier.version, classifier.model)
         history = [item.model_dump() for item in turn.history]
         try:
             out = generate(
@@ -974,7 +1228,9 @@ async def run_query(session_id: UUID, turn: QueryTurn, conn: ConnInfo):
     core, owned_ch = _async_core_from(conn)
     try:
         with stage_scope(core.request_id, "query", session_id=str(session_id)) as trace:
-            deadline = time.monotonic() + 50
+            deadline = time.monotonic() + (
+                min(50.0, core.turn_deadline_ms / 1000.0) if core.turn_deadline_ms > 0 else 50.0
+            )
             session = await core.get(session_id)
             if not session.can_query:
                 raise HTTPException(403, "需要只读查询委托")
@@ -994,10 +1250,16 @@ async def run_query(session_id: UUID, turn: QueryTurn, conn: ConnInfo):
             for pattern, names in SENSITIVE:
                 if pattern.search(turn.question) and not names.intersection(visible):
                     raise HTTPException(403, "请求超出当前字段权限")
-            classifier = await _aconfigured_classifier(core)
-            if not isinstance(classifier, ModelGateway):
+            classifier = await _aconfigured_classifier(
+                core,
+                task_type=pb.MODEL_TASK_TYPE_QUERY,
+                stage="query",
+                session_id=str(session_id),
+            )
+            if not _is_model_gateway(classifier):
                 raise Unavailable
-            trace.bind_model(classifier.config_id, classifier.version, classifier.model)
+            if classifier.config_id:
+                trace.bind_model(classifier.config_id, classifier.version, classifier.model)
             history = [item.model_dump() for item in turn.history]
             try:
                 out = await aanswer_query(
@@ -1024,7 +1286,9 @@ async def run_query(session_id: UUID, turn: QueryTurn, conn: ConnInfo):
 
 def _run_query_sync(session_id: UUID, turn: QueryTurn, core: Core):
     with stage_scope(core.request_id, "query", session_id=str(session_id)) as trace:
-        deadline = time.monotonic() + 50
+        deadline = time.monotonic() + (
+            min(50.0, core.turn_deadline_ms / 1000.0) if core.turn_deadline_ms > 0 else 50.0
+        )
         session = core.get(session_id)
         if not session.can_query:
             raise HTTPException(403, "需要只读查询委托")
@@ -1044,10 +1308,16 @@ def _run_query_sync(session_id: UUID, turn: QueryTurn, core: Core):
         for pattern, names in SENSITIVE:
             if pattern.search(turn.question) and not names.intersection(visible):
                 raise HTTPException(403, "请求超出当前字段权限")
-        classifier = configured_classifier(core.resolve_model)
-        if not isinstance(classifier, ModelGateway):
+        classifier = _configured_gateway_sync(
+            core,
+            task_type=pb.MODEL_TASK_TYPE_QUERY,
+            stage="query",
+            session_id=str(session_id),
+        )
+        if not _is_model_gateway(classifier):
             raise Unavailable
-        trace.bind_model(classifier.config_id, classifier.version, classifier.model)
+        if classifier.config_id:
+            trace.bind_model(classifier.config_id, classifier.version, classifier.model)
         history = [item.model_dump() for item in turn.history]
         try:
             out = answer_query(

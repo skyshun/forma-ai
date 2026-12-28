@@ -88,6 +88,8 @@ func TestM705G06ModelGatewayAuthorizationAndKeyIsolation(t *testing.T) {
 			&pb.ChangePrivilegedRoleRequest{},
 			&pb.ListModelsRequest{},
 			&pb.SaveModelRequest{},
+			&pb.GetModelRoutingPolicyRequest{},
+			&pb.SaveModelRoutingPolicyRequest{},
 			&pb.ListCopilotThreadsRequest{},
 		} {
 			if adminChat.authorize(forbidden) {
@@ -109,9 +111,15 @@ func TestM705G06ModelGatewayAuthorizationAndKeyIsolation(t *testing.T) {
 			}
 		}
 	}
-	// Ordinary human cannot issue a model_test delegation.
+	// Ordinary human cannot issue a model_test delegation or manage model routing policy.
 	if humanOrdinary.authorize(&pb.IssueDelegationRequest{Scope: "model_test"}) {
 		t.Fatal("ordinary user must not be allowed to issue model_test delegation")
+	}
+	if humanOrdinary.authorize(&pb.GetModelRoutingPolicyRequest{}) || humanOrdinary.authorize(&pb.SaveModelRoutingPolicyRequest{}) {
+		t.Fatal("ordinary user must not be allowed to read or modify model routing policy")
+	}
+	if !humanSuperAdmin.authorize(&pb.GetModelRoutingPolicyRequest{}) || !humanSuperAdmin.authorize(&pb.SaveModelRoutingPolicyRequest{}) {
+		t.Fatal("human admin must be allowed to read and save model routing policy")
 	}
 
 	// 3. Key isolation: ai_gateway NEVER receives plaintext API keys from ResolveModel,
@@ -188,5 +196,43 @@ func TestM705G06ServiceKeyAndTokenVerification(t *testing.T) {
 	env["CORE_AI_GATEWAY_KEY"] = env["CORE_AI_KEY"]
 	if _, err := LoadConfig(func(k string) string { return env[k] }); err == nil {
 		t.Fatal("duplicate CORE_AI_GATEWAY_KEY must be rejected")
+	}
+
+	// R02: Full cutover with ONLY CORE_AI_GATEWAY_KEY (legacy CORE_AI_KEY removed) must succeed.
+	fullCutoverEnv := map[string]string{
+		"JWT_ED25519_SEED":                  strings.Repeat("11", 32),
+		"CORE_BFF_KEY":                      strings.Repeat("22", 32),
+		"CORE_AI_GATEWAY_KEY":               strings.Repeat("44", 32),
+		"CORE_DISABLE_LEGACY_MODEL_RESOLVE": "1",
+	}
+	fullCfg, err := LoadConfig(func(k string) string { return fullCutoverEnv[k] })
+	if err != nil {
+		t.Fatalf("full cutover LoadConfig without CORE_AI_KEY failed: %v", err)
+	}
+	if !fullCfg.hasAIService() || !fullCfg.authenticatedService(aiGateway, fullCutoverEnv["CORE_AI_GATEWAY_KEY"]) {
+		t.Fatal("expected full cutover config to authenticate ai_gateway")
+	}
+	if fullCfg.authenticatedService(ai, strings.Repeat("33", 32)) {
+		t.Fatal("removed CORE_AI_KEY must not authenticate legacy ai service")
+	}
+
+	// R02 fail-fast: missing BOTH AI keys must fail startup.
+	noAiEnv := map[string]string{
+		"JWT_ED25519_SEED": strings.Repeat("11", 32),
+		"CORE_BFF_KEY":     strings.Repeat("22", 32),
+	}
+	if _, err := LoadConfig(func(k string) string { return noAiEnv[k] }); err == nil {
+		t.Fatal("LoadConfig must fail when neither CORE_AI_KEY nor CORE_AI_GATEWAY_KEY is set")
+	}
+
+	// R02 fail-fast: CORE_DISABLE_LEGACY_MODEL_RESOLVE=1 without CORE_AI_GATEWAY_KEY must fail startup.
+	revokedNoGwEnv := map[string]string{
+		"JWT_ED25519_SEED":                  strings.Repeat("11", 32),
+		"CORE_BFF_KEY":                      strings.Repeat("22", 32),
+		"CORE_AI_KEY":                       strings.Repeat("33", 32),
+		"CORE_DISABLE_LEGACY_MODEL_RESOLVE": "1",
+	}
+	if _, err := LoadConfig(func(k string) string { return revokedNoGwEnv[k] }); err == nil {
+		t.Fatal("LoadConfig must require CORE_AI_GATEWAY_KEY when CORE_DISABLE_LEGACY_MODEL_RESOLVE=1")
 	}
 }
