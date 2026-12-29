@@ -30,7 +30,7 @@ def test_core_auth():
         me = auth.VerifyToken(
             pb.VerifyTokenRequest(access_token=login.access_token), metadata=bff, timeout=5
         )
-        assert me.valid and "admin" in me.roles and me.workspace_id == "default"
+        assert me.valid and "super_admin" in me.roles and me.workspace_id == "default"
         human = [*bff, ("authorization", "Bearer " + login.access_token)]
         registry = rpc.RegistryServiceStub(channel)
         catalog = registry.ListResources(pb.ListResourcesRequest(), metadata=human, timeout=5)

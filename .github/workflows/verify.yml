@@ -10,8 +10,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.17.0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,7 +62,7 @@ jobs:
         run: |
           node scripts/init-auth.mjs
           compose=(docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/compose.auth-test.yml --profile full)
-          trap '"${compose[@]}" down' EXIT
+          trap '"${compose[@]}" down -v' EXIT
           "${compose[@]}" up -d --wait --wait-timeout 120 core-engine
           pg=$("${compose[@]}" port postgres 5432)
           export FORMA_TEST_ADMIN_URL="postgres://forma_admin:${POSTGRES_PASSWORD}@${pg}/forma?sslmode=disable"
