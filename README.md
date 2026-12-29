@@ -39,15 +39,11 @@
 
 ## 界面预览（Preview）
 
-> 💡 截好 `docs/screenshots/` 下的 4 张图后取消下方注释即可展示。
-
-<!--
 | AI 助手对话建表与可信审批卡 | ChatBI 只读问答与 Generative UI 图表 |
 | :---: | :---: |
 | ![Copilot Proposal](docs/screenshots/copilot-proposal.png) | ![ChatBI Generative UI](docs/screenshots/chatbi-generative-ui.png) |
 | **元数据自动渲染标准 CRUD 工作区** | **多模型路由与可视化视图配置器** |
 | ![Metadata CRUD](docs/screenshots/metadata-crud.png) | ![Model Gateway](docs/screenshots/model-gateway-config.png) |
--->
 
 ---
 
